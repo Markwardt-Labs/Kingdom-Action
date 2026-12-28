@@ -2,7 +2,7 @@
 
 The prologue runs from the opening views to the first campfire. It tells the state of the kingdom, hands the player a normal human soldier at power level 0, then makes him mighty at power level 1. Target length: 25 to 35 minutes *(proposed)*.
 
-Anything marked *(proposed)* is a suggestion that has not been approved.
+The prologue is implemented as described here. Anything marked *(proposed)* was built as written, but has not been approved.
 
 Before it begins, the player names the soldier and chooses his hair, skin and eye color.
 

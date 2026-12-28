@@ -64,8 +64,8 @@ The hero's growth is told in power levels, each gained in a cinematic transforma
 | Setting | A large, mostly destroyed medieval fantasy kingdom |
 | Protagonist | A random soldier who becomes a powerful knight |
 | Players | Single player *(proposed)* |
-| Camera | Third person, following and free to turn, with optional lock-on *(proposed)* |
-| Engine | Godot with C#, like Action-Sim *(proposed)* |
+| Camera | Third person, following and free to turn, with optional lock-on (implemented) |
+| Engine | Godot with C#, like Action-Sim (implemented) |
 | Platforms | Windows and Linux *(proposed)* |
 | Controls | Controller, and mouse and keyboard |
 | Dialogue | Text in speech bubbles in the world, with cutscenes (see [Story.md](Story.md)) |

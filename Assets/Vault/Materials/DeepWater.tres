@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/LevelWater.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Ripples_n.png" id="2"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Noise.png" id="3"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/ripple_texture = ExtResource("2")
+shader_parameter/noise_texture = ExtResource("3")
+shader_parameter/clear_depth = 1.6
+shader_parameter/ripple_meters = 5.0
+shader_parameter/ripple_depth = 0.7
+shader_parameter/shallow_color = Color(0.3, 0.52, 0.55, 1)

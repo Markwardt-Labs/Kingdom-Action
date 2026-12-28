@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/Level.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Rubble.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Rubble_n.png" id="3"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Rubble_m.png" id="4"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Noise.png" id="5"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/albedo_texture = ExtResource("2")
+shader_parameter/normal_texture = ExtResource("3")
+shader_parameter/mask_texture = ExtResource("4")
+shader_parameter/noise_texture = ExtResource("5")
+shader_parameter/normal_depth = 1.3
+shader_parameter/cover = 0.3
+shader_parameter/cover_color = Color(0.4, 0.38, 0.36, 1)

@@ -1,0 +1,165 @@
+"""What the soldiers who go down into the Vault with the hero have in common: the plain clothes of the king's last men, worn by each in his own way.
+
+Supports build.py and is not run directly. Runs inside Blender.
+"""
+import math
+
+import numpy as np
+
+import garments as g
+import surface
+from surface import Noise, Piece, lerp, smoothstep, unit
+
+
+def wrinkled(eye_lines=0.4, brow_lines=0.4, color="#7a3f28"):
+    """A layer for the skin: lines across the forehead and at the corners of the eyes."""
+    def paint(painter):
+        x, y, eye = painter.ax, painter.y, painter.eye
+        across, corner = np.zeros_like(x), np.zeros_like(x)
+        for k, up in enumerate((0.40, 0.49, 0.58)):
+            bend = eye[1] + up + 0.025 * np.sin(x * 7 + k) - 0.10 * x ** 2
+            across = np.maximum(across, np.exp(-((y - bend) / 0.009) ** 2) * smoothstep(0.42 - 0.05 * k, 0.2, x))
+        for slope in (0.30, 0.0, -0.34):
+            far = x - (eye[0] + 0.17)
+            corner = np.maximum(corner, np.exp(-((y - eye[1] - 0.01 - slope * far) / 0.007) ** 2) * smoothstep(0.0, 0.03, far) * smoothstep(0.15, 0.07, far))
+        painter.tint(across * painter.front * brow_lines, color)
+        painter.tint(corner * painter.front * eye_lines, color)
+    return paint
+
+
+def neckline(p, worn, color="#bda982"):
+    """The hem around the neck and the slit of a shirt, and its laces."""
+    p.trim(worn, width=0.014, thick=0.007, select=lambda l: np.abs(l["p"][:, 0]).mean() < 0.12 and l["p"][:, 1].mean() > p.y("bust"), material="linen", color=color)
+
+
+def laces(p, color="#5a3a24", tails=0.07, low="neck-0.225", high="neck-0.095"):
+    rows = np.linspace(0, 1, 5)
+    line = np.array([[lerp(0.03, 0.012, t), lerp(p.y(high), p.y(low), t), 0.3] for t in rows])
+    left = p.body.nearest(np.array([[q[0], q[1], p.body.outer((q[0], q[1], -0.05), (0, 0, 1)) - 0.05] for q in line]))[0]
+    g.lacing(p, left + (0.008, 0, 0.012), left * (-1, 1, 1) + (-0.008, 0, 0.012), radius=0.0024, tails=tails, color=color)
+
+
+def girdle(p, at="hip+0.088", width=0.044, thick=0.008, lift=0.014, color="#6b3a1e", metal="#b0a894", size=(0.052, 0.046, 0.0055), **looks):
+    """The belt with its buckle."""
+    b = g.belt(p, p.y(at), width=width, thick=thick, lift=lift, material="leather", color=color, **{"wear": 0.8, **looks})
+    k = int(np.argmax(b.path[:, 2]))
+    p.place(g.buckle(*size, color=metal), b.path[k], lift=thick * 0.25, snap=False, out=(0, 0, 1), w=b.path_w[k])
+    return b
+
+
+def boots(p, color="#6a4022", top=0.66, wrinkle=0.009, **more):
+    return g.boots(p, **{**dict(top=top, offset=0.013, wrinkle=wrinkle, color=color, sole=0.018, heel_size=0.031, heel_tip=1.0, bulk=0.004), **more})
+
+
+def neck_ring(p, front, back, reach, count=44, side=None, lift=0.0, width=1.0):
+    """A closed line around the neck, on the shoulders: heights in front and behind over the neck joint, and how far it stands off the middle in front, at the sides and behind."""
+    neck = p.joint["Neck"]
+    a = np.linspace(0, 2 * math.pi, count, endpoint=False)
+    turn = np.abs(np.degrees((a + math.pi) % (2 * math.pi) - math.pi))
+    side = lerp(front, back, 0.6) if side is None else side
+    y = neck[1] + np.interp(turn, [0, 90, 180], [front, side, back])
+    r = np.interp(turn, [0, 90, 180], reach)
+    d = np.stack([np.sin(a), a * 0, np.cos(a)], 1)
+    q = np.stack([d[:, 0] * r * width, y, neck[2] + d[:, 2] * r], 1)
+    # Nothing of it lies below the skin.
+    near, normal, _ = p.body.nearest(q)
+    deep = np.maximum(lift - ((q - near) * normal).sum(1), 0)
+    q = q + normal * deep[:, None]
+    for _ in range(4):
+        q = (np.roll(q, 1, 0) + np.roll(q, -1, 0) + 2 * q) / 4
+    return q, d
+
+
+def scarf(p, color, ring, thick=0.020, wide=1.5, turns=3, seed=0, deep=1.0, around=20, tilt=0.0, **looks):
+    """A cloth wound around the neck: a fat roll with folds that run along it. Deep makes the folds deeper, tilt leans the roll outward at its foot, in degrees."""
+    path, out = ring
+    n, m = len(path), around
+    noise = Noise(seed + 30)
+    t = unit(np.roll(path, -1, 0) - np.roll(path, 1, 0))
+    out = unit(out - t * (out * t).sum(1, keepdims=True))
+    up = unit(np.cross(t, out))
+    up = up * np.sign(up[:, 1:2])
+    c, k = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+    out, up = out * c + up * k, up * c - out * k
+    a = np.linspace(0, 2 * math.pi, m, endpoint=False)
+    turn = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    A, T = np.meshgrid(a, turn)
+    fold = np.sin(A * turns + T * 2 + seed) * 0.5 + np.sin(A * (turns * 2 + 1) - T * 3 + seed * 2.1) * 0.25
+    lump = noise(np.stack([np.cos(T) * 2, np.sin(T) * 2, T * 0 + seed], -1).reshape(-1, 3)).reshape(T.shape)
+    r = thick * (1 + 0.20 * deep * fold + 0.22 * lump)
+    v = path[:, None] + out[:, None] * (np.cos(A) * r)[..., None] + up[:, None] * (np.sin(A) * r * wide)[..., None]
+    f = surface.grid_faces(n, m, True)
+    last = np.arange(m)
+    f = np.concatenate([f, np.stack([(n - 1) * m + last, (n - 1) * m + (last + 1) % m, (last + 1) % m, last], 1)])
+    w = np.repeat(p.body.nearest(path)[2], m, 0)
+    piece = Piece(v.reshape(-1, 3), f, w, None, np.stack([np.repeat(turn / 6.2832, m), np.tile(a / 6.2832, n)], 1), surface="Cloth", **{**dict(material="linen", color=color, wear=0.4, dirt=0.8), **looks})
+    if (piece.normals() * (piece.v - np.repeat(path, m, 0))).sum() < 0:
+        piece.flip()
+    return p.add(piece)
+
+
+def end_of(p, name, start, down, width, bone="UpperChest", out=(0, 0, 1), joints=3, seed=0, color="#4d6b3a", torn=0.12, bow=0.02, tail=1.15, **more):
+    """An end of a scarf that hangs over the chest and swings."""
+    start, down, out = np.asarray(start, float), np.asarray(down, float), unit(out)
+    line = [start]
+    for t in (0.25, 0.5, 0.75, 1.0):
+        q = start + down * t + out * bow * math.sin(t * math.pi)
+        far = p.body.outer((q[0], q[1], p.spine(q[1])[2]), (0, 0, 1), 0.5) if out[2] > 0.3 else None
+        if far is not None:
+            q[2] = max(q[2], p.spine(q[1])[2] + far + 0.028)
+        line.append(q)
+    return g.flap(p, line, width, bone=bone, name=name, chain_joints=joints, columns=7, folds=0.007, torn=torn, up=out, seed=seed, tail=tail, material="linen", color=color, **more)
+
+
+def patch(p, below, center, size=(0.05, 0.045), color="#8a7a5c", toward=(0, 0, 1), seed=0):
+    """A patch sewn on a piece of clothing with coarse stitches."""
+    body = surface.Body(below.v, below.f, below.w)
+    toward = unit(toward)
+    across = unit(np.cross((0, 1, 0), toward))
+    up = np.cross(toward, across)
+    r = np.random.default_rng(seed)
+    n = 7
+    u, v = np.meshgrid(np.linspace(-0.5, 0.5, n), np.linspace(-0.5, 0.5, n))
+    flat = np.asarray(center, float) + across * (u * size[0])[..., None] + up * (v * size[1])[..., None] + across * r.uniform(-0.002, 0.002, (n, n, 1))
+    spots, normals, w = body.nearest(flat.reshape(-1, 3))
+    piece = Piece(spots + normals * 0.0035, surface.grid_faces(n, n), w, None, np.stack([u.ravel() + 0.5, v.ravel() + 0.5], 1), surface="Outfit", material="linen", color=color, wear=0.6, dirt=0.8)
+    if (piece.normals() * normals).sum() < 0:
+        piece.flip()
+    p.add(piece)
+    grid = (spots + normals * 0.004).reshape(n, n, 3)
+    outs = normals.reshape(n, n, 3)
+    edge = np.concatenate([grid[0, :-1], grid[:-1, -1], grid[-1, :0:-1], grid[:0:-1, 0]])
+    away = np.concatenate([outs[0, :-1], outs[:-1, -1], outs[-1, :0:-1], outs[:0:-1, 0]])
+    middle = edge.mean(0)
+    weights = np.concatenate([w.reshape(n, n, -1)[0, :-1], w.reshape(n, n, -1)[:-1, -1], w.reshape(n, n, -1)[-1, :0:-1], w.reshape(n, n, -1)[:0:-1, 0]])
+    for k in range(0, len(edge), 2):
+        inward = unit(middle - edge[k])
+        line = np.array([edge[k] - inward * 0.005, edge[k] + away[k] * 0.0022, edge[k] + inward * 0.006])
+        p.add(surface.tube(line, 0.0013, 4, away[k], weights=np.tile(weights[k], (3, 1)), material="linen", color="#3a2a1c"))
+
+
+# How they move.
+
+def round_of(keys):
+    """Keys that go round: the last pose is the first one again."""
+    from act import Keys
+    return Keys(keys, True)
+
+
+def free(at, fingers, palm, pole=(0.7, -0.6, -0.4), grip=0.2, on="chest"):
+    """The goal of the empty left hand: where the wrist is, where the fingers point and where the palm looks."""
+    from gestures import hand
+    return hand("Left", at, fingers, palm, pole=pole, grip=grip, on=on)
+
+
+def carried_low(at=(-0.176, 0.462, 0.055), along=(-0.05, -0.62, 0.78), pole=(-0.7, 0.1, -0.8)):
+    """The sword at the side, its point low and ahead."""
+    return dict(at=at, along=along, edge=(0, along[1] * 0.98, -0.75), on="chest", right_pole=pole)
+
+
+def talking(f, name, length, stand, marks, tune=None):
+    """A loop of gestures around a stance. Marks are (time, what differs from the stance, how)."""
+    from act import change
+    stand = f.settled(stand)
+    keys = [(0, stand, "flow")] + [(t, change(stand, **more), how) for t, more, how in marks] + [(length, stand, "flow")]
+    f.add(name, length, round_of(keys), tune=tune)

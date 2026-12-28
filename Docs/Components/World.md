@@ -1,0 +1,23 @@
+# World
+
+The Founder's Vault as it is played: `World`, `VaultShell`, `Dressing` with the fixtures in `Source/World/Vault/`, the air, the fires and the camera.
+
+## Rooms and their two states
+
+`VaultShell` puts all areas in place at their absolute coordinates and shows only those that can be seen from the one the hero is in. Each comes with nodes for both states of the temple, whole (`Before`) and falling (`After`), and the one that is not played is hidden and its collision taken away. `Dressing` then builds everything that moves from the marks in the models.
+
+## Fixtures
+
+Whatever moves by itself is an `IFixture` and is stepped by the world. What can hurt is also an `IPeril`, which can say whether it threatens a place: safe ledges, comrades and the bot that tests the game all ask that. Traps show themselves before they strike: blades swing in a steady beat, the mouths of the darts glow and hiss, slabs tremble and shed grit.
+
+## Light and air
+
+`AirBook` holds one `Air` for every area and state: ambient light, exposure, fog, dust, the color of the edge light on characters, the sound of the place and how much it echoes. `Atmosphere` goes from one to the next while the hero walks. Indoor airs still carry the sky, because it is seen through doors and broken vaults.
+
+Fires are the light of nearly every room. Only the few nearest cast shadows, more of them with a higher setting, and the change fades so that it is not seen. A shadow of a lamp that shines in all directions draws the room again for each of its sides, and would cost more than everything else together.
+
+## The camera
+
+`ChaseCamera` pulls a ball from the hero's heart to where it wants to be and stops it before walls. If that brings it too close, it tries both shoulders before it gives in. In a fight it leans toward the enemy, on stairs it looks along them, and it comes around by itself when the player does not steer it. Scenes take it over with `Film` and give it back in a blend, or in a cut if their last picture shows him from the front.
+
+What no wall stops can still come between him and the lens. Actors thin out by themselves (`Figure.Thinned`), and swinging blades, twisted trees, torches, braziers and banners dissolve in a dither where they are nearer than their material's `near_fade` (`LevelThin.gdshaderinc`, which `LevelNear.gdshader` puts into the painted level shader). Flames just get fainter.

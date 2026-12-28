@@ -14,7 +14,7 @@ These change or add to earlier proposals, and are the ones most worth a look.
 | What do the tier 3 tyrants give? | The Pit Slaver the masterwork weapon plans; the Glass Knight the best armor and Lucian |
 | Is there an early mount? | Yes, a warhorse with the Overseer's fall; Sigrun adds the beasts |
 | Do departed companions leave their unclaimed upgrades behind? | Yes. Strikes, outfits and bonds are lost |
-| How big is the game: length, zones and number of hidden things? | Decided when implementation starts; about 27 hours and 189 hidden things as targets |
+| How big is the game: length, zones and number of hidden things? | Still open; about 27 hours and 189 hidden things as targets |
 | Too many names begin with O (Orvane, Osric, Oren, Odo). Rename some? | Kept for now |
 | Should power levels count for less against tyrants and overlords than against common enemies? | Yes, so that no boss becomes trivial by being fought late |
 
@@ -22,7 +22,7 @@ These change or add to earlier proposals, and are the ones most worth a look.
 
 | Question | Assumption |
 | --- | --- |
-| Can code-generated characters carry the style, or are modeled ones needed? | Code, as in Action-Sim, with models as the fallback |
+| Can code-generated characters carry the style, or are modeled ones needed? | Code: scripts shape, paint and animate them from the concept art |
 | Are there comedic builds among men too? | Yes among allies, such as Brother Odo, and among villains |
 
 ## Needed before the prologue
@@ -85,4 +85,4 @@ These change or add to earlier proposals, and are the ones most worth a look.
 | If he is good and romances someone else, is she his queen? | Yes, and the princess is his advisor |
 | Do exiled companions ever return? | No |
 | Single player only? | Yes |
-| Music: generated in code, or recorded tracks? | Undecided; distorted guitar is the hard part to generate |
+| Music: generated in code, or recorded tracks? | Composed in code and rendered with recorded instruments, as in the prologue |

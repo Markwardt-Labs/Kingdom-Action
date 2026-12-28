@@ -1,0 +1,193 @@
+namespace Markwardt.KingdomAction;
+
+/// <summary>Tests the story in the real temple.</summary>
+/// <param name="testScene">The scene the tests run in.</param>
+internal sealed class StoryTests(Node testScene) : TestClass(testScene)
+{
+    private Playhouse house = null!;
+    private Veil veil = null!;
+
+    /// <summary>Opens the house and hurries time.</summary>
+    [SetupAll]
+    public void SetupAll()
+    {
+        house = new Playhouse();
+        veil = new Veil();
+        TestScene.AddChild(veil);
+        Engine.TimeScale = 3;
+    }
+
+    /// <summary>Leaves everything as it was found.</summary>
+    [CleanupAll]
+    public void CleanupAll()
+    {
+        Input.ActionRelease(house.Keys.Next);
+        Engine.TimeScale = 1;
+        veil.QueueFree();
+    }
+
+    /// <summary>The story goes on from every safe point: the hero stands on the ground, in the right body, with a camera on him.</summary>
+    [Test]
+    public async Task BeginsAtEverySafePoint()
+    {
+        ErrorWatch watch = new();
+        OS.AddLogger(watch);
+
+        foreach (StoryPoint point in Enum.GetValues<StoryPoint>())
+        {
+            Session session = new(house.Kit, new ScriptedPilot(), house.At(point), [], veil);
+            TestScene.AddChild(session);
+            await house.Until(TestScene, () => session.World.Clock.Now > 0.6, 20);
+            Hero hero = session.World.Hero;
+            session.Beat.ShouldNotBeNull().Point.ShouldBe(point);
+            hero.IsAlive.ShouldBeTrue(point.ToString());
+            hero.IsChampion.ShouldBe(point > StoryPoint.Relic, point.ToString());
+            session.World.HasGround(hero.GlobalPosition, 0.6f).ShouldBeTrue(point.ToString());
+            hero.Health.ShouldBe(100, point.ToString());
+            session.Close();
+            TestScene.RemoveChild(session);
+            session.QueueFree();
+        }
+
+        OS.RemoveLogger(watch);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>Whoever falls into a pit is back above it a moment later, a little hurt, even though the pit has a floor to stand on.</summary>
+    [Test]
+    public async Task ComesBackFromThePits()
+    {
+        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Carvings), [], veil);
+        TestScene.AddChild(session);
+        Hero hero = session.World.Hero;
+        await house.Until(TestScene, () => session.World.Clock.Now > 0.6 && !session.Stage.IsScene, 60);
+        hero.Put(new Vector3(1.8f, -5.4f, -44), Compass.South);
+        (await house.Until(TestScene, () => hero.Health < 100, 20)).ShouldBeTrue();
+        await house.Until(TestScene, () => hero.IsOnFloor(), 20);
+        hero.GlobalPosition.Y.ShouldBe(-6, 0.5f);
+        hero.Health.ShouldBeInRange(50, 99);
+        session.World.IsSafe(new Vector3(1.8f, -11, -44)).ShouldBeFalse();
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
+    /// <summary>Nobody climbs on past a fight that the story waits for, not even with a jump.</summary>
+    [Test]
+    public async Task StaysUntilTheFightIsWon()
+    {
+        (StoryPoint Point, Vector3 At, Vector3 From, Vector3 Way)[] ways =
+        [
+            (StoryPoint.Stair, new(12.7f, -18, -101.5f), new(4.6f, -18, -101.8f), new(-1, 0, 0.7f)),
+            (StoryPoint.Causeway, new(0, -30, -157), new(7.4f, -30, -143.8f), new(1, 0, 1))
+        ];
+
+        foreach ((StoryPoint point, Vector3 at, Vector3 from, Vector3 way) in ways)
+        {
+            ScriptedPilot pilot = new();
+            Session session = new(house.Kit, pilot, house.At(point), [], veil);
+            TestScene.AddChild(session);
+            Hero hero = session.World.Hero;
+            await house.Until(TestScene, () => session.World.Clock.Now > 0.6 && !session.Stage.IsScene, 60);
+            hero.Put(at, Compass.South);
+            double begin = session.World.Clock.Now;
+            await house.Until(TestScene, () => session.World.Clock.Now > begin + 0.5, 20);
+            hero.Put(from, Compass.South);
+            pilot.Held = new Intent { Move = way.Normalized(), Jump = true, IsJumpHeld = true };
+            float far = 0;
+            await house.Until(TestScene, () =>
+            {
+                far = MathF.Max(far, hero.WayTo(from).Length());
+                return session.World.Clock.Now > begin + 2;
+            }, 20);
+            far.ShouldBeInRange(0.5f, 3, point.ToString());
+            session.Beat.ShouldNotBeNull().Point.ShouldBe(point);
+            session.Close();
+            TestScene.RemoveChild(session);
+            session.QueueFree();
+        }
+    }
+
+    /// <summary>The key that leaves a scene does nothing else: the hero does not jump with it afterwards.</summary>
+    [Test]
+    public async Task StandsStillAfterASceneIsLeft()
+    {
+        GameScreen game = new(house.Kit, veil, null, house.At(StoryPoint.Reborn));
+        TestScene.AddChild(game);
+        await house.Until(TestScene, () => game.Session.World.Clock.Now > 0.6, 20);
+        game.Session.Stage.IsScene.ShouldBeTrue();
+        InputEventKey space = new() { PhysicalKeycode = Key.Space, Keycode = Key.Space, Pressed = true };
+        Input.ParseInputEvent(space);
+        (await house.Until(TestScene, () => !game.Session.Stage.IsScene, 60)).ShouldBeTrue();
+        Hero hero = game.Session.World.Hero;
+        double begin = game.Session.World.Clock.Now;
+        bool hasJumped = false;
+        await house.Until(TestScene, () =>
+        {
+            hasJumped |= hero.State == HeroState.Air;
+            return game.Session.World.Clock.Now > begin + 0.6;
+        }, 20);
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Space, Keycode = Key.Space });
+        hasJumped.ShouldBeFalse();
+        TestScene.RemoveChild(game);
+        game.QueueFree();
+    }
+
+    /// <summary>The whole story can be played from the great doors to the end, with every scene left at once, and nothing goes wrong on the way.</summary>
+    [Test]
+    [Timeout(900000)]
+    public async Task CanBePlayedToItsEnd()
+    {
+        ErrorWatch watch = new();
+        OS.AddLogger(watch);
+        Walker walker = new();
+        GameScreen game = new(house.Kit, veil, null, house.At(StoryPoint.Doors), walker);
+        TestScene.AddChild(game);
+        Engine.TimeScale = 14;
+        Input.ActionPress(house.Keys.Next);
+        int falls = 0;
+        bool isOver = await house.Until(TestScene, () =>
+        {
+            walker.Watch(game.Session.Stage);
+            walker.Point = game.Session.Beat?.Point;
+
+            if (game.Menu is DeathPanel && !veil.IsClosing)
+            {
+                falls++;
+                game.Restart();
+            }
+
+            return game.Menu is EndPanel;
+        }, 2400);
+        Input.ActionRelease(house.Keys.Next);
+        Engine.TimeScale = 3;
+        OS.RemoveLogger(watch);
+        isOver.ShouldBeTrue($"{game.Session.Beat?.Point}, {game.Session.World.Hero.GlobalPosition}, {walker.Aim}, {falls} falls");
+        game.Campaign.Point.ShouldBe(StoryPoint.Camp);
+        watch.Found.ShouldBeEmpty();
+        TestScene.RemoveChild(game);
+        game.QueueFree();
+    }
+
+    /// <summary>The scene at the camp can be skipped, the five swords stand all the same, and resting ends the story.</summary>
+    [Test]
+    public async Task EndsAtTheCampfire()
+    {
+        ScriptedPilot pilot = new();
+        Session session = new(house.Kit, pilot, house.At(StoryPoint.Camp), [], veil);
+        bool isOver = false;
+        session.Stage.Ended += () => isOver = true;
+        TestScene.AddChild(session);
+        Input.ActionPress(house.Keys.Next);
+        (await house.Until(TestScene, () => session.World.Clock.Now > 1 && !session.Stage.IsScene, 60)).ShouldBeTrue();
+        session.World.FindChildren("*", nameof(Node3D), true, false).OfType<PlantedSword>().Select(sword => sword.Whose)
+            .ShouldBe([CastId.Fenn, CastId.Hob, CastId.Wat, CastId.Jory, CastId.Tam], true);
+        session.World.Hero.Put(session.Stage.Dressing.Camp.Hearth + new Vector3(0, 0, 2.4f), Compass.North);
+        pilot.Held = new Intent { Act = true };
+        (await house.Until(TestScene, () => isOver, 60)).ShouldBeTrue();
+        Input.ActionRelease(house.Keys.Next);
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+}

@@ -1,0 +1,164 @@
+namespace Markwardt.KingdomAction;
+
+/// <summary>Tests the menus.</summary>
+/// <param name="testScene">The scene the tests run in.</param>
+internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
+{
+    private Playhouse house = null!;
+
+    /// <summary>Opens the house with no campaign in it.</summary>
+    [Setup]
+    public void Setup()
+        => house = new Playhouse();
+
+    /// <summary>A new player can begin a campaign and visit the hall, and is offered nothing that is not there.</summary>
+    [Test]
+    public void OffersANewCampaign()
+    {
+        TitleScreen title = Open(new TitleScreen(house.Kit));
+        int? slot = null;
+        bool isVisited = false;
+        title.Created += picked => slot = picked;
+        title.Visited += () => isVisited = true;
+        title.Choose("New Campaign");
+        title.Choose("Hall of Heroes");
+        slot.ShouldBe(0);
+        isVisited.ShouldBeTrue();
+        Should.Throw<InvalidOperationException>(() => title.Choose("Continue"));
+        title.Choose("Settings");
+        title.Panel.ShouldBeOfType<SettingsPanel>();
+        title.Free();
+    }
+
+    /// <summary>The campaign that was played last is gone on with, and a new one takes a place that is free.</summary>
+    [Test]
+    public void ContinuesTheLatestCampaign()
+    {
+        house.Campaigns.Write(0, house.At(StoryPoint.Doors) with { Saved = DateTimeOffset.UnixEpoch.AddDays(1) });
+        house.Campaigns.Write(1, house.At(StoryPoint.Stair) with { Saved = DateTimeOffset.UnixEpoch.AddDays(2) });
+        TitleScreen title = Open(new TitleScreen(house.Kit));
+        int? went = null;
+        int? created = null;
+        title.Continued += slot => went = slot;
+        title.Created += slot => created = slot;
+        title.Choose("Continue");
+        title.Choose("New Campaign");
+        went.ShouldBe(1);
+        created.ShouldBe(2);
+        title.Free();
+    }
+
+    /// <summary>When every place is taken, the player is asked which campaign is given up.</summary>
+    [Test]
+    public void AsksBeforeACampaignIsGivenUp()
+    {
+        for (int slot = 0; slot < house.Campaigns.Count; slot++)
+        {
+            house.Campaigns.Write(slot, house.At(StoryPoint.Doors));
+        }
+
+        TitleScreen title = Open(new TitleScreen(house.Kit));
+        int? created = null;
+        title.Created += slot => created = slot;
+        title.Choose("New Campaign");
+        created.ShouldBeNull();
+        title.Panel.ShouldBeOfType<SlotsPanel>();
+        title.Free();
+    }
+
+    /// <summary>A hero needs a name, and gets the colors that were chosen, in both of his bodies.</summary>
+    [Test]
+    public void MakesAHero()
+    {
+        CreatorScreen creator = Open(new CreatorScreen(house.Kit, new HallStage(house.Kit)));
+        Campaign? made = null;
+        creator.Made += campaign => made = campaign;
+        creator.Write("   ");
+        creator.Begin();
+        made.ShouldBeNull();
+        creator.Write(" Maren of Hale ");
+        creator.Choose(new HeroLook(4, 6, 2));
+        creator.Change();
+        creator.Look.ShouldBe(new HeroLook(4, 6, 2));
+        creator.Begin();
+        made.ShouldNotBeNull();
+        made.Name.ShouldBe("Maren of Hale");
+        made.Look.ShouldBe(new HeroLook(4, 6, 2));
+        made.Point.ShouldBe(StoryPoint.Fall);
+        creator.Free();
+    }
+
+    /// <summary>The hall shows everybody, one after the other, and each does whatever they can do.</summary>
+    [Test]
+    public async Task ShowsEverybody()
+    {
+        ErrorWatch watch = new();
+        OS.AddLogger(watch);
+        HallScreen hall = Open(new HallScreen(house.Kit, new HallStage(house.Kit), new HeroLook(), CastId.Soldier));
+        List<CastId> met = [];
+
+        for (int index = 0; index < house.Kit.Figures.Present.Count; index++)
+        {
+            hall.Choose(index);
+            (await house.Until(TestScene, () => hall.Stage.Shown?.Member == hall.Member, 30)).ShouldBeTrue();
+            met.Add(hall.Member.Id);
+            hall.Movements.ShouldNotBeEmpty();
+
+            foreach (string clip in hall.Movements.ToArray())
+            {
+                hall.Perform(clip);
+                hall.Stage._Process(0.05);
+            }
+        }
+
+        met.ShouldBe(house.Kit.Cast.All.Select(member => member.Id), true);
+
+        // Past the last one it begins again.
+        hall.Choose(house.Kit.Figures.Present.Count);
+        hall.Member.Id.ShouldBe(house.Kit.Figures.Present[0].Id);
+        hall.Free();
+        OS.RemoveLogger(watch);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>The game can be paused and gone on with, and whoever falls begins again at the last safe point.</summary>
+    [Test]
+    public async Task PausesAndRestarts()
+    {
+        Veil veil = Open(new Veil());
+        GameScreen game = new(house.Kit, veil, 2, house.At(StoryPoint.Carvings), new ScriptedPilot());
+        TestScene.AddChild(game);
+        veil.Open(0.1f);
+        await house.Until(TestScene, () => game.Session.World.Clock.Now > 0.3 && !veil.IsClosing, 20);
+        house.Campaigns.Read(2)!.Point.ShouldBe(StoryPoint.Carvings);
+        game.Pause();
+        game.Menu.ShouldBeOfType<PausePanel>();
+        TestScene.GetTree().Paused.ShouldBeTrue();
+        game.Resume();
+        TestScene.GetTree().Paused.ShouldBeFalse();
+        Session first = game.Session;
+
+        while (first.World.Hero.IsAlive)
+        {
+            first.World.Hero.Act(false);
+            await house.Until(TestScene, () => !first.World.Hero.IsUntouchable, 3);
+            first.World.Hero.Suffer(new Hit(null, 60, Vector3.Forward, 1));
+        }
+
+        (await house.Until(TestScene, () => game.Menu is DeathPanel, 10)).ShouldBeTrue();
+        game.Restart();
+        (await house.Until(TestScene, () => game.Session != first, 10)).ShouldBeTrue();
+        game.Session.World.Hero.Health.ShouldBe(100);
+        house.Campaigns.Read(2)!.Falls.ShouldBe(1);
+        TestScene.RemoveChild(game);
+        game.QueueFree();
+        veil.QueueFree();
+    }
+
+    private T Open<T>(T node)
+        where T : Node
+    {
+        TestScene.AddChild(node);
+        return node;
+    }
+}

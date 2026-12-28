@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/LevelRock.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Stone.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Stone_n.png" id="3"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Stone_m.png" id="4"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Noise.png" id="5"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/albedo_texture = ExtResource("2")
+shader_parameter/normal_texture = ExtResource("3")
+shader_parameter/mask_texture = ExtResource("4")
+shader_parameter/noise_texture = ExtResource("5")
+shader_parameter/meters = 5.0
+shader_parameter/normal_depth = 0.8
+shader_parameter/cover = 0.7
+shader_parameter/cover_color = Color(0.23, 0.3, 0.1, 1)
+shader_parameter/edge_light = 0.8
+shader_parameter/tone_range = 0.0
+shader_parameter/tint = Color(1.08, 1.02, 0.95, 1)

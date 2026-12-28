@@ -1,0 +1,61 @@
+namespace Markwardt.KingdomAction;
+
+/// <summary>Tests how campaigns are named and written down.</summary>
+/// <param name="testScene">The scene the tests run in.</param>
+internal sealed class CampaignTests(Node testScene) : TestClass(testScene)
+{
+    private readonly CampaignRules rules = new();
+    private readonly CampaignText text = new();
+
+    /// <summary>A name keeps what belongs in one and nothing else.</summary>
+    [Test]
+    public void CleansNames()
+    {
+        rules.Clean("  Alden  the   Bold ").ShouldBe("Alden the Bold");
+        rules.Clean("D'Arcy-Hale").ShouldBe("D'Arcy-Hale");
+        rules.Clean("[b]Ed\n{0}").ShouldBe("bEd0");
+        rules.Clean("Ünal").ShouldBe("Ünal");
+        rules.Clean(" \t ").ShouldBeEmpty();
+        rules.Clean(new string('a', 60)).Length.ShouldBe(rules.LongestName);
+    }
+
+    /// <summary>What is read is what was written.</summary>
+    [Test]
+    public void KeepsEverything()
+    {
+        Campaign campaign = new()
+        {
+            Name = "Maren",
+            Look = new HeroLook(5, 3, 8),
+            Difficulty = Difficulty.Warlord,
+            Point = StoryPoint.Stair,
+            Seconds = 1234.5,
+            Falls = 3,
+            Saved = DateTimeOffset.UnixEpoch
+        };
+        text.Read(text.Write(campaign), rules).ShouldBe(campaign);
+    }
+
+    /// <summary>What was tampered with or written by another version is brought back into bounds.</summary>
+    [Test]
+    public void RepairsWhatIsOutOfBounds()
+    {
+        Campaign read = text.Read("""{"name":" \n ","look":{"skin":1},"point":72,"difficulty":9,"seconds":-5,"falls":-2}""", rules)!;
+        read.Name.ShouldBe("Soldier");
+        read.Look.Skin.ShouldBe(1);
+        read.Point.ShouldBe(StoryPoint.Traps);
+        read.Difficulty.ShouldBe(Difficulty.Knight);
+        read.Seconds.ShouldBe(0);
+        read.Falls.ShouldBe(0);
+    }
+
+    /// <summary>What is no campaign is none.</summary>
+    [Test]
+    public void ReadsNothingFromRubbish()
+    {
+        text.Read("", rules).ShouldBeNull();
+        text.Read("{", rules).ShouldBeNull();
+        text.Read("null", rules).ShouldBeNull();
+        text.Read("{\"name\":\"Alden\"}", rules).ShouldBeNull();
+    }
+}

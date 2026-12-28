@@ -1,0 +1,261 @@
+namespace Markwardt.KingdomAction;
+
+/// <summary>Somebody in the world: a body with a figure, that stands on the ground, has health and can be sent somewhere.</summary>
+internal abstract partial class Actor : CharacterBody3D
+{
+    /// <summary>Puts somebody into a world.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="who">Who.</param>
+    /// <param name="side">Whose side they are on.</param>
+    /// <param name="radius">How wide the body is, from its middle.</param>
+    /// <param name="look">The colors of the hero, or null.</param>
+    protected Actor(World world, CastId who, Side side, float radius, HeroLook? look = null)
+    {
+        World = world;
+        Side = side;
+        Radius = radius;
+        Name = who.ToString();
+        Figure = world.Kit.Figures.Make(who, look);
+        Figure.ProcessMode = ProcessModeEnum.Inherit;
+        AddChild(Figure);
+        capsule = new CapsuleShape3D { Radius = radius, Height = MathF.Max(Figure.Height, radius * 2.1f) };
+        shape = new CollisionShape3D { Shape = capsule, Position = new Vector3(0, capsule.Height * 0.5f, 0) };
+        AddChild(shape);
+        CollisionLayer = side == Side.Kingdom ? 8u : 4u;
+        CollisionMask = 1;
+        FloorSnapLength = 0.35f;
+        FloorMaxAngle = Mathf.DegToRad(50);
+        SafeMargin = 0.015f;
+        PlatformOnLeave = PlatformOnLeaveEnum.DoNothing;
+    }
+
+    private readonly CapsuleShape3D capsule;
+    private readonly CollisionShape3D shape;
+    private float steps;
+    private int stepsBefore;
+
+    /// <summary>The world they are in.</summary>
+    public World World { get; }
+
+    /// <summary>Whose side they are on.</summary>
+    public Side Side { get; }
+
+    /// <summary>The body.</summary>
+    public Figure Figure { get; private set; }
+
+    /// <summary>How wide the body is, from its middle.</summary>
+    public float Radius { get; }
+
+    /// <summary>What they are called in the game.</summary>
+    public CastMember Member => Figure.Member;
+
+    /// <summary>The most health they can have.</summary>
+    public float MaxHealth { get; init; } = 100;
+
+    /// <summary>The health they have.</summary>
+    public float Health { get; set; } = 100;
+
+    /// <summary>Whether they live.</summary>
+    public bool IsAlive => Health > 0;
+
+    /// <summary>Which way they look, as a turn around the vertical.</summary>
+    public float Yaw { get; set; }
+
+    /// <summary>Which way they look.</summary>
+    public Vector3 Ahead => new(MathF.Sin(Yaw), 0, MathF.Cos(Yaw));
+
+    /// <summary>Where they want to go, in meters in a second.</summary>
+    public Vector3 Drive { get; protected set; }
+
+    /// <summary>How fast they fall, or rise when it is more than zero.</summary>
+    public float Fall { get; protected set; }
+
+    /// <summary>What throws them about, in meters in a second. It goes away by itself.</summary>
+    public Vector3 Thrust { get; set; }
+
+    /// <summary>How fast they really go over the ground.</summary>
+    public float Pace { get; private set; }
+
+    /// <summary>The middle of the body.</summary>
+    public Vector3 Middle => GlobalPosition + new Vector3(0, Figure.Height * 0.55f, 0);
+
+    /// <summary>Somewhere they have been sent, or null.</summary>
+    public Errand? Errand { get; protected set; }
+
+    /// <summary>What they do when they stand still, or null for what they usually do.</summary>
+    public string? Stance { get; set; }
+
+    /// <summary>What they turn to while the story decides what they do and they stand still, or null for nothing.</summary>
+    public Vector3? Gaze { get; set; }
+
+    /// <summary>The loop they stand in when they are not in a fight.</summary>
+    protected virtual string Calm => "Idle";
+
+    /// <summary>How fast falling gets faster.</summary>
+    protected virtual float Weight => 24;
+
+    /// <summary>What their steps sound like.</summary>
+    protected virtual Noise StepNoise => World.StepNoiseAt(GlobalPosition, false);
+
+    /// <summary>Puts them somewhere at once.</summary>
+    /// <param name="place">Where the feet stand.</param>
+    /// <param name="yaw">Which way they look.</param>
+    public virtual void Put(Vector3 place, float yaw)
+    {
+        Position = place;
+        Yaw = yaw;
+        Fall = 0;
+        Thrust = Vector3.Zero;
+        Drive = Vector3.Zero;
+        Errand = null;
+        Figure.Rotation = new Vector3(0, yaw, 0);
+        Figure.Settle();
+        ResetPhysicsInterpolation();
+    }
+
+    /// <summary>Sends them somewhere.</summary>
+    /// <param name="goal">Where to.</param>
+    /// <param name="speed">How fast, in meters in a second.</param>
+    /// <param name="near">How near is near enough.</param>
+    /// <returns>The errand, which knows when it is done.</returns>
+    public Errand Send(Vector3 goal, float speed, float near = 0.25f)
+        => Errand = new Errand(goal, speed, near);
+
+    /// <summary>Takes back where they have been sent.</summary>
+    public void Stay()
+        => Errand = null;
+
+    /// <summary>Turns toward something.</summary>
+    /// <param name="way">Which way.</param>
+    /// <param name="step">The seconds that pass.</param>
+    /// <param name="speed">How fast.</param>
+    public void TurnTo(Vector3 way, float step, float speed = 12)
+    {
+        if (new Vector2(way.X, way.Z).LengthSquared() > 0.0001f)
+        {
+            Yaw = Mathf.LerpAngle(Yaw, MathF.Atan2(way.X, way.Z), 1 - MathF.Exp(-speed * step));
+        }
+    }
+
+    /// <summary>Turns toward a place at once.</summary>
+    /// <param name="place">The place.</param>
+    public void Face(Vector3 place)
+        => Yaw = MathF.Atan2(place.X - GlobalPosition.X, place.Z - GlobalPosition.Z);
+
+    /// <summary>Measures the way to a place over the ground.</summary>
+    /// <param name="place">The place.</param>
+    /// <returns>The way, without its height.</returns>
+    public Vector3 WayTo(Vector3 place)
+        => (place - GlobalPosition) with { Y = 0 };
+
+    /// <summary>Is struck.</summary>
+    /// <param name="hit">With what.</param>
+    /// <returns>What came of it.</returns>
+    public abstract HitResult Suffer(Hit hit);
+
+    /// <summary>Lets time pass.</summary>
+    /// <param name="step">The seconds.</param>
+    public abstract void Advance(float step);
+
+    /// <summary>Takes on another body in the same place.</summary>
+    /// <param name="who">Whose.</param>
+    /// <param name="look">The colors of the hero, or null.</param>
+    protected void Change(CastId who, HeroLook? look)
+    {
+        Figure old = Figure;
+        Figure = World.Kit.Figures.Make(who, look);
+        AddChild(Figure);
+        Figure.Rotation = old.Rotation;
+        old.QueueFree();
+        RemoveChild(old);
+        capsule.Height = Figure.Height;
+        shape.Position = new Vector3(0, capsule.Height * 0.5f, 0);
+    }
+
+    /// <summary>Goes where they want to and where they are thrown, and falls.</summary>
+    /// <param name="step">The seconds that pass.</param>
+    protected void Move(float step)
+    {
+        Vector3 before = GlobalPosition;
+        Fall = IsOnFloor() && Fall <= 0 ? -1.5f : MathF.Max(Fall - (Weight * step), -26);
+        float frame = MathF.Max((float)GetProcessDeltaTime(), 0.0001f);
+        Vector3 flow = Drive + Thrust;
+        Velocity = (new Vector3(flow.X, Fall, flow.Z) * step) / frame;
+        MoveAndSlide();
+
+        if (Fall > 0 && IsOnCeiling())
+        {
+            Fall = 0;
+        }
+
+        Thrust = Thrust.MoveToward(Vector3.Zero, step * (IsOnFloor() ? 22 : 6));
+        Pace = ((GlobalPosition - before) with { Y = 0 }).Length() / MathF.Max(step, 0.0001f);
+        Figure.Rotation = new Vector3(0, Yaw, 0);
+    }
+
+    /// <summary>Goes on with the errand, if there is one.</summary>
+    /// <param name="step">The seconds that pass.</param>
+    /// <returns>Whether there was one.</returns>
+    protected bool Obey(float step)
+    {
+        if (Errand is not { } errand)
+        {
+            return false;
+        }
+
+        Vector3 way = WayTo(errand.Goal);
+        float far = way.Length();
+
+        if (far <= errand.Near || errand.Has(step, far))
+        {
+            errand.IsDone = true;
+            Errand = null;
+            Drive = Vector3.Zero;
+            return false;
+        }
+
+        float speed = errand.Near > 0.5f ? errand.Speed : MathF.Min(errand.Speed, (far * 4) + 0.7f);
+        Drive = Drive.MoveToward(way / far * speed, step * 24);
+        TurnTo(way, step, 9);
+        return true;
+    }
+
+    /// <summary>Turns to whatever they are to look at.</summary>
+    /// <param name="step">The seconds that pass.</param>
+    protected void Attend(float step)
+    {
+        if (Gaze is { } gaze)
+        {
+            TurnTo(WayTo(gaze), step, 5);
+        }
+    }
+
+    /// <summary>Shows the steps that fit how fast they go.</summary>
+    /// <param name="step">The seconds that pass.</param>
+    /// <param name="calm">What to do when standing still.</param>
+    protected void Stride(float step, string calm)
+    {
+        Animator motion = Figure.Motion;
+        float speed = MathF.Min(Drive.Length(), Pace + 0.6f);
+
+        if (speed < 0.25f)
+        {
+            motion.Repeat(calm, 0.22f);
+            return;
+        }
+
+        float walk = MathF.Max(motion.PaceOf("Walk"), 0.8f);
+        float run = MathF.Max(motion.PaceOf("Run"), walk + 1);
+        float share = Math.Clamp((speed - (walk * 1.15f)) / MathF.Max((run * 0.8f) - (walk * 1.15f), 0.3f), 0, 1);
+        motion.Blend("Walk", "Run", share, speed / Mathf.Lerp(walk, run, share), 0.18f);
+
+        // Two steps in every round of a gait.
+        steps += step * speed / (share > 0.5f ? run * motion.LengthOf("Run") : walk * motion.LengthOf("Walk")) * 2;
+
+        if ((int)steps != stepsBefore && IsOnFloor())
+        {
+            stepsBefore = (int)steps;
+            World.Kit.Sounds.Play(StepNoise, GlobalPosition, share > 0.5f ? -4 : -9);
+        }
+    }
+}

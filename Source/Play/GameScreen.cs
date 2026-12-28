@@ -1,0 +1,216 @@
+namespace Markwardt.KingdomAction;
+
+/// <summary>The game while it is played: tries at the story, one after the other, with everything around them.</summary>
+internal sealed partial class GameScreen : Node
+{
+    /// <summary>Begins to play.</summary>
+    /// <param name="kit">Everything the screens share.</param>
+    /// <param name="veil">The black sheet.</param>
+    /// <param name="slot">The place the campaign is kept in, or null to keep nothing.</param>
+    /// <param name="campaign">The campaign.</param>
+    /// <param name="pilot">Whoever decides what the hero does, or null for the player.</param>
+    public GameScreen(GameKit kit, Veil veil, int? slot, Campaign campaign, IPilot? pilot = null)
+    {
+        Name = "Game";
+        this.kit = kit;
+        this.veil = veil;
+        this.slot = slot;
+        Campaign = campaign;
+        player = new PlayerPilot(kit.Keys, kit.Settings);
+        this.pilot = pilot ?? player;
+        AddChild(menus);
+        Begin();
+    }
+
+    private readonly GameKit kit;
+    private readonly Veil veil;
+    private readonly int? slot;
+    private readonly PlayerPilot player;
+    private readonly IPilot pilot;
+    private readonly HashSet<string> seen = [];
+    private readonly CanvasLayer menus = new() { Layer = 20 };
+    private Control? menu;
+    private double deadFor = -1;
+
+    /// <summary>The player wants to go back to the main menu.</summary>
+    public event Action? Left;
+
+    /// <summary>The campaign as it is now.</summary>
+    public Campaign Campaign { get; private set; }
+
+    /// <summary>The try that is being played.</summary>
+    public Session Session { get; private set; } = null!;
+
+    /// <summary>The menu that is open over the game, or null.</summary>
+    public Control? Menu => menu;
+
+    /// <summary>Stops the game and shows what can be done then.</summary>
+    public void Pause()
+    {
+        if (menu is null && !veil.IsClosing && deadFor < 0)
+        {
+            kit.Sounds.Play(Noise.UiOpen);
+            GetTree().Paused = true;
+            Session.World.IsStill = true;
+            Show(new PausePanel(kit, Campaign, Resume, Restart, Leave));
+        }
+    }
+
+    /// <summary>Goes on after a pause.</summary>
+    public void Resume()
+    {
+        Hide();
+        GetTree().Paused = false;
+        Session.World.IsStill = false;
+        Session.World.Rules = kit.Levels[Campaign.Difficulty];
+        player.Clear();
+        kit.Sounds.Play(Noise.UiClose);
+    }
+
+    /// <summary>Begins again at the last safe point.</summary>
+    public void Restart()
+        => veil.Close(() =>
+        {
+            Hide();
+            GetTree().Paused = false;
+            Session.Close();
+            RemoveChild(Session);
+            Session.QueueFree();
+            deadFor = -1;
+            player.Clear();
+            Begin();
+            veil.Open(0.6f);
+        }, 0.35f);
+
+    /// <inheritdoc />
+    public override void _EnterTree()
+    {
+        if (menu is null)
+        {
+            Input.MouseMode = Input.MouseModeEnum.Captured;
+        }
+    }
+
+    /// <inheritdoc />
+    public override void _ExitTree()
+    {
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+        Session.Close();
+    }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        if (menu is null)
+        {
+            Campaign = Campaign with { Seconds = Campaign.Seconds + Math.Min(delta, 0.25) };
+        }
+
+        if (deadFor >= 0)
+        {
+            deadFor += delta;
+
+            if (deadFor > 1.7 && menu is null)
+            {
+                Show(new DeathPanel(kit, Restart, Leave));
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event.IsActionPressed(kit.Keys.Pause) && menu is null)
+        {
+            GetViewport().SetInputAsHandled();
+            Pause();
+        }
+        else if (menu is null && !Session.Stage.IsScene)
+        {
+            // What is pressed in a scene goes on in its talk, and must not make the hero jump or strike once it is over.
+            player.Notice(@event);
+        }
+    }
+
+    /// <inheritdoc />
+    public override void _Notification(int what)
+    {
+        // Nobody wants to be struck while looking at another window.
+        if (what == NotificationApplicationFocusOut && IsInsideTree() && pilot == player)
+        {
+            Pause();
+        }
+    }
+
+    private void Begin()
+    {
+        Session = new Session(kit, pilot, Campaign, seen, veil);
+        Session.Stage.Saved += Save;
+        Session.Stage.Ended += End;
+        Session.Died += Die;
+        AddChild(Session);
+    }
+
+    private void Save(StoryPoint point)
+    {
+        bool isNew = point != Campaign.Point;
+        Campaign = Campaign with { Point = point, Saved = DateTimeOffset.Now };
+
+        if (slot is { } place)
+        {
+            kit.Campaigns.Write(place, Campaign);
+        }
+
+        if (isNew)
+        {
+            Session.Overlay.Notes.Save();
+        }
+    }
+
+    private void Die()
+    {
+        Campaign = Campaign with { Falls = Campaign.Falls + 1 };
+        deadFor = 0;
+        kit.Sounds.Play(null, 1);
+        kit.Sounds.Sting(Tune.Death);
+
+        if (slot is { } place)
+        {
+            kit.Campaigns.Write(place, Campaign with { Saved = DateTimeOffset.Now });
+        }
+    }
+
+    private void End()
+        => Show(new EndPanel(kit, Campaign, () =>
+        {
+            Hide();
+            player.Clear();
+            Session.Stage.Rise();
+        }, Leave));
+
+    private void Leave()
+    {
+        Session.World.IsStill = true;
+
+        if (slot is { } place)
+        {
+            kit.Campaigns.Write(place, Campaign with { Saved = DateTimeOffset.Now });
+        }
+
+        Left?.Invoke();
+    }
+
+    private void Show(Control next)
+    {
+        menu = next;
+        menus.AddChild(next);
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+    }
+
+    private void Hide()
+    {
+        menu?.QueueFree();
+        menu = null;
+        Input.MouseMode = Input.MouseModeEnum.Captured;
+    }
+}

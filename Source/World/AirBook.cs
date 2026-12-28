@@ -1,0 +1,109 @@
+namespace Markwardt.KingdomAction;
+
+/// <summary>The air of every place.</summary>
+internal sealed class AirBook
+{
+    /// <summary>The mountain in the night of the storm.</summary>
+    public Air Storm { get; } = new()
+    {
+        Sky = "res://Assets/Sky/storm_night.jpg",
+        SkyEnergy = 1.15f,
+        Ambient = new Color(0.5f, 0.42f, 0.72f),
+        AmbientEnergy = 0.55f,
+        Haze = new Color(0.24f, 0.15f, 0.28f),
+        HazeEnergy = 0.6f,
+        HazeDensity = 0.0008f,
+        Depth = 0.7f,
+        Dust = 0.003f,
+        DustColor = new Color(0.75f, 0.6f, 0.8f),
+        Sun = new Color(0.62f, 0.68f, 1),
+        SunEnergy = 1.1f,
+        SunPlace = new Vector2(43, -23),
+        Exposure = 1.2f,
+        Echo = 0.05f,
+        Sound = Noise.WindLoop
+    };
+
+    /// <summary>The mountain when the storm has passed.</summary>
+    public Air Dawn { get; } = new()
+    {
+        Sky = "res://Assets/Sky/first_light.jpg",
+        SkyEnergy = 1.1f,
+        Ambient = new Color(0.72f, 0.62f, 0.8f),
+        AmbientEnergy = 0.8f,
+        Haze = new Color(0.8f, 0.58f, 0.55f),
+        HazeEnergy = 0.7f,
+        HazeDensity = 0.0005f,
+        Depth = 0.7f,
+        Dust = 0.002f,
+        DustColor = new Color(1, 0.85f, 0.75f),
+        Sun = new Color(1, 0.72f, 0.45f),
+        SunEnergy = 1.9f,
+        SunPlace = new Vector2(15, 50),
+        Exposure = 1.1f,
+        Echo = 0.02f,
+        Sound = Noise.WindLoop
+    };
+
+    /// <summary>The halls near the doors.</summary>
+    public Air Halls { get; } = new() { Ambient = new Color(0.6f, 0.58f, 0.68f), AmbientEnergy = 0.95f, Dust = 0.01f, DustColor = new Color(0.6f, 0.68f, 0.9f), Exposure = 1.35f, Echo = 0.6f };
+
+    /// <summary>The shaft of the great stair.</summary>
+    public Air Shaft => Halls with { Echo = 0.8f };
+
+    /// <summary>The cavern of the causeway.</summary>
+    public Air Cavern { get; } = new()
+    {
+        Ambient = new Color(0.48f, 0.55f, 0.8f),
+        AmbientEnergy = 0.9f,
+        Haze = new Color(0.12f, 0.16f, 0.34f),
+        HazeEnergy = 0.8f,
+        HazeDensity = 0.004f,
+        Bottom = -44,
+        BottomDensity = 0.1f,
+        Dust = 0.008f,
+        DustColor = new Color(0.55f, 0.62f, 0.9f),
+        DustReach = 110,
+        Exposure = 1.35f,
+        Echo = 1
+    };
+
+    /// <summary>The rooms below.</summary>
+    public Air Depths { get; } = new() { Ambient = new Color(0.42f, 0.6f, 0.62f), AmbientEnergy = 1.15f, Dust = 0.014f, DustColor = new Color(0.55f, 0.75f, 0.72f), Exposure = 1.35f, Echo = 0.55f };
+
+    /// <summary>The chamber of the relic.</summary>
+    public Air Chamber { get; } = new() { Ambient = new Color(0.6f, 0.53f, 0.76f), AmbientEnergy = 0.9f, Dust = 0.01f, DustColor = new Color(0.65f, 0.6f, 0.95f), Exposure = 1.35f, Echo = 0.85f };
+
+    /// <summary>The hall in which everybody can be looked at.</summary>
+    public Air Heroes { get; } = new() { Ambient = new Color(0.44f, 0.46f, 0.66f), AmbientEnergy = 0.62f, Haze = new Color(0.05f, 0.05f, 0.1f), HazeDensity = 0.012f, Dust = 0.012f, DustColor = new Color(0.52f, 0.52f, 0.55f), Echo = 0.4f };
+
+    /// <summary>Gets the air of a part of the temple.</summary>
+    /// <param name="area">The part.</param>
+    /// <param name="state">The state the temple is in.</param>
+    /// <returns>Its air. While the temple falls, it is full of dust and lit by fires that have spread.</returns>
+    public Air Of(VaultArea area, VaultState state)
+    {
+        Air outside = state == VaultState.Before ? Storm : Dawn;
+
+        if (area == VaultArea.Outside)
+        {
+            return outside;
+        }
+
+        Air air = (area switch
+        {
+            VaultArea.Gatehall or VaultArea.Carvings => Halls,
+            VaultArea.GreatStair => Shaft,
+            VaultArea.Causeway => Cavern,
+            VaultArea.Undercroft => Depths,
+            _ => Chamber
+        }) with
+        { Sky = outside.Sky, SkyEnergy = outside.SkyEnergy, Sun = outside.Sun, SunPlace = outside.SunPlace };
+        return state == VaultState.Before ? air : air with
+        {
+            Ambient = air.Ambient.Lerp(new Color(0.8f, 0.55f, 0.45f), 0.16f),
+            Dust = air.Dust * 1.15f,
+            DustColor = air.DustColor.Lerp(new Color(1, 0.7f, 0.5f), 0.2f)
+        };
+    }
+}

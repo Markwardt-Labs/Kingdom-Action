@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/LevelFoliage.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Grass.png" id="2"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Noise.png" id="3"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/albedo_texture = ExtResource("2")
+shader_parameter/noise_texture = ExtResource("3")
+shader_parameter/tint = Color(1, 0.92, 0.75, 1)
+shader_parameter/other_tint = Color(0.8, 0.62, 0.42, 1)

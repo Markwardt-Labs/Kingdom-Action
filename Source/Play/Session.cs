@@ -1,0 +1,140 @@
+namespace Markwardt.KingdomAction;
+
+/// <summary>One try at the story from a safe point on: the world, what is drawn over it, and the story that is told in it.</summary>
+internal sealed partial class Session : Node
+{
+    /// <summary>Builds the world as it is at a safe point.</summary>
+    /// <param name="kit">Everything the screens share.</param>
+    /// <param name="pilot">Whoever decides what the hero does.</param>
+    /// <param name="campaign">The campaign.</param>
+    /// <param name="seen">The scenes that have been seen already.</param>
+    /// <param name="veil">The black sheet.</param>
+    public Session(GameKit kit, IPilot pilot, Campaign campaign, HashSet<string> seen, Veil veil)
+    {
+        Name = "Session";
+        this.kit = kit;
+        this.veil = veil;
+        beats = [.. new StoryBook().From(campaign.Point)];
+        Setting setting = beats[0].Setting;
+        World = new World(kit, pilot, campaign.Look, setting.IsChampion, setting.State, kit.Levels[campaign.Difficulty], Enum.GetValues<VaultArea>());
+        AddChild(World);
+        Overlay = new Overlay(kit, World, campaign.Name);
+        AddChild(Overlay);
+        Stage = new Stage(kit, World, Overlay, veil, campaign.Name, seen);
+        World.Lost += Lose;
+    }
+
+    private readonly GameKit kit;
+    private readonly Veil veil;
+    private readonly IReadOnlyList<IBeat> beats;
+    private bool isLost;
+    private bool isOver;
+
+    /// <summary>The hero has died.</summary>
+    public event Action? Died;
+
+    /// <summary>The world.</summary>
+    public World World { get; }
+
+    /// <summary>What is drawn over it.</summary>
+    public Overlay Overlay { get; }
+
+    /// <summary>What the story is told with.</summary>
+    public Stage Stage { get; }
+
+    /// <summary>The part of the story that is told now.</summary>
+    public IBeat? Beat { get; private set; }
+
+    /// <inheritdoc />
+    public override void _Ready()
+    {
+        Setting setting = beats[0].Setting;
+        Stage.Dressing.Put(setting.State);
+        Stage.Put(World.Hero, setting.Place, setting.Yaw);
+        World.Hero.Keep();
+        World.Camera.Settle(setting.Yaw);
+        World.Path.Begin(World.Hero.GlobalPosition, World.Hero.Ahead);
+
+        for (int index = 0; index < setting.Squad.Count; index++)
+        {
+            (Vector3 place, Vector3 along) = World.Path.Behind(2 + (index * 1.1f));
+            Vector3 aside = new Vector3(along.Z, 0, -along.X) * (index % 2 == 0 ? -0.8f : 0.8f);
+            Vector3 stand = World.HasGround(place + aside, 1.5f) ? place + aside : World.Hero.GlobalPosition + (aside * (1 + (index * 0.6f)));
+            World.Bring(setting.Squad[index], Stage.Ground(stand), setting.Yaw);
+        }
+
+        World.Refresh();
+        _ = Tell();
+    }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        if (World.IsStill)
+        {
+            return;
+        }
+
+        Stage.Advance(MathF.Min((float)delta, 0.1f), Input.IsActionPressed(kit.Keys.Next), Input.IsActionJustPressed(kit.Keys.Next));
+
+        if (!World.Hero.IsAlive && !isOver)
+        {
+            isOver = true;
+            Died?.Invoke();
+        }
+    }
+
+    /// <summary>Ends the story for good, before the world is taken away.</summary>
+    public void Close()
+        => World.Clock.Stop();
+
+    private async Task Tell()
+    {
+        try
+        {
+            foreach (IBeat beat in beats)
+            {
+                Beat = beat;
+                beat.Prepare(Stage);
+                Stage.Save(beat.Point);
+                await beat.Play(Stage);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The world has been left.
+        }
+        catch (Exception problem)
+        {
+            GD.PushError(problem.ToString());
+            throw;
+        }
+    }
+
+    // A missed jump costs a little health and nothing more.
+    private void Lose()
+    {
+        if (isLost || isOver)
+        {
+            return;
+        }
+
+        isLost = true;
+        kit.Sounds.Play(Noise.ManDeath, World.Hero.GlobalPosition, -4, World.Hero.Member.Pitch);
+        veil.Close(() =>
+        {
+            isLost = false;
+
+            if (!isOver)
+            {
+                Hero hero = World.Hero;
+                hero.Return();
+                hero.Health = MathF.Max(1, hero.Health - (10 * World.Rules.Harm));
+                World.Camera.Settle(hero.Yaw);
+                Overlay.Health.Remind();
+            }
+
+            veil.Open(0.35f);
+        }, 0.28f);
+    }
+}

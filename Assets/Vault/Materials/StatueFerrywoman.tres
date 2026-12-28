@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/LevelStatue.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Stone.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Stone_n.png" id="3"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Stone_m.png" id="4"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Noise.png" id="5"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/StatueFerrywoman.png" id="6"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/albedo_texture = ExtResource("2")
+shader_parameter/normal_texture = ExtResource("3")
+shader_parameter/mask_texture = ExtResource("4")
+shader_parameter/noise_texture = ExtResource("5")
+shader_parameter/carving_texture = ExtResource("6")
+shader_parameter/carving_right = Vector3(0, 0, 1)
+shader_parameter/meters = 7.0
+shader_parameter/normal_depth = 0.6
+shader_parameter/cover = 0.45
+shader_parameter/cover_color = Color(0.4, 0.38, 0.36, 1)
+shader_parameter/tint = Color(1, 0.98, 0.95, 1)
+shader_parameter/carving_shade = 1.35
+shader_parameter/carving_depth = 1.3

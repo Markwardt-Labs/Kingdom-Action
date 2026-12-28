@@ -83,7 +83,7 @@ The stages are steps within the [story's chapters](Story.md).
 | 7. Crownhold | The Liberator | 4 to 5 | The capital | 2 hours |
 | 8. Free roam | The Sovereign | 5 | Whatever is left | Open |
 
-About 27 hours on the main path and 45 to 50 to find everything. These are targets: the size of the game is decided when implementation starts.
+About 27 hours on the main path and 45 to 50 to find everything. These are targets: how big the game becomes is still open.
 
 ### 1. The Vault (prologue)
 

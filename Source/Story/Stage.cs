@@ -1,0 +1,796 @@
+namespace Markwardt.KingdomAction;
+
+/// <summary>What the story is told with: talk, moves, pictures, fights and hints. Everything waits by the clock of the world, and a scene that is skipped jumps to how it would have ended.</summary>
+internal sealed class Stage
+{
+    /// <summary>Sets the stage.</summary>
+    /// <param name="kit">Everything the screens share.</param>
+    /// <param name="world">The world.</param>
+    /// <param name="overlay">What is drawn over it.</param>
+    /// <param name="veil">The black sheet.</param>
+    /// <param name="heroName">What the hero is called.</param>
+    /// <param name="seen">The scenes that have been seen since the game was opened, which are not shown again after a fall.</param>
+    public Stage(GameKit kit, World world, Overlay overlay, Veil veil, string heroName, HashSet<string> seen)
+    {
+        Kit = kit;
+        World = world;
+        Overlay = overlay;
+        HeroName = heroName;
+        Dressing = new Dressing(world);
+        this.veil = veil;
+        this.seen = seen;
+        world.Hit += (who, result) => blocks += who == Hero && result == HitResult.Blocked ? 1 : 0;
+    }
+
+    private readonly Veil veil;
+    private readonly HashSet<string> seen;
+    private readonly Dictionary<Actor, (Vector3 Goal, float? Yaw)> sent = [];
+    private readonly List<(Foe Foe, Actor? Prey)> hushed = [];
+    private readonly List<(Fence Fence, string Words, Actor? Who)> fences = [];
+    private readonly Dictionary<CastId, PlantedSword> swords = [];
+    private int chats;
+    private int blocks;
+    private float held;
+    private float fenceRest;
+    private bool isLeaving;
+    private bool isUp;
+
+    /// <summary>A safe point has been reached.</summary>
+    public event Action<StoryPoint>? Saved;
+
+    /// <summary>The story has come to its end for now.</summary>
+    public event Action? Ended;
+
+    /// <summary>Everything the screens share.</summary>
+    public GameKit Kit { get; }
+
+    /// <summary>The world.</summary>
+    public World World { get; }
+
+    /// <summary>What is drawn over the world.</summary>
+    public Overlay Overlay { get; }
+
+    /// <summary>Everything in the temple that moves or burns.</summary>
+    public Dressing Dressing { get; }
+
+    /// <summary>What the hero is called.</summary>
+    public string HeroName { get; }
+
+    /// <summary>The hero.</summary>
+    public Hero Hero => World.Hero;
+
+    /// <summary>Whether a scene plays that the player only watches.</summary>
+    public bool IsScene { get; private set; }
+
+    /// <summary>Whether the scene is being skipped.</summary>
+    public bool IsSkipping { get; private set; }
+
+    /// <summary>How many blows the hero has stopped with his guard.</summary>
+    public int Blocks => blocks;
+
+    /// <summary>Finds one of the squad.</summary>
+    /// <param name="who">Who.</param>
+    public Comrade this[CastId who] => World.Comrades.First(comrade => comrade.Member.Id == who);
+
+    /// <summary>Whether one of the squad is there.</summary>
+    /// <param name="who">Who.</param>
+    /// <returns>Whether they are.</returns>
+    public bool Has(CastId who)
+        => World.Comrades.Any(comrade => comrade.Member.Id == who);
+
+    /// <summary>Begins a scene: the player only watches until it is closed.</summary>
+    /// <param name="name">The name of the scene.</param>
+    public void Open(string name)
+    {
+        // One scene can follow right on another. Skipping one does not skip the next.
+        if (IsSkipping)
+        {
+            Settle();
+            IsSkipping = false;
+
+            if (isLeaving)
+            {
+                veil.Open(0.5f);
+            }
+        }
+
+        IsScene = true;
+        chats++;
+        held = 0;
+        isLeaving = false;
+        Overlay.Hints.Hush();
+        Overlay.Hints.Withdraw();
+        Overlay.Bubbles.Clear();
+        Overlay.Bars.IsClosed = true;
+        Hero.Act(true);
+        World.Camera.Release();
+
+        foreach (Comrade comrade in World.Comrades.Where(comrade => comrade.IsAlive))
+        {
+            comrade.IsActing = true;
+        }
+
+        // Whoever is still fighting waits until it is over.
+        hushed.Clear();
+
+        foreach (Foe foe in World.Foes.Where(foe => foe.IsAlive && foe.State != FoeState.Idle))
+        {
+            hushed.Add((foe, foe.Prey));
+            foe.Calmly();
+        }
+
+        if (!seen.Add(name))
+        {
+            if (veil.Openness <= 0)
+            {
+                IsSkipping = true;
+            }
+            else
+            {
+                Leave();
+            }
+        }
+    }
+
+    /// <summary>Ends the scene and gives the hero back to the player.</summary>
+    /// <param name="seconds">How long the camera takes to get back to him.</param>
+    /// <param name="yaw">Which way the camera looks then, or null for the way he looks.</param>
+    public void Close(float seconds = 1, float? yaw = null)
+    {
+        Settle();
+        IsScene = false;
+        Overlay.Bubbles.Clear();
+        Overlay.Bars.IsClosed = false;
+        Hero.Gaze = null;
+        Hero.Stance = null;
+        Hero.Act(false);
+        World.Camera.Settle(yaw ?? Hero.Yaw);
+        World.Camera.Film(null, IsSkipping ? 0 : seconds);
+
+        foreach (Comrade comrade in World.Comrades.Where(comrade => comrade.IsAlive))
+        {
+            comrade.IsActing = false;
+            comrade.Gaze = null;
+            comrade.Stance = null;
+        }
+
+        foreach ((Foe foe, Actor? prey) in hushed.Where(each => GodotObject.IsInstanceValid(each.Foe)))
+        {
+            foe.Wake(prey ?? Hero, false);
+        }
+
+        hushed.Clear();
+
+        if (IsSkipping)
+        {
+            IsSkipping = false;
+            Overlay.Bars.Settle();
+
+            if (isLeaving)
+            {
+                veil.Open(0.5f);
+            }
+        }
+
+        isLeaving = false;
+    }
+
+    /// <summary>Leaves the scene behind the black sheet.</summary>
+    public void Leave()
+    {
+        if (!IsScene || IsSkipping || isLeaving)
+        {
+            return;
+        }
+
+        isLeaving = true;
+        veil.Close(() =>
+        {
+            if (IsScene)
+            {
+                IsSkipping = true;
+                Overlay.Bubbles.Clear();
+                Settle();
+            }
+            else
+            {
+                veil.Open(0.4f);
+            }
+        }, 0.3f);
+    }
+
+    /// <summary>Shows a picture of the scene.</summary>
+    /// <param name="shot">The picture.</param>
+    public void Film(Shot shot)
+    {
+        if (!IsSkipping)
+        {
+            World.Camera.Film(shot);
+
+            if (shot.Blend <= 0)
+            {
+                Overlay.Bubbles.Cut();
+            }
+        }
+    }
+
+    /// <summary>Makes a picture of somebody over the shoulder of the one he talks to.</summary>
+    /// <param name="listener">Where the one stands who listens.</param>
+    /// <param name="speaker">Where the one stands who talks.</param>
+    /// <param name="side">How far to the right of the listener the picture is taken from, or to the left when negative.</param>
+    /// <param name="seconds">How long it takes to get a little closer.</param>
+    /// <param name="fov">The angle it sees.</param>
+    /// <returns>The picture.</returns>
+    public Shot Over(Vector3 listener, Vector3 speaker, float side = 0.7f, float seconds = 9, float fov = 36)
+    {
+        Vector3 way = ((speaker - listener) with { Y = 0 }).Normalized();
+        Vector3 right = new(-way.Z, 0, way.X);
+        Vector3 from = listener - (way * 1.2f) + (right * side) + new Vector3(0, 1.74f, 0);
+        Vector3 at = speaker - (right * side * 0.4f) + new Vector3(0, 1.46f, 0);
+        return new Shot(from, at) { To = from + (way * 0.16f), Seconds = seconds, Fov = fov };
+    }
+
+    /// <summary>Makes a picture of somebody's face.</summary>
+    /// <param name="who">Where he stands.</param>
+    /// <param name="yaw">Which way he looks.</param>
+    /// <param name="turn">How far around him the picture is taken from.</param>
+    /// <param name="far">How far away from him.</param>
+    /// <param name="seconds">How long it takes to get a little closer.</param>
+    /// <returns>The picture.</returns>
+    public Shot Face(Vector3 who, float yaw, float turn = 0.5f, float far = 1.9f, float seconds = 7)
+    {
+        Vector3 way = new(MathF.Sin(yaw + turn), 0, MathF.Cos(yaw + turn));
+        Vector3 at = who + new Vector3(0, 1.5f, 0);
+        Vector3 from = who + (way * far) + new Vector3(0, 1.6f, 0);
+        return new Shot(from, at) { To = from - (way * 0.14f), Seconds = seconds, Fov = 36 };
+    }
+
+    /// <summary>Lets time pass, and hears whether the player wants to go on or to leave the scene.</summary>
+    /// <param name="delta">The seconds.</param>
+    /// <param name="isHeld">Whether the button to go on is held.</param>
+    /// <param name="isPressed">Whether it has just been pressed.</param>
+    public void Advance(float delta, bool isHeld, bool isPressed)
+    {
+        if (IsScene && !IsSkipping)
+        {
+            held = isHeld && !isLeaving ? held + delta : 0;
+            Overlay.Bars.Held = held > 0.25f ? Math.Clamp((held - 0.25f) / 0.75f, 0, 1) : 0;
+
+            if (isPressed)
+            {
+                Overlay.Bars.Remind();
+                Overlay.Bubbles.Hasten();
+                Overlay.Pictures.Hasten();
+            }
+
+            if (held >= 1)
+            {
+                held = 0;
+                Kit.Sounds.Play(Noise.UiBack);
+                Leave();
+            }
+        }
+        else
+        {
+            Overlay.Bars.Held = 0;
+        }
+
+        fenceRest -= delta;
+
+        if (!IsScene && fenceRest <= 0 && fences.Find(each => each.Fence.Stops(Hero)) is { Fence: not null } stopping)
+        {
+            fenceRest = 7;
+            Actor who = stopping.Who is { IsAlive: true } ? stopping.Who : Hero;
+            Overlay.Bubbles.Say(who, stopping.Words, who == Hero ? BubbleShape.Thought : BubbleShape.Remark);
+        }
+    }
+
+    /// <summary>Draws the black sheet over a scene.</summary>
+    /// <param name="seconds">How long it takes.</param>
+    /// <returns>A task that ends when nothing can be seen any more.</returns>
+    public async Task Darken(float seconds)
+    {
+        if (!IsSkipping && !isLeaving)
+        {
+            bool isDark = false;
+            veil.Close(() => isDark = true, seconds);
+            await World.Clock.Until(() => isDark);
+        }
+    }
+
+    /// <summary>Draws the black sheet away again.</summary>
+    /// <param name="seconds">How long it takes.</param>
+    public void Lighten(float seconds)
+    {
+        if (!IsSkipping && !isLeaving)
+        {
+            veil.Open(seconds);
+        }
+    }
+
+    /// <summary>Waits for some time, unless the scene is skipped.</summary>
+    /// <param name="seconds">The seconds.</param>
+    /// <returns>A task that ends then.</returns>
+    public Task Wait(float seconds)
+    {
+        double end = World.Clock.Now + seconds;
+        return Until(() => World.Clock.Now >= end);
+    }
+
+    /// <summary>Waits until something is so, or the scene is skipped.</summary>
+    /// <param name="isDone">Tells whether it is.</param>
+    /// <returns>A task that ends then.</returns>
+    public Task Until(Func<bool> isDone)
+        => World.Clock.Until(() => IsSkipping || isDone());
+
+    /// <summary>Waits until the hero has come to a place.</summary>
+    /// <param name="isThere">Tells whether he has, from where he is.</param>
+    /// <returns>A task that ends then.</returns>
+    public Task Reach(Func<Vector3, bool> isThere)
+        => World.Clock.Until(() => Hero.IsAlive && isThere(Hero.GlobalPosition));
+
+    /// <summary>Waits until all of these are dead.</summary>
+    /// <param name="foes">The minions.</param>
+    /// <returns>A task that ends then.</returns>
+    public Task Beat(IEnumerable<Foe> foes)
+    {
+        Foe[] all = [.. foes];
+        return World.Clock.Until(() => Hero.IsAlive && all.All(foe => !GodotObject.IsInstanceValid(foe) || !foe.IsAlive));
+    }
+
+    /// <summary>Lets somebody say something in a scene, and waits until it has been read.</summary>
+    /// <param name="who">Who.</param>
+    /// <param name="text">What.</param>
+    /// <param name="mood">What they feel, or null for no change.</param>
+    /// <param name="shape">How it is meant.</param>
+    /// <returns>A task that ends then.</returns>
+    public async Task Say(Actor who, string text, Mood? mood = null, BubbleShape shape = BubbleShape.Speech)
+    {
+        if (IsSkipping)
+        {
+            return;
+        }
+
+        Animator motion = who.Figure.Motion;
+        who.Figure.Face.Mood = mood ?? who.Figure.Face.Mood;
+        Bubble bubble = Overlay.Bubbles.Say(who, text, shape);
+        bool isMoving = shape == BubbleShape.Speech && who.IsAlive && motion.Act is null && who.Stance is null && motion.Knows("Talk");
+
+        if (isMoving)
+        {
+            motion.Overlay("Talk", 0.3f);
+        }
+
+        await Until(() => bubble.IsOver);
+        bubble.End();
+
+        if (isMoving && motion.IsOverlaid("Talk"))
+        {
+            motion.Overlay(null, 0.3f);
+        }
+    }
+
+    /// <summary>Lets somebody shout something in a scene.</summary>
+    /// <param name="who">Who.</param>
+    /// <param name="text">What.</param>
+    /// <returns>A task that ends when it has been read.</returns>
+    public Task Shout(Actor who, string text)
+        => Say(who, text, Mood.Roaring, BubbleShape.Shout);
+
+    /// <summary>Lets the hero think something in a scene.</summary>
+    /// <param name="text">What.</param>
+    /// <param name="mood">What his face shows, or null to leave it as it is.</param>
+    /// <returns>A task that ends when it has been read.</returns>
+    public Task Think(string text, Mood? mood = null)
+        => Say(Hero, text, mood, BubbleShape.Thought);
+
+    /// <summary>Lets a few people talk in passing while the game goes on. A scene or another talk ends it. What stands in parentheses is only thought.</summary>
+    /// <param name="lines">Who says what.</param>
+    public void Chat(params (Actor Who, string Text)[] lines)
+        => _ = Gossip(++chats, lines);
+
+    /// <summary>Lets the hero think something while the game goes on.</summary>
+    /// <param name="text">What.</param>
+    public void Muse(string text)
+    {
+        chats++;
+        Overlay.Bubbles.Say(Hero, text, BubbleShape.Thought);
+    }
+
+    /// <summary>Puts somebody somewhere at once, on the ground.</summary>
+    /// <param name="who">Who.</param>
+    /// <param name="place">Where.</param>
+    /// <param name="yaw">Which way they look.</param>
+    public void Put(Actor who, Vector3 place, float yaw)
+    {
+        sent.Remove(who);
+        who.Put(Ground(place), yaw);
+    }
+
+    /// <summary>Finds the ground below a place.</summary>
+    /// <param name="place">The place, at most two meters above or below the ground.</param>
+    /// <returns>The place on the ground.</returns>
+    public Vector3 Ground(Vector3 place)
+        => World.Ray(place + new Vector3(0, 2, 0), place - new Vector3(0, 3, 0)) is { } found ? found.Place + new Vector3(0, 0.02f, 0) : place;
+
+    /// <summary>Sends somebody somewhere, and does not wait.</summary>
+    /// <param name="who">Who.</param>
+    /// <param name="goal">Where to.</param>
+    /// <param name="speed">How fast.</param>
+    /// <param name="yaw">Which way they look once they are there, or null for the way they came.</param>
+    public void Send(Actor who, Vector3 goal, float speed, float? yaw = null)
+    {
+        if (IsSkipping)
+        {
+            Put(who, goal, yaw ?? who.Yaw);
+            return;
+        }
+
+        who.Send(goal, speed);
+        sent[who] = (goal, yaw);
+        who.Gaze = yaw is { } turn ? goal + (new Vector3(MathF.Sin(turn), 0, MathF.Cos(turn)) * 20) : null;
+    }
+
+    /// <summary>Sends somebody somewhere, and waits until they are there.</summary>
+    /// <param name="who">Who.</param>
+    /// <param name="goal">Where to.</param>
+    /// <param name="speed">How fast.</param>
+    /// <param name="yaw">Which way they look once they are there, or null for the way they came.</param>
+    /// <returns>A task that ends then.</returns>
+    public async Task Go(Actor who, Vector3 goal, float speed, float? yaw = null)
+    {
+        Send(who, goal, speed, yaw);
+        await Until(() => who.Errand is null);
+        sent.Remove(who);
+
+        if (IsSkipping)
+        {
+            Put(who, goal, yaw ?? who.Yaw);
+        }
+    }
+
+    /// <summary>Lets everybody look at something.</summary>
+    /// <param name="at">What.</param>
+    /// <param name="who">Who looks.</param>
+    public void Look(Vector3 at, params Actor[] who)
+    {
+        foreach (Actor each in who)
+        {
+            each.Gaze = at;
+
+            if (IsSkipping)
+            {
+                each.Face(at);
+            }
+        }
+    }
+
+    /// <summary>Lets somebody do something, and waits until it is done.</summary>
+    /// <param name="who">Who.</param>
+    /// <param name="clip">What.</param>
+    /// <param name="holds">Whether they stay as they are at the end of it.</param>
+    /// <param name="speed">How fast.</param>
+    /// <param name="fade">The seconds it takes to get into it.</param>
+    /// <returns>A task that ends then.</returns>
+    public Task Perform(Actor who, string clip, bool holds = false, float speed = 1, float fade = 0.15f)
+    {
+        Animator motion = who.Figure.Motion;
+
+        if (IsSkipping)
+        {
+            if (holds)
+            {
+                motion.Perform(clip, 0, 1, MathF.Max(0, motion.LengthOf(clip) - 0.02f), -1, true);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        if (!motion.Perform(clip, fade, speed, 0, -1, holds))
+        {
+            return Wait(0.6f);
+        }
+
+        float end = motion.LengthOf(clip) - 0.05f;
+        return Until(() => motion.Act != clip || motion.ActTime >= end);
+    }
+
+    /// <summary>Lets somebody strike somebody else in a scene.</summary>
+    /// <param name="from">Who strikes.</param>
+    /// <param name="on">Who is struck.</param>
+    /// <param name="fate">What comes of it.</param>
+    /// <param name="clip">The blow, or null for their usual one.</param>
+    /// <returns>A task that ends when the blow has landed.</returns>
+    public async Task Strike(Actor from, Actor on, HitResult fate, string? clip = null)
+    {
+        Blow blow = from is Foe foe ? foe.Kind.First : new BlowBook().Swing;
+        string name = clip ?? blow.Clip;
+        float impact = clip is null ? blow.Impacts[0] : 0.5f;
+
+        if (!IsSkipping)
+        {
+            from.Face(on.GlobalPosition);
+            from.Figure.Motion.Perform(from.Figure.Motion.Knows(name) ? name : "Hook", 0.12f);
+            Kit.Sounds.Play(from is Foe ? Noise.FoeAttack : Noise.ManEffort, from.GlobalPosition, 0, from.Member.Pitch);
+            await Wait(impact);
+        }
+
+        Vector3 way = from.WayTo(on.GlobalPosition).Normalized();
+        Land(on, way, fate);
+    }
+
+    /// <summary>Lets a blow land on somebody in a scene, wherever it came from.</summary>
+    /// <param name="on">Who is struck.</param>
+    /// <param name="way">Which way it goes.</param>
+    /// <param name="fate">What comes of it.</param>
+    public void Land(Actor on, Vector3 way, HitResult fate)
+    {
+        if (!IsSkipping)
+        {
+            World.Show(fate, on.Middle - (way * 0.3f), way, fate == HitResult.Killed);
+            World.Camera.Shake(fate == HitResult.Killed ? 0.6f : 0.35f);
+        }
+
+        switch (fate)
+        {
+            case HitResult.Killed when on is Foe foe:
+                foe.Suffer(new Hit(null, 1000, way, 5, true));
+                break;
+
+            case HitResult.Killed when on is Comrade comrade:
+                comrade.Die();
+
+                if (IsSkipping)
+                {
+                    comrade.LieDead();
+                }
+
+                break;
+
+            case HitResult.Blocked when !IsSkipping:
+                on.Figure.Motion.Perform(on.Figure.Motion.Knows("BlockHit") ? "BlockHit" : "Block", 0.05f, 1, 0, 0.35f);
+                break;
+
+            case HitResult.Landed when !IsSkipping:
+                on.Figure.Motion.Perform("Hit", 0.06f);
+                Kit.Sounds.Play(on is Foe ? Noise.FoeHurt : Noise.ManHurt, on.GlobalPosition, 0, on.Member.Pitch);
+                break;
+        }
+    }
+
+    /// <summary>Lets a crowd be heard for a while.</summary>
+    /// <param name="place">Where it is.</param>
+    /// <param name="volume">How much louder or softer than usual, in decibels.</param>
+    public void Swarm(Vector3 place, float volume = 0)
+    {
+        if (!IsSkipping)
+        {
+            World.Add(new Din(World, Noise.FoeHorde, place, volume));
+        }
+    }
+
+    /// <summary>Brings minions in.</summary>
+    /// <param name="who">Which kind and where, with the way they look.</param>
+    /// <returns>The minions, who do nothing yet.</returns>
+    public Foe[] Bring(params (CastId Kind, Vector3 Place, float Yaw)[] who)
+        => [.. who.Select(each => World.Bring(World.Kinds[each.Kind], Ground(each.Place), each.Yaw))];
+
+    /// <summary>Brings minions in who go for the hero as soon as he comes near.</summary>
+    /// <param name="sight">How far they see.</param>
+    /// <param name="who">Which kind and where, with the way they look.</param>
+    /// <returns>The minions together.</returns>
+    public Ambush Lurk(float sight, params (CastId Kind, Vector3 Place, float Yaw)[] who)
+        => World.Add(new Ambush(World, Bring(who), sight));
+
+    /// <summary>Lays one of the squad where he fell, with his sword beside him.</summary>
+    /// <param name="who">Who.</param>
+    /// <param name="place">Where.</param>
+    /// <param name="yaw">Which way he looked.</param>
+    /// <param name="hasSword">Whether the sword is still there.</param>
+    public void Lay(CastId who, Vector3 place, float yaw, bool hasSword = true)
+    {
+        Comrade comrade = World.Bring(who, Ground(place), yaw);
+        comrade.LieDead();
+        comrade.Figure.Arm(false);
+
+        if (hasSword)
+        {
+            Basis flat = new Basis(Vector3.Up, yaw + 0.7f) * new Basis(Vector3.Right, MathF.PI * 0.5f);
+            swords[who] = World.Add(new PlantedSword(World, who, new Transform3D(flat, Ground(place + (new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)) * 0.75f)) + new Vector3(0, 0.03f, 0)), true));
+        }
+    }
+
+    /// <summary>Lets the hero take the sword of one of the squad.</summary>
+    /// <param name="who">Whose.</param>
+    public void Take(CastId who)
+    {
+        if (swords.Remove(who, out PlantedSword? sword))
+        {
+            if (!IsSkipping)
+            {
+                Kit.Sounds.Play(Noise.SwordDraw, sword.GlobalPosition);
+                World.Effects.Play(Burst.Motes, sword.GlobalPosition, Vector3.Up, new Color(0.75f, 0.85f, 1), 0.7f);
+            }
+
+            World.Remove(sword);
+        }
+    }
+
+    /// <summary>Lets minions go for somebody.</summary>
+    /// <param name="foes">The minions.</param>
+    /// <param name="prey">Whom.</param>
+    /// <param name="isShown">Whether they stop to show it.</param>
+    public void Rouse(IEnumerable<Foe> foes, Actor? prey = null, bool isShown = false)
+    {
+        foreach (Foe foe in foes)
+        {
+            foe.Stay();
+            foe.Wake(prey ?? Hero, isShown);
+        }
+    }
+
+    /// <summary>Lets the squad fight, or stand back.</summary>
+    /// <param name="isFighting">Whether they fight.</param>
+    /// <param name="who">Who, or nobody for all of them.</param>
+    public void Command(bool isFighting, params CastId[] who)
+    {
+        foreach (Comrade comrade in World.Comrades.Where(comrade => comrade.IsAlive && (who.Length == 0 || who.Contains(comrade.Member.Id))))
+        {
+            comrade.IsFighting = isFighting;
+        }
+    }
+
+    /// <summary>Lets the squad follow the hero, one behind the other.</summary>
+    /// <param name="who">Who, the first of them nearest to him.</param>
+    public void Follow(params CastId[] who)
+    {
+        for (int index = 0; index < who.Length; index++)
+        {
+            Comrade comrade = this[who[index]];
+            comrade.IsActing = false;
+            comrade.Place = new Vector2(2 + (index * 1.15f), index % 2 == 0 ? -0.75f : 0.75f);
+        }
+    }
+
+    /// <summary>Lets some of the squad stay where they are.</summary>
+    /// <param name="who">Who.</param>
+    public void Stay(params CastId[] who)
+    {
+        foreach (CastId each in who)
+        {
+            this[each].Place = null;
+        }
+    }
+
+    /// <summary>Keeps the hero from going somewhere for now.</summary>
+    /// <param name="place">The middle of the foot of the border.</param>
+    /// <param name="size">How large it is.</param>
+    /// <param name="words">What is said to him when he tries.</param>
+    /// <param name="who">Who says it, or null when he thinks it himself.</param>
+    public void Bar(Vector3 place, Vector3 size, string words, Actor? who = null)
+        => fences.Add((World.Add(new Fence(place, size)), words, who));
+
+    /// <summary>Lets him go everywhere again.</summary>
+    public void Unbar()
+    {
+        fences.ForEach(each => World.Remove(each.Fence));
+        fences.Clear();
+    }
+
+    /// <summary>Explains the controls.</summary>
+    /// <param name="what">What the keys do.</param>
+    /// <param name="keys">The actions they belong to.</param>
+    public void Hint(string what, params StringName[] keys)
+        => Overlay.Hints.Explain(what, keys);
+
+    /// <summary>Stops explaining.</summary>
+    public void Unhint()
+        => Overlay.Hints.Hush();
+
+    /// <summary>Explains the controls until something has happened, or for some time.</summary>
+    /// <param name="what">What the keys do.</param>
+    /// <param name="isDone">Tells whether the player has understood.</param>
+    /// <param name="seconds">For how long at most.</param>
+    /// <param name="keys">The actions they belong to.</param>
+    /// <returns>A task that ends then.</returns>
+    public async Task Teach(string what, Func<bool> isDone, float seconds, params StringName[] keys)
+    {
+        Hint(what, keys);
+        double end = World.Clock.Now + seconds;
+        await World.Clock.Until(() => IsScene || World.Clock.Now >= end || isDone());
+
+        if (Overlay.Hints.Explained == what)
+        {
+            Unhint();
+        }
+    }
+
+    /// <summary>Offers the hero something to do, and waits until he does it.</summary>
+    /// <param name="place">Where the offer is shown.</param>
+    /// <param name="reach">How near he must be, over the ground.</param>
+    /// <param name="what">What there is to do.</param>
+    /// <returns>A task that ends then.</returns>
+    public async Task Offer(Vector3 place, float reach, string what)
+    {
+        await World.Clock.Until(() =>
+        {
+            Vector3 way = Hero.WayTo(place);
+            bool isNear = Hero.IsAlive && way.Length() < reach && MathF.Abs(place.Y - Hero.Middle.Y) < 2.5f && !IsScene;
+
+            if (isNear)
+            {
+                Overlay.Hints.Offer(place, what);
+            }
+            else if (Overlay.Hints.Offered == what)
+            {
+                Overlay.Hints.Withdraw();
+            }
+
+            return isNear && Hero.HasActed;
+        });
+        Overlay.Hints.Withdraw();
+        Kit.Sounds.Play(Noise.UiAccept);
+    }
+
+    /// <summary>Notes that a safe point has been reached: it is saved, and he is whole again.</summary>
+    /// <param name="point">The safe point.</param>
+    public void Save(StoryPoint point)
+    {
+        Hero.Health = Hero.MaxHealth;
+        Saved?.Invoke(point);
+    }
+
+    /// <summary>Names the place the hero has come to.</summary>
+    /// <param name="point">The safe point that is called like it.</param>
+    public void Title(StoryPoint point)
+        => Overlay.Notes.Title(Kit.Places[point]);
+
+    /// <summary>Tells that the story is over for now, and waits until the player wants to go on anyway.</summary>
+    /// <returns>A task that ends then.</returns>
+    public async Task End()
+    {
+        isUp = false;
+        Ended?.Invoke();
+        await World.Clock.Until(() => isUp);
+    }
+
+    /// <summary>Goes on after the end.</summary>
+    public void Rise()
+        => isUp = true;
+
+    // Whoever is still on the way somewhere is there.
+    private void Settle()
+    {
+        foreach ((Actor who, (Vector3 goal, float? yaw)) in sent.ToArray())
+        {
+            if (IsSkipping && GodotObject.IsInstanceValid(who) && who.Errand is not null)
+            {
+                who.Put(Ground(goal), yaw ?? who.Yaw);
+            }
+        }
+
+        sent.Clear();
+    }
+
+    private async Task Gossip(int number, (Actor Who, string Text)[] lines)
+    {
+        try
+        {
+            foreach ((Actor who, string text) in lines)
+            {
+                if (chats != number || IsScene || !GodotObject.IsInstanceValid(who) || !who.IsAlive)
+                {
+                    return;
+                }
+
+                Bubble bubble = Overlay.Bubbles.Say(who, text.Trim('(', ')'), text.StartsWith('(') ? BubbleShape.Thought : BubbleShape.Remark);
+                await World.Clock.Until(() => bubble.IsOver || chats != number);
+                await World.Clock.Wait(0.25f);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The world they talked in is gone.
+        }
+    }
+}

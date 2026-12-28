@@ -1,0 +1,48 @@
+; Engine configuration file.
+
+config_version=5
+
+[application]
+
+config/name="Kingdom Action"
+config/version="0.1.0"
+run/main_scene="res://Scenes/Main.tscn"
+run/flush_stdout_on_print=true
+config/features=PackedStringArray("4.7", "C#", "Forward Plus")
+boot_splash/bg_color=Color(0.02, 0.015, 0.02, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+GameServices="*res://Source/GameServices.cs"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[dotnet]
+
+project/assembly_name="KingdomAction"
+
+[layer_names]
+
+3d_physics/layer_1="World"
+3d_physics/layer_2="Hero"
+3d_physics/layer_3="Foe"
+3d_physics/layer_4="Friend"
+3d_physics/layer_5="Trigger"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
+textures/default_filters/anisotropic_filtering_level=3

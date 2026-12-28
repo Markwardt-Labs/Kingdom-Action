@@ -1,6 +1,8 @@
 # Roadmap *(proposed)*
 
-A suggested order of work. Nothing is implemented yet. Each stage is finished when its test passes. The size of the game is decided when implementation starts.
+A suggested order of work. Each stage is finished when its test passes.
+
+Implemented so far: the prologue (stage 3) with everything it needs from stages 1 and 2, the main menu with the hall of heroes, and all nine companions and Sigrun's tiger as animated characters, who can be looked at in the hall but do not appear in the story yet. How big the whole game becomes is still open.
 
 | Stage | Contents | Test |
 | --- | --- | --- |
