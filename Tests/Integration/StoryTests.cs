@@ -235,6 +235,81 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         game.QueueFree();
     }
 
+    /// <summary>Nobody appears where the player can see it happen: played to the end with every scene watched, each minion is brought in where the picture does not show them.</summary>
+    [Test]
+    [Timeout(900000)]
+    public async Task BringsNobodyInWithinSight()
+    {
+        // A wide screen sees the most to the sides.
+        Window window = TestScene.GetTree().Root;
+        Vector2I size = window.Size;
+        window.Size = new Vector2I(2100, 900);
+        Walker walker = new();
+        GameScreen game = new(house.Kit, veil, null, house.At(StoryPoint.Fall), walker);
+        TestScene.AddChild(game);
+        Engine.TimeScale = 14;
+        HashSet<Foe> known = [];
+        List<string> watched = [];
+        bool isOver = await house.Until(TestScene, () =>
+        {
+            walker.Watch(game.Session.Stage);
+            walker.Point = game.Session.Beat?.Point;
+
+            if (game.Menu is DeathPanel && !veil.IsClosing)
+            {
+                game.Restart();
+            }
+
+            // This is asked after a frame has been made, when the camera is where its picture was taken from.
+            World world = game.Session.World;
+
+            foreach (Foe foe in world.Foes.Where(known.Add))
+            {
+                if (veil.Openness > 0 && world.IsWatched(foe.GlobalPosition))
+                {
+                    watched.Add($"{game.Session.Beat?.Point}: {foe.Kind.Who} at {foe.GlobalPosition}");
+                }
+            }
+
+            return game.Menu is EndPanel;
+        }, 2400);
+        Engine.TimeScale = 3;
+        window.Size = size;
+        isOver.ShouldBeTrue($"{game.Session.Beat?.Point}, {game.Session.World.Hero.GlobalPosition}, {walker.Aim}");
+        known.Count.ShouldBeGreaterThan(60);
+        watched.ShouldBeEmpty();
+        TestScene.RemoveChild(game);
+        game.QueueFree();
+    }
+
+    /// <summary>Whoever keeps watching the place where more minions are to come from is shown something else, and they come then.</summary>
+    [Test]
+    public async Task LooksAwayForWhoeverKeepsWatching()
+    {
+        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Last), [], veil);
+        TestScene.AddChild(session);
+        veil.Open(0.1f);
+        World world = session.World;
+        (await house.Until(TestScene, () => veil.Openness >= 1 && world.Clock.Now > 0.6 && !session.Stage.IsScene, 60)).ShouldBeTrue();
+
+        // Just short of where they are to come, he looks back the way he came.
+        world.Hero.Put(new Vector3(31, -34, -235), Compass.West);
+        world.Camera.Settle(Compass.West);
+        double turned = world.Clock.Now;
+        await house.Until(TestScene, () => world.Clock.Now > turned + 0.5, 20);
+        session.Stage.IsWatched(new Vector3(20, -34, -234.4f)).ShouldBeTrue();
+        world.Hero.Put(new Vector3(33, -34, -235), Compass.West);
+        double begin = world.Clock.Now;
+        (await house.Until(TestScene, () => world.Foes.Count > 0, 60)).ShouldBeTrue();
+        (world.Clock.Now - begin).ShouldBeGreaterThan(4);
+        session.Stage.IsScene.ShouldBeTrue();
+        world.Foes.ShouldAllBe(foe => !world.IsWatched(foe.GlobalPosition));
+        (await house.Until(TestScene, () => !session.Stage.IsScene, 60)).ShouldBeTrue();
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
     /// <summary>The scene at the camp can be skipped, the five swords stand all the same, and resting ends the story.</summary>
     [Test]
     public async Task EndsAtTheCampfire()

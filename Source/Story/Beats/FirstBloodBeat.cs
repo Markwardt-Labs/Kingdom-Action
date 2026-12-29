@@ -42,13 +42,17 @@ internal sealed class FirstBloodBeat : IBeat
         stage.Send(hob, new Vector3(10.4f, -18, -107.8f), 4.2f, Compass.West);
         stage.Send(stage[CastId.Jory], new Vector3(10.8f, -18, -105.4f), 4.2f, Compass.West);
         stage.Send(stage[CastId.Tam], new Vector3(12, -18, -104.4f), 4.2f, Compass.West);
+
+        // The picture is on the squad while the first of them come in behind it.
+        stage.Film(new Shot(new Vector3(3.6f, -16.4f, -108.4f), new Vector3(9, -16.8f, -107.2f)) { Blend = 0, To = new Vector3(3.9f, -16.4f, -108.3f), Seconds = 3, Fov = 46 });
         Foe[] foes = stage.Bring((CastId.Rusher, new Vector3(-7.4f, -12.8f, -109), Compass.East), (CastId.Rusher, new Vector3(-8.5f, -12.3f, -110.5f), Compass.East));
         stage.Send(foes[0], new Vector3(2.2f, -17.6f, -108.8f), 4.4f, Compass.East);
         stage.Send(foes[1], new Vector3(1, -17, -110.4f), 4.2f, Compass.East);
         stage.Kit.Sounds.Play(Tune.FirstBlood, 0.8f);
         stage.Kit.Sounds.Play(Noise.FoeGrowl, foes[0].GlobalPosition, 4);
+        await stage.Wait(1.4f);
         stage.Film(new Shot(new Vector3(9.8f, -15.4f, -104.6f), new Vector3(-3, -15, -110)) { To = new Vector3(9.2f, -15.7f, -105), Seconds = 4, Fov = 50 });
-        await stage.Wait(2.6f);
+        await stage.Wait(2.2f);
         stage.Film(new Shot(new Vector3(3.4f, -16.6f, -108.4f), new Vector3(8, -16.6f, -108.3f)) { To = new Vector3(3.1f, -16.5f, -108.8f), Seconds = 10, Fov = 46 });
         await stage.Say(hob, "Only two. That is not so bad.", Mood.Afraid);
         await stage.Say(wat, "Those are the two who run fastest.");
@@ -78,11 +82,11 @@ internal sealed class FirstBloodBeat : IBeat
         stage.Hint("Attack", stage.Kit.Keys.Light);
         await stage.Beat(first);
         stage.Unhint();
-        stage.Chat((fenn, "Good. Ugly, but good."), (stage[CastId.Wat], "More of them. Together, now."));
-        await stage.World.Clock.Wait(1.2f);
+        stage.Chat((fenn, "Good. Ugly, but good."));
+        await stage.World.Clock.Wait(1.6f);
         hero.IsKept = false;
         hero.Mend(60);
-        Foe[] more = stage.Bring((CastId.Rusher, new Vector3(-7.6f, -12.7f, -109), Compass.East), (CastId.Rusher, new Vector3(-8.4f, -12.3f, -110.6f), Compass.East), (CastId.Rusher, new Vector3(-8.6f, -12.2f, -108.4f), Compass.East));
+        Foe[] more = await stage.Reinforce("more of them", stage[CastId.Wat], "More of them. Together, now.", (CastId.Rusher, new Vector3(-7.6f, -12.7f, -109), Compass.East), (CastId.Rusher, new Vector3(-8.4f, -12.3f, -110.6f), Compass.East), (CastId.Rusher, new Vector3(-8.6f, -12.2f, -108.4f), Compass.East));
         stage.Command(true);
         stage.Rouse([more[0]]);
         stage.Rouse([more[1]], fenn);
@@ -106,6 +110,9 @@ internal sealed class FirstBloodBeat : IBeat
         stage.Open("the headsman");
         stage.Unbar();
         stage.Kit.Sounds.Play(Noise.WarHorn, new Vector3(-6, -8, -96), 2);
+
+        // All of them look up at the horn before what it was for is seen.
+        stage.Film(new Shot(new Vector3(4.4f, -16.4f, -108), new Vector3(10, -16.7f, -104.6f)) { Blend = 0, Seconds = 3, Fov = 46 });
         Foe headsman = stage.Bring((CastId.Headsman, new Vector3(-5, -14.2f, -109.7f), Compass.East))[0];
         stage.Send(headsman, new Vector3(4.6f, -18, -107.4f), 2.3f, Compass.East);
         stage.Send(fenn, new Vector3(9.4f, -18, -104.6f), 3.6f, Compass.West);
@@ -114,6 +121,7 @@ internal sealed class FirstBloodBeat : IBeat
         stage.Send(hob, new Vector3(13.4f, -18, -103), 3.6f, Compass.West);
         stage.Send(jory, new Vector3(12.8f, -18, -101.4f), 3.6f, Compass.West);
         stage.Send(tam, new Vector3(14.2f, -18, -101.6f), 3.6f, Compass.West);
+        await stage.Wait(1.2f);
         stage.Film(new Shot(new Vector3(6.2f, -17.3f, -105.6f), new Vector3(-2, -14.8f, -109.7f)) { To = new Vector3(6.6f, -17.4f, -105.2f), AtEnd = new Vector3(2, -15.8f, -108.6f), Seconds = 4.5f, Fov = 46 });
 
         // Each of his steps is felt before he is seen clearly.

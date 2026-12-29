@@ -232,6 +232,8 @@ Common enemies are obstacles that must be cleared to progress. Defeating them gi
 
 Enemy strength is fixed and never follows the hero's.
 
+No enemy pops into view from nowhere. New ones appear only out of sight, or during a cutscene while the camera faces away from where they appear.
+
 ### What enemies do to him *(proposed)*
 
 Before armor, which halves it while full.

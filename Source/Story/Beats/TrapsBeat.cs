@@ -14,7 +14,13 @@ internal sealed class TrapsBeat : IBeat
     {
         stage.Kit.Sounds.Play(Tune.Escape);
         stage.Dressing.Life.IsQuaking = true;
-        stage.Lurk(12, (CastId.Rusher, new Vector3(31.4f, -34, -234), Compass.North), (CastId.Rusher, new Vector3(35.6f, -34, -232.6f), Compass.North), (CastId.Rusher, new Vector3(37.6f, -34, -236.4f), Compass.West), (CastId.Rusher, new Vector3(30, -34, -237.6f), Compass.North));
+        stage.Post(stage.Ambushes.Traps);
+
+        // Those of the parts to come are brought in from here, where none of them can be seen.
+        stage.Post(stage.Ambushes.Line);
+        stage.Post(stage.Ambushes.Smith);
+        stage.Post(stage.Ambushes.StairFoot);
+        stage.Post(stage.Ambushes.StairThrower);
         stage.Lay(CastId.Jory, new Vector3(14.2f, -34, -233.9f), Compass.West);
         stage.Lay(CastId.Tam, new Vector3(14.6f, -34, -236.1f), Compass.West);
     }

@@ -16,6 +16,10 @@ internal sealed class CausewayBeat : IBeat
         stage.Dressing.Life.IsQuaking = true;
         stage.Lay(CastId.Hob, new Vector3(2.6f, -30, -148.4f), Compass.North);
         stage.Lay(CastId.Wat, new Vector3(-0.4f, -30, -144.6f), Compass.South);
+        stage.Post(stage.Ambushes.Line);
+        stage.Post(stage.Ambushes.Smith);
+        stage.Post(stage.Ambushes.StairFoot);
+        stage.Post(stage.Ambushes.StairThrower);
     }
 
     /// <inheritdoc />
@@ -27,12 +31,12 @@ internal sealed class CausewayBeat : IBeat
         // The way on lies over the statue, and Hob and Wat lie here.
         stage.Bar(new Vector3(6.7f, -32, -141.6f), new Vector3(7, 12, 0.6f), "Not without their swords.");
         stage.Bar(new Vector3(9.4f, -32, -147), new Vector3(0.6f, 12, 11.4f), "Not without their swords.");
-        Ambush first = stage.Lurk(17, (CastId.Bearer, new Vector3(0.4f, -30, -153), Compass.North), (CastId.Rusher, new Vector3(-4.6f, -30, -150.6f), Compass.North), (CastId.Rusher, new Vector3(4.8f, -30, -151), Compass.North), (CastId.Thrower, new Vector3(-3.2f, -30, -145.4f), Compass.North));
+        Ambush first = stage.Post(stage.Ambushes.Line);
         await stage.World.Clock.Until(() => first.IsAwake);
         stage.Muse("That one has brought a cellar door.");
         _ = Shields(stage, first);
         await stage.Beat(first.Foes);
-        Foe[] more = stage.Bring((CastId.Bearer, new Vector3(-1.4f, -30, -141.6f), Compass.North), (CastId.Bearer, new Vector3(1.6f, -30, -140.8f), Compass.North), (CastId.Thrower, new Vector3(0, -30, -139), Compass.North), (CastId.Rusher, new Vector3(0, -30, -141), Compass.North));
+        Foe[] more = await stage.Reinforce("more of the line", stage.Hero, "More of them. Of course there are.", (CastId.Bearer, new Vector3(-1.4f, -30, -141.6f), Compass.North), (CastId.Bearer, new Vector3(1.6f, -30, -140.8f), Compass.North), (CastId.Thrower, new Vector3(0, -30, -139), Compass.North), (CastId.Rusher, new Vector3(0, -30, -141), Compass.North));
         stage.Rouse(more);
         _ = stage.Teach("Lock on to an enemy", () => stage.World.Camera.Target is not null, 8, keys.Lock);
         await stage.Beat(more);

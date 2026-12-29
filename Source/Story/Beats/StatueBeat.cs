@@ -21,7 +21,10 @@ internal sealed class StatueBeat : IBeat
             stage.Lay(CastId.Wat, new Vector3(-0.4f, -30, -144.6f), Compass.South, false);
         }
 
-        stage.Lurk(13, (CastId.Thrower, new Vector3(1.6f, -30, -114.2f), Compass.North));
+        stage.Post(stage.Ambushes.Smith);
+        stage.Post(stage.Ambushes.StairFoot);
+        stage.Post(stage.Ambushes.StairThrower);
+        stage.Post(stage.Ambushes.Balcony);
     }
 
     /// <inheritdoc />

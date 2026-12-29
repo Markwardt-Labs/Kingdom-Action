@@ -28,6 +28,7 @@ internal sealed class Stage
     private readonly List<(Foe Foe, Actor? Prey)> hushed = [];
     private readonly List<(Fence Fence, string Words, Actor? Who)> fences = [];
     private readonly Dictionary<CastId, PlantedSword> swords = [];
+    private readonly Dictionary<AmbushPlan, Ambush> posted = [];
     private int chats;
     private int blocks;
     private float held;
@@ -55,6 +56,9 @@ internal sealed class Stage
 
     /// <summary>What the hero is called.</summary>
     public string HeroName { get; }
+
+    /// <summary>Who stands in wait, and where.</summary>
+    public AmbushBook Ambushes { get; } = new();
 
     /// <summary>The hero.</summary>
     public Hero Hero => World.Hero;
@@ -596,18 +600,63 @@ internal sealed class Stage
         }
     }
 
-    /// <summary>Brings minions in.</summary>
+    /// <summary>Whether the player would see somebody who was brought to a place now.</summary>
+    /// <param name="place">The place, at most two meters above or below the ground.</param>
+    /// <returns>Whether they would be seen, which never happens while the picture is black.</returns>
+    public bool IsWatched(Vector3 place)
+        => veil.Openness > 0 && World.IsWatched(Ground(place));
+
+    /// <summary>Brings minions in. Nobody may appear before the eyes of the player, so whoever calls this has made sure that the places are not in the picture: <see cref="Arrive"/> and <see cref="Reinforce"/> do so while the game goes on, and a scene turns its picture away first.</summary>
     /// <param name="who">Which kind and where, with the way they look.</param>
     /// <returns>The minions, who do nothing yet.</returns>
     public Foe[] Bring(params (CastId Kind, Vector3 Place, float Yaw)[] who)
         => [.. who.Select(each => World.Bring(World.Kinds[each.Kind], Ground(each.Place), each.Yaw))];
 
-    /// <summary>Brings minions in who go for the hero as soon as he comes near.</summary>
-    /// <param name="sight">How far they see.</param>
+    /// <summary>Brings minions in while the game goes on, as soon as none of their places is in the picture. Whoever goes on watching those places is shown something else for a moment.</summary>
     /// <param name="who">Which kind and where, with the way they look.</param>
+    /// <returns>The minions, who do nothing yet.</returns>
+    public async Task<Foe[]> Arrive(params (CastId Kind, Vector3 Place, float Yaw)[] who)
+    {
+        double patience = World.Clock.Now + 5;
+        await World.Clock.Until(() => Hero.IsAlive && (World.Clock.Now >= patience || !who.Any(each => IsWatched(each.Place))));
+        return who.Any(each => IsWatched(each.Place)) ? await Reinforce($"arrival at {who[0].Place}", Hero, null, who) : Bring(who);
+    }
+
+    /// <summary>Brings minions in during a short scene: the picture cuts to somebody from the side the minions come from, which leaves them behind it, and the game goes on looking their way.</summary>
+    /// <param name="name">The name of the scene.</param>
+    /// <param name="watcher">Who is seen, and sees them come.</param>
+    /// <param name="words">What is said about it, or null for nothing.</param>
+    /// <param name="who">Which kind and where, with the way they look.</param>
+    /// <returns>The minions, who do nothing yet.</returns>
+    public async Task<Foe[]> Reinforce(string name, Actor watcher, string? words, params (CastId Kind, Vector3 Place, float Yaw)[] who)
+    {
+        Vector3 middle = who.Aggregate(Vector3.Zero, (sum, each) => sum + each.Place) / who.Length;
+        Vector3 way = watcher.WayTo(middle).Normalized();
+        float yaw = MathF.Atan2(way.X, way.Z);
+        Open(name);
+        Look(middle, watcher);
+        watcher.Face(middle);
+        Shot shot = Face(watcher.GlobalPosition, yaw, 0.25f, 2.2f) with { Blend = 0 };
+
+        // A wall at his side does not get between him and the picture.
+        if (World.Ray(shot.At, shot.From) is { } wall)
+        {
+            Vector3 from = shot.At.Lerp(wall.Place, 0.85f);
+            shot = shot with { From = from, To = from };
+        }
+
+        Film(shot);
+        Foe[] foes = Bring(who);
+        await (words is null ? Wait(0.9f) : Say(watcher, words, Mood.Grim));
+        Close(0, yaw);
+        return foes;
+    }
+
+    /// <summary>Brings in those who stand in wait somewhere, unless they are there already. It is called while the place cannot be seen, which may be well before the part of the story they belong to.</summary>
+    /// <param name="plan">Who, and where.</param>
     /// <returns>The minions together.</returns>
-    public Ambush Lurk(float sight, params (CastId Kind, Vector3 Place, float Yaw)[] who)
-        => World.Add(new Ambush(World, Bring(who), sight));
+    public Ambush Post(AmbushPlan plan)
+        => posted.TryGetValue(plan, out Ambush? there) ? there : posted[plan] = World.Add(new Ambush(World, Bring([.. plan.Who]), plan.Sight));
 
     /// <summary>Lays one of the squad where he fell, with his sword beside him.</summary>
     /// <param name="who">Who.</param>

@@ -15,8 +15,11 @@ internal sealed class StairBeat : IBeat
         stage.Kit.Sounds.Play(Tune.Escape);
         stage.Dressing.Life.IsQuaking = true;
         stage.Lay(CastId.Fenn, new Vector3(12.4f, -18, -103.4f), Compass.West);
-        stage.Lurk(11, (CastId.Rusher, new Vector3(-4, -30, -97), Compass.North), (CastId.Rusher, new Vector3(3.6f, -30, -95), Compass.North), (CastId.Bearer, new Vector3(0, -30, -93), Compass.North));
-        stage.Lurk(9, (CastId.Thrower, new Vector3(12, -24, -84.4f), Compass.West));
+        stage.Post(stage.Ambushes.StairFoot);
+        stage.Post(stage.Ambushes.StairThrower);
+        stage.Post(stage.Ambushes.Balcony);
+        stage.Post(stage.Ambushes.CarvingsNear);
+        stage.Post(stage.Ambushes.CarvingsFar);
     }
 
     /// <inheritdoc />
@@ -28,7 +31,7 @@ internal sealed class StairBeat : IBeat
         await stage.Reach(place => place.Y > -24.6f && place.X > 8);
         stage.Bar(new Vector3(2.6f, -19, -106), new Vector3(0.6f, 10, 12.4f), "Not without his sword.");
         stage.Bar(new Vector3(6.4f, -19, -99.6f), new Vector3(7.8f, 10, 0.6f), "Not without his sword.");
-        Ambush watch = stage.Lurk(15, (CastId.Bearer, new Vector3(9, -18, -103), Compass.East), (CastId.Rusher, new Vector3(11.4f, -18, -108.6f), Compass.South), (CastId.Rusher, new Vector3(6.6f, -18, -110), Compass.East), (CastId.Rusher, new Vector3(13.4f, -18, -106.4f), Compass.South), (CastId.Thrower, new Vector3(5.4f, -18, -104), Compass.East));
+        Ambush watch = stage.Post(stage.Ambushes.Balcony);
         await stage.Beat(watch.Foes);
         stage.Unbar();
         await stage.World.Clock.Wait(0.5f);

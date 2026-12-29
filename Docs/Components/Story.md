@@ -22,6 +22,17 @@ What the soldier tells stands outside the world: under a painting of the opening
 
 `March` leads the squad along a way, one behind the other, while the player is free. They wait and call out to him when he falls behind, and hurry when he gets in front. It only moves them when `Advance` is called, so the beat that uses it decides when the march ends.
 
+## Bringing minions in
+
+`Stage.Bring` puts minions where it is told, so the caller makes sure that nobody can see those places (`Stage.IsWatched`):
+
+- A scene first turns its picture away with a cut, not a blend, brings them in, and lets the picture rest there for a moment before it cuts to them.
+- `Arrive` is for places the player usually has behind them. It waits until none is in the picture, and after a few seconds of being watched makes a short scene of it.
+- `Reinforce` is for places in front of the player: that short scene at once, looking back at whoever sees them come.
+- `Post` is for those who stand in wait (`AmbushBook`). Their places are too open to fill while the player is near, so a part well before theirs brings them in from where walls hide them. It does nothing when they are there already, so every part they may first be needed in calls it.
+
+Moving a shot, a fight or an ambush can break this, which a playthrough in the integration tests checks.
+
 ## A fight without an end
 
 `Duel` sets a comrade against a foe while the player is free: a fixed round of blows that are only shown. The foe's kind is deathless, so neither can fall and neither shows any health, and it lasts until the story takes it away and tells the end as a scene. On the great stair a `Portcullis` keeps the player out of it. The foe left at the gate beats on it until the player has gone down, and on the way back up it hangs broken.

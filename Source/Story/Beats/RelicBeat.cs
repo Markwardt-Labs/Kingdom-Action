@@ -49,6 +49,9 @@ internal sealed class RelicBeat : IBeat
         await stage.Reach(place => place.Z < -281.4f);
         IReadOnlyList<PassageGrate> grates = stage.Dressing.Grates;
 
+        // Whoever can get behind a grate unseen waits there until it breaks.
+        Foe[][] waiting = [.. grates.Select(grate => IsFree(stage, grate) ? Come(stage, grate) : [])];
+
         foreach (PassageGrate grate in grates)
         {
             grate.Rattle();
@@ -66,7 +69,7 @@ internal sealed class RelicBeat : IBeat
             grates[index].Rattle();
             await world.Clock.Wait(0.3f);
             grates[index].Break();
-            Come(stage, grates[index]);
+            stage.Rouse(waiting[index]);
         }
 
         stage.Bar(new Vector3(34, -36, -268), new Vector3(6, 5, 0.6f), "There is nothing back there but more of them.");
@@ -77,20 +80,31 @@ internal sealed class RelicBeat : IBeat
         {
             await world.Clock.Wait(1.1f);
 
-            if (world.Foes.Count(foe => foe.IsAlive) < 7)
+            // More of them come out of whichever passage he is not looking into.
+            if (world.Foes.Count(foe => foe.IsAlive) < 7 && Enumerable.Range(next, grates.Count).Select(index => grates[index % grates.Count]).FirstOrDefault(grate => IsFree(stage, grate)) is { } way)
             {
-                Come(stage, grates[next++ % grates.Count]);
+                next++;
+                stage.Rouse(Come(stage, way));
             }
         }
 
         stage.Unbar();
     }
 
-    private void Come(Stage stage, PassageGrate grate)
+    private Foe[] Come(Stage stage, PassageGrate grate)
     {
         float yaw = MathF.Atan2(grate.Inward.X, grate.Inward.Z);
+        return stage.Bring([.. Behind(grate).Select(place => (CastId.Rusher, place, yaw))]);
+    }
+
+    private bool IsFree(Stage stage, PassageGrate grate)
+        => !Behind(grate).Any(stage.IsWatched);
+
+    // Where two of them stand in the passage behind a grate.
+    private Vector3[] Behind(PassageGrate grate)
+    {
         Vector3 aside = new(grate.Inward.Z, 0, -grate.Inward.X);
-        stage.Rouse(stage.Bring((CastId.Rusher, grate.GlobalPosition - (grate.Inward * 3) + (aside * 0.8f), yaw), (CastId.Rusher, grate.GlobalPosition - (grate.Inward * 4.4f) - (aside * 0.8f), yaw)));
+        return [grate.GlobalPosition - (grate.Inward * 3) + (aside * 0.8f), grate.GlobalPosition - (grate.Inward * 4.4f) - (aside * 0.8f)];
     }
 
     private async Task Seize(Stage stage)
@@ -98,10 +112,13 @@ internal sealed class RelicBeat : IBeat
         Hero hero = stage.Hero;
         World world = stage.World;
         Relic relic = stage.Dressing.Relic;
-        world.Foes.ToList().ForEach(world.Dismiss);
         stage.Open("the last of six");
         stage.Kit.Sounds.Play(Tune.Relic, 1);
         stage.Put(hero, new Vector3(34, -35, -286.2f), Compass.South);
+
+        // The picture is close on him while those that were there go and the ring of them closes behind it.
+        stage.Film(new Shot(new Vector3(34.5f, -33.4f, -284.5f), new Vector3(34, -33.7f, -286.2f)) { Blend = 0, Seconds = 3, Fov = 36 });
+        world.Foes.ToList().ForEach(world.Dismiss);
         Foe[] foes = stage.Bring([.. Enumerable.Range(0, 7).Select(index =>
         {
             float turn = Mathf.DegToRad(-66 + (index * 22));
@@ -114,6 +131,7 @@ internal sealed class RelicBeat : IBeat
             foe.Gaze = hero.GlobalPosition;
         }
 
+        await stage.Wait(1);
         stage.Send(foes[3], new Vector3(34, -35, -284.3f), 5, Compass.North);
         stage.Film(new Shot(new Vector3(37.2f, -34, -284.4f), new Vector3(34, -34.1f, -286)) { Seconds = 4, Fov = 42 });
         await stage.Until(() => foes[3].Errand is null);

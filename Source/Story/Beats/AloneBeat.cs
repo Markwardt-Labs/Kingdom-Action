@@ -35,7 +35,7 @@ internal sealed class AloneBeat : IBeat
         stage.Command(true);
         stage.Bar(new Vector3(12.8f, -34, -235), new Vector3(0.6f, 5, 6), "Not with these at our backs!", jory);
         stage.Bar(new Vector3(0, -34, -223.6f), new Vector3(6, 5, 0.6f), "Not that way! There are more of them!", tam);
-        Foe[] foes = stage.Bring((CastId.Rusher, new Vector3(0.8f, -34, -212), Compass.North), (CastId.Rusher, new Vector3(-0.8f, -34, -210), Compass.North), (CastId.Rusher, new Vector3(0, -34, -207.5f), Compass.North), (CastId.Rusher, new Vector3(0.8f, -34, -204.5f), Compass.North));
+        Foe[] foes = await stage.Arrive((CastId.Rusher, new Vector3(0.8f, -34, -212), Compass.North), (CastId.Rusher, new Vector3(-0.8f, -34, -210), Compass.North), (CastId.Rusher, new Vector3(0, -34, -207.5f), Compass.North), (CastId.Rusher, new Vector3(0.8f, -34, -204.5f), Compass.North));
 
         // Old Wat has not let them by unharmed.
         foreach (Foe foe in foes)
@@ -70,6 +70,9 @@ internal sealed class AloneBeat : IBeat
         stage.Send(hero, new Vector3(22, -34, -235.9f), 4.4f, Compass.West);
         stage.Send(jory, new Vector3(19.8f, -34, -234.3f), 4.4f, Compass.West);
         stage.Send(tam, new Vector3(15, -34, -235.3f), 4.4f, Compass.East);
+
+        // The picture looks ahead of them while the dark fills up behind it.
+        stage.Film(new Shot(new Vector3(11.6f, -32.6f, -234.4f), new Vector3(20, -33, -235)) { Blend = 0, Seconds = 3, Fov = 42 });
         Foe[] foes = stage.Bring(
             (CastId.Rusher, new Vector3(6.6f, -34, -234), Compass.East),
             (CastId.Rusher, new Vector3(5.4f, -34, -236.4f), Compass.East),
@@ -77,6 +80,7 @@ internal sealed class AloneBeat : IBeat
             (CastId.Rusher, new Vector3(3, -34, -235.4f), Compass.East),
             (CastId.Rusher, new Vector3(1.6f, -34, -237.4f), Compass.East),
             (CastId.Rusher, new Vector3(0.6f, -34, -234.2f), Compass.East));
+        await stage.Wait(0.9f);
         stage.Film(new Shot(new Vector3(22.8f, -32.6f, -233.9f), new Vector3(14.6f, -33.1f, -235.2f)) { Seconds = 5, Fov = 40 });
         await stage.Wait(0.55f);
 

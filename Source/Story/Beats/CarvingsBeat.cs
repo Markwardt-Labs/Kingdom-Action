@@ -14,8 +14,8 @@ internal sealed class CarvingsBeat : IBeat
     {
         stage.Kit.Sounds.Play(Tune.Escape);
         stage.Dressing.Life.IsQuaking = true;
-        stage.Lurk(10, (CastId.Rusher, new Vector3(-1.6f, -6, -63), Compass.North), (CastId.Rusher, new Vector3(2, -6, -62), Compass.North));
-        stage.Lurk(12, (CastId.Bearer, new Vector3(0, -6, -48.6f), Compass.North), (CastId.Thrower, new Vector3(3, -6, -47.4f), Compass.North), (CastId.Rusher, new Vector3(-3, -6, -48), Compass.North));
+        stage.Post(stage.Ambushes.CarvingsNear);
+        stage.Post(stage.Ambushes.CarvingsFar);
     }
 
     /// <inheritdoc />

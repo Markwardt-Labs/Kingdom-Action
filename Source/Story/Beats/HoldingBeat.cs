@@ -47,7 +47,11 @@ internal sealed class HoldingBeat : IBeat
         stage.Send(hob, new Vector3(2.4f, -30, -147), 4.2f, Compass.South);
         stage.Send(jory, new Vector3(-3.6f, -30, -150.4f), 4.2f, Compass.South);
         stage.Send(tam, new Vector3(4.4f, -30, -151), 4.2f, Compass.South);
+
+        // They turn to the noise, and the picture is on them while it comes in behind.
+        stage.Film(new Shot(new Vector3(0.6f, -28.2f, -143), new Vector3(0.6f, -28.7f, -150)) { Blend = 0, Seconds = 3, Fov = 46 });
         Foe[] foes = stage.Bring((CastId.Rusher, new Vector3(1.4f, -30, -122), Compass.North), (CastId.Rusher, new Vector3(-1.4f, -30, -119), Compass.North), (CastId.Rusher, new Vector3(0.2f, -30, -117), Compass.North));
+        await stage.Wait(1.2f);
         stage.Film(new Shot(new Vector3(-0.4f, -27.6f, -155), new Vector3(0, -29, -130)) { To = new Vector3(-0.2f, -27.9f, -153.6f), Seconds = 4, Fov = 46 });
         await stage.Wait(2.4f);
         stage.Film(new Shot(new Vector3(-3.4f, -28.3f, -145.4f), new Vector3(0.4f, -28.6f, -149.4f)) { Seconds = 5, Fov = 46 });
@@ -106,8 +110,7 @@ internal sealed class HoldingBeat : IBeat
         stage.Unhint();
         hero.IsKept = false;
         hero.Mend(60);
-        stage.Chat((wat, "Behind them. Two more!"));
-        Foe[] more = stage.Bring((CastId.Rusher, new Vector3(1.2f, -30, -128), Compass.North), (CastId.Rusher, new Vector3(-1.2f, -30, -126), Compass.North), (CastId.Rusher, new Vector3(0, -30, -122), Compass.North));
+        Foe[] more = await stage.Reinforce("behind them", wat, "Behind them. Two more!", (CastId.Rusher, new Vector3(1.2f, -30, -128), Compass.North), (CastId.Rusher, new Vector3(-1.2f, -30, -126), Compass.North), (CastId.Rusher, new Vector3(0, -30, -122), Compass.North));
         stage.Rouse([more[0], more[2]]);
         stage.Rouse([more[1]], wat);
         await stage.Beat(more);
@@ -127,6 +130,7 @@ internal sealed class HoldingBeat : IBeat
         stage.Send(hero, new Vector3(1.2f, -30, -147.4f), 3.2f, Compass.South);
         stage.Send(jory, new Vector3(-3.1f, -30, -147.2f), 3.2f, Compass.South);
         stage.Send(tam, new Vector3(-0.6f, -30, -149.6f), 3.2f, Compass.South);
+        stage.Film(new Shot(new Vector3(1.4f, -28.2f, -139.6f), new Vector3(0, -28.7f, -146)) { Blend = 0, Seconds = 3, Fov = 46 });
         Foe[] horde = stage.Bring([.. Enumerable.Range(0, 7).Select(index => (CastId.Rusher, new Vector3(((index % 3) - 1) * 1.7f, -30, -121 + (index * 1.2f)), Compass.North))]);
 
         foreach (Foe foe in horde)
@@ -134,6 +138,7 @@ internal sealed class HoldingBeat : IBeat
             stage.Send(foe, foe.GlobalPosition with { Z = foe.GlobalPosition.Z - 9 }, 1.6f);
         }
 
+        await stage.Wait(1);
         stage.Film(new Shot(new Vector3(2.4f, -27.8f, -152), new Vector3(0, -29, -132)) { Seconds = 4, Fov = 42 });
         await stage.Wait(2.2f);
         stage.Film(new Shot(new Vector3(1.6f, -28.4f, -141), new Vector3(0, -28.55f, -145)) { To = new Vector3(1.4f, -28.4f, -141.3f), Seconds = 12, Fov = 44 });
@@ -164,18 +169,22 @@ internal sealed class HoldingBeat : IBeat
         Comrade wat = stage[CastId.Wat];
         Comrade jory = stage[CastId.Jory];
         Comrade tam = stage[CastId.Tam];
-        stage.World.Foes.ToList().ForEach(stage.World.Dismiss);
         stage.Open("the old man");
         stage.Unbar();
         wat.IsFighting = false;
         stage.Put(wat, new Vector3(0, -30, -144), Compass.South);
         wat.Stance = "Block";
+
+        // The picture is on him alone while the old lot goes and the new one comes, both behind it.
+        stage.Film(new Shot(new Vector3(0.7f, -28.4f, -142.6f), new Vector3(0, -28.5f, -144)) { Blend = 0, Seconds = 3, Fov = 40 });
+        stage.World.Foes.ToList().ForEach(stage.World.Dismiss);
         Foe[] foes = stage.Bring(
             (CastId.Rusher, new Vector3(0.3f, -30, -141.8f), Compass.North),
             (CastId.Rusher, new Vector3(-1.5f, -30, -140.4f), Compass.North),
             (CastId.Rusher, new Vector3(1.7f, -30, -139.8f), Compass.North),
             (CastId.Rusher, new Vector3(-0.4f, -30, -138.6f), Compass.North),
             (CastId.Rusher, new Vector3(1, -30, -137), Compass.North));
+        await stage.Wait(1.1f);
         stage.Film(new Shot(new Vector3(-3.2f, -28.6f, -146.6f), new Vector3(0, -28.8f, -143)) { To = new Vector3(-2.8f, -28.5f, -146.9f), Seconds = 7, Fov = 42 });
         await stage.Strike(foes[0], wat, HitResult.Blocked);
         stage.Send(foes[1], new Vector3(-1.5f, -30, -142.6f), 4.4f, Compass.North);

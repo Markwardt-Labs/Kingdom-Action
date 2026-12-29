@@ -20,13 +20,13 @@ internal sealed class GatehallBeat : IBeat
         Foe[] first = await Bar(stage);
         stage.Rouse(first);
         await stage.World.Clock.Until(() => first.Count(foe => foe.IsAlive) <= 1);
-        Foe[] second = stage.Bring((CastId.Bearer, new Vector3(-1.4f, -3.4f, -28.6f), Compass.South), (CastId.Rusher, new Vector3(1.4f, -3.4f, -28.8f), Compass.South), (CastId.Thrower, new Vector3(0.8f, -4.6f, -31), Compass.South));
+        Foe[] second = await stage.Arrive((CastId.Bearer, new Vector3(-1.4f, -3.4f, -28.6f), Compass.South), (CastId.Rusher, new Vector3(1.4f, -3.4f, -28.8f), Compass.South), (CastId.Thrower, new Vector3(0.8f, -4.6f, -31), Compass.South));
         stage.Kit.Sounds.Play(Noise.FoeGrowl, new Vector3(0, -2, -26), 5);
         stage.Hero.Mend(35);
         stage.Muse("And behind me. Good. I was getting bored.");
         stage.Rouse(second);
         await stage.World.Clock.Until(() => first.Concat(second).Count(foe => foe.IsAlive) <= 1);
-        Foe[] third = stage.Bring((CastId.Rusher, new Vector3(-1.4f, -3.4f, -28.6f), Compass.South), (CastId.Rusher, new Vector3(1.4f, -3.4f, -28.8f), Compass.South), (CastId.Bearer, new Vector3(0, -4, -30), Compass.South), (CastId.Thrower, new Vector3(0.8f, -5, -32), Compass.South));
+        Foe[] third = await stage.Arrive((CastId.Rusher, new Vector3(-1.4f, -3.4f, -28.6f), Compass.South), (CastId.Rusher, new Vector3(1.4f, -3.4f, -28.8f), Compass.South), (CastId.Bearer, new Vector3(0, -4, -30), Compass.South), (CastId.Thrower, new Vector3(0.8f, -5, -32), Compass.South));
         stage.Hero.Mend(35);
         stage.Rouse(third);
         await stage.Beat(first.Concat(second).Concat(third));
@@ -45,13 +45,17 @@ internal sealed class GatehallBeat : IBeat
         stage.Open("the barred door");
         stage.Kit.Sounds.Play(Tune.Champion, 1);
         stage.Put(hero, new Vector3(0, 0, -21.2f), Compass.South);
+        stage.Send(hero, new Vector3(0, 0, -18.4f), 3, Compass.South);
+
+        // The picture is on him while they step in behind it.
+        stage.Film(new Shot(new Vector3(1.4f, 2, -15.6f), new Vector3(0, 1.8f, -19.6f)) { Blend = 0, To = new Vector3(1.2f, 2, -15.7f), Seconds = 3, Fov = 42 });
         Foe[] foes = stage.Bring(
             (CastId.Rusher, new Vector3(-1.6f, 0, -5.4f), Compass.South),
             (CastId.Rusher, new Vector3(1.6f, 0, -5.2f), Compass.South),
             (CastId.Bearer, new Vector3(0, 0, -7.4f), Compass.South),
             (CastId.Rusher, new Vector3(-3.2f, 0, -8), Compass.North),
             (CastId.Rusher, new Vector3(3.2f, 0, -8.2f), Compass.North));
-        stage.Send(hero, new Vector3(0, 0, -18.4f), 3, Compass.South);
+        await stage.Wait(1.4f);
         stage.Film(new Shot(new Vector3(2.4f, 2.6f, -13.6f), new Vector3(0, 1.9f, -2)) { To = new Vector3(1.6f, 2.2f, -12.4f), AtEnd = new Vector3(0, 1.45f, -5.5f), Seconds = 4, Fov = 46 });
 
         // The beam comes down as he looks.

@@ -18,7 +18,7 @@ internal sealed class LastBeat : IBeat
     {
         await stage.Reach(place => place.X > 32);
         stage.Bar(new Vector3(34, -34, -242.2f), new Vector3(6, 5, 0.6f), "Not with them at my back.");
-        Foe[] foes = stage.Bring((CastId.Rusher, new Vector3(20, -34, -234.4f), Compass.East), (CastId.Rusher, new Vector3(17.6f, -34, -235.8f), Compass.East));
+        Foe[] foes = await stage.Arrive((CastId.Rusher, new Vector3(20, -34, -234.4f), Compass.East), (CastId.Rusher, new Vector3(17.6f, -34, -235.8f), Compass.East));
         foes[0].Health -= 30;
         foes[1].Health -= 50;
         stage.Kit.Sounds.Play(Noise.FoeGrowl, new Vector3(24, -33, -235), 5);

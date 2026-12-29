@@ -347,6 +347,16 @@ internal sealed partial class World : Node3D
     public bool IsShown(Vector3 place)
         => Camera.IsPositionInFrustum(place) && Ray(Camera.GlobalPosition, place) is null;
 
+    /// <summary>Whether the player would see somebody who stood in a place now, so that nobody may appear there. It looks a little around the place too, since the picture moves.</summary>
+    /// <param name="feet">Where the feet would be.</param>
+    /// <returns>Whether they would be seen.</returns>
+    public bool IsWatched(Vector3 feet)
+    {
+        Vector3 up = Vector3.Up;
+        Vector3 aside = Camera.GlobalBasis.X * 0.8f;
+        return new[] { up * 0.1f, up * 1.2f, up * 2.5f, up + aside, up - aside }.Any(part => IsShown(feet + part));
+    }
+
     /// <summary>Whether a place is safe to come back to after a fall: firm ground on all sides, and not the bottom of a pit.</summary>
     /// <param name="place">The place.</param>
     /// <returns>Whether it is.</returns>

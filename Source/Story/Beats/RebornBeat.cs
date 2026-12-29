@@ -28,7 +28,7 @@ internal sealed class RebornBeat : IBeat
         await stage.Beat(brave);
         await stage.World.Clock.Wait(0.5f);
         stage.Muse("Oh, I could get used to this.");
-        Foe[] two = From(stage, 0, 3);
+        Foe[] two = await From(stage, 0, 3);
         stage.Rouse(two);
         heavies = 0;
         stage.Hint("Heavy attack", keys.Heavy);
@@ -36,7 +36,7 @@ internal sealed class RebornBeat : IBeat
         await stage.World.Clock.Wait(0.6f);
         stage.Hint("End a combo with a heavy attack", keys.Light, keys.Light, keys.Heavy);
         await stage.Beat(two);
-        Foe[] rest = [.. From(stage, 1, 2), .. From(stage, 0, 3)];
+        Foe[] rest = [.. await From(stage, 1, 2), .. await From(stage, 0, 3)];
         stage.Rouse(rest);
         _ = stage.Teach("Dodge", () => hero.State == HeroState.Dodge, 14, keys.Dodge);
         await stage.Beat(rest);
@@ -57,8 +57,12 @@ internal sealed class RebornBeat : IBeat
         Hero hero = stage.Hero;
         stage.Open("his turn");
         stage.Put(hero, new Vector3(34, -35, -288), Compass.South);
+
+        // He is looked at first, so that the one who comes down does so behind the picture.
+        stage.Film(new Shot(new Vector3(34.8f, -33.2f, -284.8f), new Vector3(34, -33.4f, -288)) { Blend = 0, Seconds = 3, Fov = 36 });
         Foe[] foes = stage.Bring((CastId.Rusher, new Vector3(34.4f, -36, -275.6f), Compass.North));
         stage.Send(foes[0], new Vector3(34.2f, -36, -280.2f), 4.4f, Compass.North);
+        await stage.Wait(0.7f);
         stage.Film(new Shot(new Vector3(32.6f, -32.9f, -290), new Vector3(34.2f, -34.6f, -281)) { Seconds = 4, Fov = 42 });
         await stage.Until(() => foes[0].Errand is null);
         await stage.Wait(0.5f);
@@ -70,12 +74,25 @@ internal sealed class RebornBeat : IBeat
         return foes;
     }
 
-    private Foe[] From(Stage stage, params int[] which)
-        => stage.Bring([.. which.Select(index =>
+    // One out of each passage that is asked for, or out of another that he is not looking into.
+    private Task<Foe[]> From(Stage stage, params int[] which)
+    {
+        IReadOnlyList<PassageGrate> grates = stage.Dressing.Grates;
+        List<PassageGrate> ways = [.. which.Select(index => grates[index])];
+
+        for (int index = 0; index < ways.Count; index++)
         {
-            PassageGrate grate = stage.Dressing.Grates[index];
-            return (CastId.Rusher, grate.GlobalPosition - (grate.Inward * 2.5f), MathF.Atan2(grate.Inward.X, grate.Inward.Z));
-        })]);
+            if (stage.IsWatched(Behind(ways[index])) && grates.FirstOrDefault(grate => !ways.Contains(grate) && !stage.IsWatched(Behind(grate))) is { } other)
+            {
+                ways[index] = other;
+            }
+        }
+
+        return stage.Arrive([.. ways.Select(grate => (CastId.Rusher, Behind(grate), MathF.Atan2(grate.Inward.X, grate.Inward.Z)))]);
+    }
+
+    private Vector3 Behind(PassageGrate grate)
+        => grate.GlobalPosition - (grate.Inward * 2.5f);
 
     // The old traps wake, and the mountain wants its hall back.
     private async Task Wake(Stage stage)
@@ -86,7 +103,10 @@ internal sealed class RebornBeat : IBeat
         stage.Kit.Sounds.Play(Tune.Escape, 2);
         stage.Dressing.Life.Quake(1.4f);
         stage.Look(new Vector3(34, -20, -270), hero);
-        stage.Film(new Shot(hero.GlobalPosition + new Vector3(0.6f, 0.5f, 3.4f), hero.GlobalPosition + new Vector3(0, 2.2f, -2)) { AtEnd = hero.GlobalPosition + new Vector3(0, 4, -3), Seconds = 3.4f, Fov = 52 });
+        stage.Film(new Shot(hero.GlobalPosition + new Vector3(0.6f, 0.5f, 3.4f), hero.GlobalPosition + new Vector3(0, 2.2f, -2)) { Blend = 0, AtEnd = hero.GlobalPosition + new Vector3(0, 4, -3), Seconds = 3.4f, Fov = 52 });
+
+        // Whoever waits for him on the way out gets there while he is looked at from that side.
+        stage.Post(stage.Ambushes.Traps);
         await stage.Wait(2);
         stage.Dressing.Life.Quake(1);
         stage.Film(new Shot(hero.GlobalPosition + new Vector3(1.1f, 1.75f, 2.1f), hero.GlobalPosition + new Vector3(0, 1.7f, 0)) { Seconds = 8, Fov = 40 });

@@ -42,7 +42,7 @@ internal sealed class Scent(World world)
         }
 
         // A fight can wait for its death, so it must never stay where nobody finds it.
-        if (blindFor > 10 && prey.GlobalPosition.DistanceTo(home.Value) > 5 && !world.IsShown(foe.Middle) && !world.IsShown(home.Value + Vector3.Up))
+        if (blindFor > 10 && prey.GlobalPosition.DistanceTo(home.Value) > 5 && !world.IsWatched(foe.GlobalPosition) && !world.IsWatched(home.Value))
         {
             foe.Put(home.Value, foe.Yaw);
             seenFrom = home.Value;
