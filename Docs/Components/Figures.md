@@ -30,6 +30,8 @@ Short hair and beards are not made of single locks but combed as one mass (`groo
 
 Long manes are drawn by `tresses.py`, with such a mass close to the head below them.
 
+Long hair that is to lie heavy, as the champion's, is made by `falls.py`: every lock starts on the combed mass, runs flat over the head, hangs free beside the neck, and slides on over shoulders and back, above the skin and whatever is worn there. It goes with the head down to the neck and with the skin of the shoulders below it, so that a turning head never drags it through them. Only the ends hang on chains, which belong to the chest. A character with such hair needs a `TrunkGirth` small enough that the capsule stays below the hair at rest, or it is pushed off the back.
+
 ## Hands and clothes
 
 The grip of a sword lies aslant in the fist, since a blade held straight across the hand bends the wrist whenever it hangs or points. A pose names that angle (`slant`): most when the blade hangs, least when it is raised.

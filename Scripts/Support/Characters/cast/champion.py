@@ -3,11 +3,12 @@ import math
 
 import numpy as np
 
+import falls
 import finery
 import garments as g
+import groom
 import rig
 import surface
-import tresses
 from cast import soldier
 from surface import Noise, Piece, catmull, lerp, smoothstep, unit
 
@@ -41,19 +42,19 @@ def broaden(p):
                 step += unit(out) * (high * np.exp(-((t - at) / long) ** 2 - (away / wide) ** 2))[:, None]
             move[:] += step * share[:, None]
 
-    limb("UpperArm", "upperarm", ([-0.3, 0.0, 0.3, 0.6, 0.85, 1.05], [1.14, 1.22, 1.30, 1.43, 1.48, 1.42]),
-         ((0.10, 95, 0.28, 60, 0.030), (0.58, 10, 0.24, 50, 0.018), (0.48, 175, 0.26, 55, 0.020)))
-    limb("LowerArm", "lowerarm", ([-0.1, 0.1, 0.3, 0.6, 0.85, 1.0], [1.40, 1.54, 1.65, 1.70, 1.55, 1.38]),
-         ((0.20, 60, 0.22, 60, 0.014), (0.28, -110, 0.24, 60, 0.010)))
-    limb("UpperLeg", "thigh", ([-0.2, 0.05, 0.3, 0.6, 0.85, 1.05], [1.0, 1.08, 1.19, 1.24, 1.28, 1.22]),
+    limb("UpperArm", "upperarm", ([-0.3, 0.0, 0.3, 0.6, 0.85, 1.05], [1.12, 1.16, 1.20, 1.25, 1.24, 1.20]),
+         ((0.12, 95, 0.26, 60, 0.018), (0.56, 5, 0.22, 50, 0.013), (0.46, 175, 0.24, 55, 0.015)))
+    limb("LowerArm", "lowerarm", ([-0.1, 0.1, 0.3, 0.6, 0.85, 1.0], [1.20, 1.25, 1.28, 1.28, 1.20, 1.12]),
+         ((0.18, 60, 0.20, 60, 0.006), (0.24, -110, 0.22, 60, 0.005)))
+    limb("UpperLeg", "thigh", ([-0.2, 0.05, 0.3, 0.6, 0.85, 1.05], [1.0, 1.06, 1.13, 1.17, 1.20, 1.16]),
          ((0.45, 40, 0.28, 55, 0.012), (0.72, -20, 0.16, 40, 0.008)), inner=0.25)
     limb("LowerLeg", "calf", ([-0.05, 0.2, 0.5, 0.8, 1.0], [1.18, 1.12, 1.12, 1.18, 1.2]))
     # The chest grows wide and deep, the waist hardly at all.
     heights = [p.y(m) for m in ("hip", "waist+0.08", "under-0.04", "bust", "pit", "shoulder", "neck")]
     trunk = np.clip(sum(h.weight(b) for b in ("pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r")), 0, 1)
     middle = np.interp(v[:, 1], [p.joint[b][1] for b in ("Hips", "Spine", "Chest", "UpperChest", "Neck")], [p.joint[b][2] for b in ("Hips", "Spine", "Chest", "UpperChest", "Neck")])
-    move[:, 0] += v[:, 0] * (np.interp(v[:, 1], heights, [1.0, 1.02, 1.10, 1.13, 1.12, 1.08, 1.0]) - 1) * trunk
-    move[:, 2] += (v[:, 2] - middle) * (np.interp(v[:, 1], heights, [1.0, 1.03, 1.12, 1.17, 1.17, 1.12, 1.0]) - 1) * trunk
+    move[:, 0] += v[:, 0] * (np.interp(v[:, 1], heights, [1.0, 1.01, 1.07, 1.09, 1.08, 1.05, 1.0]) - 1) * trunk
+    move[:, 2] += (v[:, 2] - middle) * (np.interp(v[:, 1], heights, [1.0, 1.02, 1.08, 1.12, 1.12, 1.08, 1.0]) - 1) * trunk
     # The slope from the neck to the shoulders.
     for s in (1, -1):
         d = (v - np.array([0.105 * s, p.y("neck-0.05"), -0.005])) / (0.085, 0.06, 0.07)
@@ -456,6 +457,7 @@ def shirt(p):
     upper = [l for l in piece.loops if len(l["p"]) > 8]
     frayed(p, upper, seed=6, **linen)
     hem(p, low)
+    return piece
 
 
 def hem(p, low):
@@ -580,83 +582,93 @@ def relaid(sole, boot):
     sole.f = np.concatenate([sole.f[:-4], ends, ends[:, ::-1]])
 
 
-def thinned(piece, count):
-    """Takes triangles out of the cap below the hair, which nobody sees much of."""
-    import sculpt
-    new = sculpt.reduced(piece, count * 2)
-    nearest = np.concatenate([np.linalg.norm(piece.v[None] - part[:, None], axis=2).argmin(1) for part in np.array_split(new.v, 20)])
-    piece.v, piece.f, piece.w, piece.fit, piece.uv, piece.loops = new.v, new.f, new.w, piece.fit[nearest], None, []
+tones = ("#585858", "#b4b4b4", "#eeeeee")
 
 
-def hair(p):
-    """Long wild waves that blow out to both sides and back, and leave the whole face free."""
-    t = tresses.Tresses(p, "#bdbdbd", tip="#e8e8e8", root="#707070", seed=11, cap=0.6, vary=0.12, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (36, 36, 32, 22, 6, -6, 4, -14, -36, -42)))
-    h, r = t.h, t.r
-    thinned(p.pieces[-1], 9000)
+def hair(p, worn):
+    """Long wild hair, swept back from the brow and close to the head, that falls behind the ears onto shoulders and back and rests there."""
+    line = ((0, 2.28), (8, 2.36), (18, 2.36), (27, 1.95), (35, 1.40), (41, 1.02), (46, 0.62), (50, 0.12), (57, 0.10), (61, 0.35), (68, 0.60), (86, 0.60), (97, -0.2), (106, -1.4), (119, -2.6), (150, -3.1), (180, -3.2))
+
+    def comb(q):
+        behind, top = smoothstep(95, 150, q.angle), smoothstep(1.6, 2.9, q.high)
+        sweep = np.stack([(q.side * (0.22 + 0.20 * smoothstep(0.0, 0.8, q.across)) + 0.15 * np.sin(q.angle * 0.06 + q.high * 2.2)) * top, 0.55 * smoothstep(2.9, 2.3, q.high) * smoothstep(40, 20, q.angle) - 0.32 * (1 - top), -1.0 + 0 * q.x], 1)
+        return lerp(sweep, np.stack([0.10 * q.side, -1.0 + 0 * q.x, -0.15 + 0 * q.x], 1), (behind * (1 - 0.5 * top))[:, None])
+
+    def height(q):
+        top = smoothstep(1.3, 3.0, q.high)
+        front = smoothstep(52, 15, q.angle) * smoothstep(2.1, 2.9, q.high)
+        return 0.0080 + 0.018 * top + 0.012 * front + 0.005 * smoothstep(60, 95, q.angle) * smoothstep(0.6, 1.6, q.high) + 0.006 * smoothstep(100, 160, q.angle) * smoothstep(-3.0, 0.5, q.high)
+
+    mass = groom.crop(p, tones, line, comb, height, lock=0.015, depth=0.0050, reach=0.10, seed=7)
+    t = falls.Falls(p, mass, tones, worn, seed=11)
+    r, eye, size = t.r, t.eye, t.size
     p.loose_below = p.y("chin")
-    t.grown(50, 0.57, tresses.parted(part=0.01, side=0.95, back=0.75, down=0.15), lift=0.6, volume=0.05, gravity=0.55, layers=0.35, messy=0.45, spread=0.45, front_length=0.68)
-    for path, more in t.guides:
-        # The wind takes the ends: outward, to his right, and up.
-        s = np.linspace(0, 1, len(path))[:, None]
-        away = unit((path[-1] - h.center) * (1, 0, 1))
-        away = unit(away + np.array([-0.25, 0, -0.35]))
-        path += away * s ** 1.8 * r.uniform(0.02, 0.13) + np.array([0, 1.0, 0]) * s ** 2.4 * r.uniform(-0.02, 0.07)
-    # What frames the face leaves the parting and swings out past the temples.
-    for s in (1, -1):
-        for a, start, out, end in ((4, 78, 0.014, 0.38), (7, 62, 0.022, 0.35), (11, 50, 0.026, 0.31), (17, 42, 0.024, 0.28), (27, 38, 0.022, 0.25), (38, 33, 0.018, 0.22)):
-            if s < 0:
-                a, start = a - 3, start - 3
-            path = t.on_head([(s * a, start, 0.0), (s * (a + 14), start + 4, out), (s * (a + 42), start - 10, out * 1.9), (s * max(a + 66, 84), start - 34, out * 2.2), (s * max(a + 84, 104), start - 58, out * 2.4)])
-            last = path[-1]
-            turn = r.uniform(0.7, 1.3)
-            t.guide(np.concatenate([path, [last + (s * 0.034, -0.07, -0.030), last + (s * 0.080 * turn, -0.07 - end * 0.24, -0.070), last + (s * 0.145 * turn, -0.07 - end * 0.42, -0.105)]]), size=0.85, start=0.22)
-    chain = h.chain
-    h.chain = lambda name, points, parent="Head": chain(name, [guarded(p, [q], (q - h.center) * (1, 0, 1), ("Breast",))[0] for q in np.array(points)], parent)
-    t.swing((180, 135, -135), joints=3, least=0.2, below=h.eye[1] - 0.085 * h.scale)
-    t.clumps(children=(1, 3, 2), widths=(0.060, 0.031, 0.012), spread=0.038, wave=0.033, wave_length=0.165, segments=(18, 22, 15), sides=(4, 4, 3), shades=(0.76, 1.0, 1.15), loose=0.017, least=0.01)
-    # No strand may cross the face.
-    eye, k = h.eye, h.scale
+    way = groom.swept(p, side=0.14, wide=0.24, part=0.0, down=0.42)
+    shoulder, neck = p.joint["LeftUpperArm"][1], p.joint["Neck"]
 
-    def crosses(piece):
-        q = piece.v
-        return ((np.abs(q[:, 0]) < 0.098 * k) & (q[:, 1] < eye[1] + 0.045 * k) & (q[:, 1] > eye[1] - 0.19 * k) & (q[:, 2] > eye[2] - 0.042 * k)).any()
+    def drift(ahead):
+        """Straight down, and where the shoulders carry it to the front or to the back of them."""
+        def to(q, n):
+            s, x = np.sign(q[:, 0] + 1e-6), np.abs(q[:, 0])
+            carried = smoothstep(0.10, 0.60, n[:, 1]) * smoothstep(eye[1] - 2.5 * size, neck[1], q[:, 1])
+            return np.stack([s * smoothstep(0.0, 0.09, x) * lerp(0.05 + 0.25 * smoothstep(0.03, 0.07, x) * smoothstep(shoulder - 0.02, neck[1], q[:, 1]), 0.30, carried), -1.0 + 0 * x, ahead * carried * 1.4], 1)
+        return to
 
-    h.pieces = [x for x in h.pieces if not crosses(x)]
-    # What hangs in front ends above the chest, or it would sink into a shoulder that comes forward.
-    edge = p.y("shoulder+0.01")
-    for piece in h.pieces:
-        ahead = smoothstep(-0.10, -0.03, (piece.v[:, 2] - h.center[2]) / k)
-        piece.v[:, 1] += np.maximum(edge - piece.v[:, 1], 0) * 0.62 * ahead
-    # Beside the neck, where raised shoulders would throw a chain into the face, the hair mostly follows the head.
-    swung, head = h.hang(t.chains), p.sk.names.index("Head")
+    behind = lambda v, high: (v[:, 2] < eye[2] - 0.075) & (high > -2.6)
+    over = lambda v, high: (high > 1.35) & (v[:, 2] > eye[2] - 0.115) & (v[:, 2] < eye[2] - 0.050)
+    beside = lambda v, high: (v[:, 2] < eye[2] - 0.060) & (v[:, 2] > eye[2] - 0.125) & (np.abs(v[:, 0]) > 1.3 * size) & (high > 0.8)
+    low = shoulder - 0.17
+    # The body of the hair: broad and dark below, narrower and lighter above.
+    for count, where, ahead, end, lift, width, more in (
+            (40, behind, -0.75, low, 0.005, 0.048, dict(segments=26, sides=6, flat=0.34, shade=0.78, wave=0.011)),
+            (32, behind, -0.75, low - 0.03, 0.014, 0.034, dict(segments=34, sides=5, wave=0.015)),
+            (32, over, -0.75, low - 0.01, 0.006, 0.030, dict(segments=42, sides=5, flat=0.26, crowd=1.25, wave=0.014, taper=(0.06, 0.16))),
+            (12, beside, 0.55, shoulder - 0.05, 0.008, 0.036, dict(segments=28, sides=6, shade=0.88, wave=0.013, taper=(0.15, 0.2))),
+            (12, beside, 0.60, shoulder - 0.10, 0.016, 0.022, dict(segments=32, sides=5, wave=0.016, taper=(0.10, 0.2))),
+            (44, behind, -0.75, low - 0.01, 0.021, 0.014, dict(segments=30, sides=4, flat=0.55, shade=1.08, wave=0.016, taper=(0.15, 0.2))),
+            (22, over, -0.70, low + 0.02, 0.010, 0.013, dict(segments=42, sides=4, flat=0.34, crowd=1.25, shade=1.10, wave=0.015, taper=(0.06, 0.16)))):
+        at = t.starts(count, where)
+        ends = end + r.uniform(-0.055, 0.055, len(at))
+        high = lift + r.uniform(0, 0.004, len(at))
+        t.draw(t.fall(at, way, drift(ahead), ends, high), width, high, **more)
+    # Shorter locks sweep back from the hairline, and a few have come loose over brow and temples.
+    groom.layers(p, mass, groom.swept(p, wide=0.16), tones, ((1.7, 9, 74, 0.135, 0.0165, 0.0012, dict(where=lambda v: v[:, 2] > eye[2] - 0.085, wave=0.0030, waves=1.2, bend=0.10, segments=12, flat=0.30, soft=0.85)),
+                                                             (2.50, 3.2, 18, 0.125, 0.0140, 0.0025, dict(where=lambda v: v[:, 2] > eye[2] - 0.045, wave=0.0045, waves=1.1, segments=12))), seed=7)
 
-    def held(piece):
-        w, q = swung(piece), piece.v - h.center
-        still = lerp(lerp(0.15, 0.5, smoothstep(0.06, 0.16, np.abs(q[:, 0]) / k)), 0.8, smoothstep(-0.085, 0.0, q[:, 2] / k))[:, None]
-        w = w * (1 - still)
-        w[:, head] += still[:, 0]
-        return w
-
-    h.add(held)
+    def loose(q, m):
+        s = np.sign(q[:, 0] + 0.001)
+        d = np.stack([s * 0.80, -0.9 + 0 * s, 0.75 + 0 * s], 1)
+        return unit(d - m * (d * m).sum(1, keepdims=True) * 0.6)
+    v = mass.v
+    for x, long, wide in ((0.80, 0.130, 0.0100), (0.62, 0.095, 0.0065), (1.05, 0.150, 0.0075), (-0.92, 0.120, 0.0085), (-1.12, 0.150, 0.0065)):
+        k = int(np.argmin(np.abs(v[:, 0] - x * size) + np.abs(v[:, 1] - eye[1] - 2.60 * size) + 0.4 * np.abs(v[:, 2] - eye[2] + 0.01)))
+        groom.tufts(p, mass, v[k][None], loose, tones, length=long, width=wide, lift=0.004, segments=14, wave=0.006, waves=1.1, fall=0.25, cling=0.3, taper=(0.3, 0.2), seed=int(100 * abs(x)))
+    chains = t.h.groups([q for q in t.paths if np.ptp(q[:, 1]) > 0.18], (180, 145, -145, 60, -60), 3, shoulder + 0.01, parent="UpperChest")
+    t.bind(chains, eye[1] - 1.8 * size, neck[1] + 0.005, shoulder + 0.02, 0.10)
+    groom.rounded(p, t.h.pieces, 0.55)
 
 
 def make(source, aim):
-    details = {"torso/torso-vshape": 1.0, "torso/torso-muscle-pectoral": 1.0, "torso/torso-muscle-dorsi": 1.0, "arms/upperarm-muscle": 1.0, "arms/upperarm-shoulder-muscle": 1.0, "arms/lowerarm-muscle": 1.0, "legs/upperleg-muscle": 1.0, "legs/lowerleg-muscle": 0.8,
-               "stomach/stomach-tone": 1.0, "hands/hand-scale": 0.5, "hands/hand-fingers-diameter": 0.6, "chin/chin-jaw-drop": 0.7, "chin/chin-width": 1.0, "chin/chin-bones": 0.5, "head/head-rectangular": 0.5, "head/head-square": 0.3, "eyebrows/eyebrows-trans": -0.5, "cheek/cheek-bones": 0.6,
-               "nose/nose-hump": 0.2, "nose/nose-width2": 0.3, "chin/chin-prominent": 0.3, "eyes/eye-scale": 0.15, "neck/neck-scale-horiz": 1.0, "neck/neck-scale-depth": 0.6}
-    look = dict(skin="#cf9068", muscle=1.05, cavity=0.75, shine=0.36, stubble=0.32, roughness=0.5, shade="#9a5a38", flush=0.12, blush=0.2, brow=soldier.male_brow("#2e1c10", 0.21, 0.07), layers=[veins(1.0), sunlit])
-    p = soldier.body(source, aim, "champion", dict(muscle=1.22, weight=0.62, height=0.7, proportions=1.0, details=details), look, head=1.03, hands=1.32, feet=1.26, sole=0.024, seed=2, tall=2.0)
+    details = {"torso/torso-vshape": 1.0, "torso/torso-muscle-pectoral": 0.8, "torso/torso-muscle-dorsi": 0.8, "arms/upperarm-muscle": 0.75, "arms/upperarm-shoulder-muscle": 0.8, "arms/lowerarm-muscle": 0.45, "legs/upperleg-muscle": 0.8, "legs/lowerleg-muscle": 0.7,
+               "stomach/stomach-tone": 0.7, "hands/hand-scale": 0.35, "hands/hand-fingers-diameter": 0.5, "neck/neck-scale-horiz": 0.65, "neck/neck-scale-depth": 0.45,
+               "chin/chin-jaw-drop": 0.30, "chin/chin-width": 0.40, "chin/chin-prominent": 0.35, "chin/chin-bones": 0.45, "chin/chin-cleft": 0.4, "chin/chin-height": 0.10, "head/head-square": 0.35, "head/head-rectangular": 0.25, "head/head-scale-horiz": -0.25,
+               "cheek/cheek-bones": 0.85, "cheek/cheek-volume": -0.55, "nose/nose-scale-horiz": -0.20, "nose/nose-hump": 0.05, "nose/nose-volume": -0.20, "nose/nose-point": 0.15, "nose/nose-flaring": -0.15,
+               "eyes/eye-scale": 0.55, "eyes/eye-height2": 0.15, "eyes/eye-corner2": 0.15, "eyes/eye-bag": -0.2, "eyebrows/eyebrows-trans": -0.30, "mouth/mouth-lowerlip-volume": 0.25, "mouth/mouth-scale-horiz": 0.05}
+    look = dict(skin="#cf9068", muscle=0.62, cavity=0.55, face_cavity=0.8, shine=0.34, stubble=0.40, roughness=0.5, shade="#9a5a38", flush=0.12, blush=0.16, nose=0.14, liner=0.45, socket=0.34, lips="#b0654f", lips_amount=0.5,
+                brow=None, layers=[finery.brow("#2e1c10", 0.150, ((-0.68, 0.54), (-0.2, 0.63), (0.36, 0.73), (1.0, 0.50))), veins(0.55), sunlit, finery.hollows(0.48, "#8a4a30")])
+    p = soldier.body(source, aim, "champion", dict(muscle=1.12, weight=0.58, height=0.7, proportions=1.0, details=details), look, head=1.08, hands=1.22, feet=1.22, sole=0.024, seed=2, tall=2.0,
+                     mood={"eyebrows-left-down": 0.06, "eyebrows-right-down": 0.06, "eye-left-slit": 0.10, "eye-right-slit": 0.10})
     broaden(p)
     p.eye_bones()
     p.weapon_bones()
     trousers(p)
-    shirt(p)
+    worn = shirt(p)
     b = g.belt(p, p.y("hip+0.09"), width=0.048, thick=0.009, lift=0.016, material="leather", color="#5a3018", wear=0.8)
     front = b.path[np.argmax(b.path[:, 2])]
     p.place(g.buckle(0.058, 0.052, 0.006, color="#a8977c"), front, snap=False, out=(0, 0, 1), w=b.path_w[0])
     sleeves(p)
     boots(p)
-    hair(p)
+    hair(p, [worn])
     g.hold(p, g.sword(0.74, 0.056, 0.19, 0.125, 0.022))
     return p
 

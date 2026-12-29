@@ -31,6 +31,7 @@ internal sealed class CastBook : ICastBook
         new(CastId.Champion, "champion", "The Champion", "Who he became", CastGroup.Hero, "The Wellstone took his dying for a claim and poured nine hundred years into the nearest living thing. The shirt did not survive it. The sword suddenly looks small.", new Color(0.62f, 0.36f, 0.95f))
         {
             Pitch = 0.86f,
+            TrunkGirth = 0.85f,
             Shared = ["Walk", "Run", "Sprint", "Light1", "Light2", "Light3", "Roll", "Leap", "Airborne", "Land", "Climb", "Hit", "Die"]
         },
         new(CastId.Fenn, "fenn", "Ser Aldous Fenn", "Knight of Highcrown", CastGroup.Squad, "Large, calm, and the only one in good boots. If the Vault was ever meant to have a champion, it was him.", new Color(0.36f, 0.5f, 0.82f))
