@@ -19,6 +19,11 @@ internal sealed class FoeBook
             IsThrower = true,
             Patience = 2.6f,
             Pitch = 1.15f
+        },
+        new(CastId.Headsman, 2.4f, new Blow("Attack1", [0.9f], 45) { Chain = 1.5f, End = 1.7f, Reach = 2.8f, Arc = 70, Push = 8, Stride = 1.2f }, new Blow("Attack2", [0.8f], 35) { Chain = 1.3f, End = 1.55f, Reach = 2.8f, Arc = 160, Push = 9, Stride = 1.2f })
+        {
+            IsDeathless = true,
+            Pitch = 0.55f
         }
     }.ToDictionary(kind => kind.Who);
 

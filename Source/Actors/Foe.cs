@@ -86,7 +86,7 @@ internal sealed partial class Foe : Actor
     /// <inheritdoc />
     public override HitResult Suffer(Hit hit)
     {
-        if (!IsAlive)
+        if (!IsAlive || Kind.IsDeathless)
         {
             return HitResult.Missed;
         }

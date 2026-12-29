@@ -14,7 +14,7 @@ internal sealed class StairBeat : IBeat
     {
         stage.Kit.Sounds.Play(Tune.Escape);
         stage.Dressing.Life.IsQuaking = true;
-        stage.Lay(CastId.Fenn, new Vector3(5.2f, -18, -108.6f), Compass.West);
+        stage.Lay(CastId.Fenn, new Vector3(12.4f, -18, -103.4f), Compass.West);
         stage.Lurk(11, (CastId.Rusher, new Vector3(-4, -30, -97), Compass.North), (CastId.Rusher, new Vector3(3.6f, -30, -95), Compass.North), (CastId.Bearer, new Vector3(0, -30, -93), Compass.North));
         stage.Lurk(9, (CastId.Thrower, new Vector3(12, -24, -84.4f), Compass.West));
     }
@@ -42,9 +42,9 @@ internal sealed class StairBeat : IBeat
     {
         Hero hero = stage.Hero;
         stage.Open("the knight again");
-        stage.Put(hero, new Vector3(7, -18, -107.6f), Compass.West);
-        stage.Look(new Vector3(5.2f, -18, -108.6f), hero);
-        stage.Film(new Shot(new Vector3(3.6f, -17, -109.8f), new Vector3(6.6f, -16.9f, -107.6f)) { To = new Vector3(3.9f, -16.8f, -109.9f), Seconds = 9, Fov = 44 });
+        stage.Put(hero, new Vector3(10.6f, -18, -102.4f), Compass.East);
+        stage.Look(new Vector3(12.4f, -18, -103.4f), hero);
+        stage.Film(new Shot(new Vector3(14, -17, -104.6f), new Vector3(11, -16.9f, -102.4f)) { To = new Vector3(13.7f, -16.8f, -104.7f), Seconds = 9, Fov = 44 });
         await stage.Wait(1);
         stage.Take(CastId.Fenn);
         await stage.Say(hero, "It took me instead, ser. I think it was in a hurry.", Mood.Sad);

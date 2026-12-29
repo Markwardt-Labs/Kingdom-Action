@@ -79,6 +79,10 @@ internal sealed class CastBook : ICastBook
         new(CastId.Thrower, "thrower", "Chain Hurler", "Hook thrower of the Chain legion", CastGroup.DarkArmy, "Keeps his distance and a belt full of hooks. Fetching them back is somebody else's work.", new Color(0.76f, 0.5f, 0.3f))
         {
             Pitch = 0.92f
+        },
+        new(CastId.Headsman, "headsman", "Iron Headsman", "Elite of the Chain legion", CastGroup.DarkArmy, "A head over the tallest man and twice as wide, with nothing to see in his helm but the fire behind the slit. The legion sends him where somebody has to die.", new Color(0.86f, 0.32f, 0.16f))
+        {
+            Pitch = 0.55f
         }
     ];
 

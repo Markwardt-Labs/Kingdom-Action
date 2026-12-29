@@ -26,12 +26,16 @@ Aldous says something of one or two of the soldiers by name in the debrief, and 
 | 2. The last camp | The debrief around the fire | Nothing; skippable *(proposed)* |
 | 3. The path | The squad climbs to the temple door | Movement |
 | 4. Into the temple | They search the deep temple, the Founder's Vault *(proposed name)*, for the relic, pursued by minions of the dark army, each a hard fight for a normal man | Movement |
-| 5. First blood | The first monsters catch up | Attacking |
+| 5. First blood | The first monsters catch up, then one too strong for them, and Aldous stays behind | Attacking |
 | 6. Holding the line | Soldiers begin to die | Blocking |
 | 7. Alone | More die the closer they get, until only the protagonist is left | Movement, blocking and attacking together |
 | 8. The relic | He reaches the glowing relic and takes it. As he is about to die holding it, it activates by itself and makes him a demigod, large and muscular, and is left drained and empty | The transformation |
 | 9. The way out | He tears through the same minions with his new strength | Dodging, jumping, platforming, combos, traps |
 | 10. The campfire | Out of the temple and to a campfire. The prologue ends; the campfire is the first base, which stays a simple camp | Resting and saving *(proposed)* |
+
+## Aldous's last stand
+
+A very strong enemy comes out, an Iron headsman of the Chain legion *(proposed)*. That is why Aldous tells the others to go, and he shuts a gate behind them so that they cannot be followed. He is then seen fighting it one on one; neither has health, they just keep fighting. Once the party has walked a bit away, it severely wounds him, he yells to them to complete the mission at any cost, and he is slain. It begins trying to break through the gate as they go on down the temple.
 
 ## The squad *(proposed)*
 
@@ -39,7 +43,7 @@ Thirty left the capital with Ser Aldous, and six reach the temple.
 
 | Soldier | Who he is | How he falls |
 | --- | --- | --- |
-| Ser Aldous Fenn | The great hero who leads them. Large, calm, and the only one in good boots. Meant to be the champion | First, in beat 5, holding a stair so the others can get down. Shows how to attack, then that attacking alone is not enough |
+| Ser Aldous Fenn | The great hero who leads them. Large, calm, and the only one in good boots. Meant to be the champion | First, in beat 5, in his last stand. Shows how to attack, then that attacking alone is not enough |
 | Hob | Tall, lanky, talks when nervous | Beat 6, struck mid-sentence for not raising his sword. Teaches blocking |
 | Old Wat | Broad, one ear, fought in every year of the war | Beat 6, blocking well until there are too many |
 | The twins, Jory and Tam | Muscular, never apart | Beat 7. One goes back for the other |

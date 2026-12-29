@@ -11,7 +11,10 @@ internal sealed class HoldingBeat : IBeat
 
     /// <inheritdoc />
     public void Prepare(Stage stage)
-        => stage.Kit.Sounds.Play(Tune.Descent);
+    {
+        stage.Kit.Sounds.Play(Tune.Descent);
+        stage.Dressing.StairGate.Shut();
+    }
 
     /// <inheritdoc />
     public async Task Play(Stage stage)
@@ -37,6 +40,7 @@ internal sealed class HoldingBeat : IBeat
         Comrade tam = stage[CastId.Tam];
         stage.Open("the line");
         stage.Swarm(new Vector3(0, -28, -122), 2);
+        stage.Kit.Sounds.Play(Noise.DoorBreak, new Vector3(0, -24, -112), 2);
         stage.Kit.Sounds.Play(Tune.FirstBlood, 1.5f);
         stage.Send(hero, new Vector3(1, -30, -150.4f), 4.2f, Compass.South);
         stage.Send(wat, new Vector3(-1.6f, -30, -148.6f), 4.2f, Compass.South);
@@ -47,7 +51,7 @@ internal sealed class HoldingBeat : IBeat
         stage.Film(new Shot(new Vector3(-0.4f, -27.6f, -155), new Vector3(0, -29, -130)) { To = new Vector3(-0.2f, -27.9f, -153.6f), Seconds = 4, Fov = 46 });
         await stage.Wait(2.4f);
         stage.Film(new Shot(new Vector3(-3.4f, -28.3f, -145.4f), new Vector3(0.4f, -28.6f, -149.4f)) { Seconds = 5, Fov = 46 });
-        await stage.Say(wat, "A line. Here. Swords up, all of you.", Mood.Grim);
+        await stage.Say(wat, "That was the gate. A line. Here. Swords up, all of you.", Mood.Grim);
 
         // He turns his back on them to talk.
         stage.Look(new Vector3(1.4f, -30, -151), hob);

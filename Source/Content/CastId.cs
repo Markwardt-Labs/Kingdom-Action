@@ -36,6 +36,9 @@ internal enum CastId
     /// <summary>A minion of the Chain legion that throws hooks from afar.</summary>
     Thrower,
 
+    /// <summary>The Iron Headsman, the elite of the Chain legion.</summary>
+    Headsman,
+
     /// <summary>Hadric, the smith.</summary>
     Hadric,
 

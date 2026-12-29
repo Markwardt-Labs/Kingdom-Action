@@ -158,6 +158,47 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         session.QueueFree();
     }
 
+    /// <summary>The gate falls with the whole squad beyond it and only the knight on the side of their headsman, and the two fight on without coming to harm.</summary>
+    [Test]
+    [Timeout(600000)]
+    public async Task ShutsTheKnightInWithTheHeadsman()
+    {
+        Walker walker = new();
+        GameScreen game = new(house.Kit, veil, null, house.At(StoryPoint.FirstBlood), walker);
+        TestScene.AddChild(game);
+        Stage stage = game.Session.Stage;
+        World world = game.Session.World;
+        Portcullis gate = stage.Dressing.StairGate;
+        (await house.Until(TestScene, () =>
+        {
+            walker.Watch(stage);
+            walker.Point = game.Session.Beat?.Point;
+            return gate.IsShut && !stage.IsScene;
+        }, 200)).ShouldBeTrue($"{world.Hero.GlobalPosition}, {walker.Aim}");
+
+        float line = gate.GlobalPosition.Z;
+        world.Hero.GlobalPosition.Z.ShouldBeGreaterThan(line);
+
+        foreach (CastId who in new[] { CastId.Wat, CastId.Hob, CastId.Jory, CastId.Tam })
+        {
+            stage[who].GlobalPosition.Z.ShouldBeGreaterThan(line, who.ToString());
+        }
+
+        Foe headsman = world.Foes.Single(foe => foe.Kind.Who == CastId.Headsman);
+        float health = headsman.Health;
+        Vector3 watching = world.Hero.GlobalPosition;
+        (await house.Until(TestScene, () =>
+        {
+            world.Hero.Put(watching, Compass.North);
+            return world.FindChildren("*", nameof(Node3D), true, false).OfType<Duel>().Any(duel => duel.Blows >= 6);
+        }, 60)).ShouldBeTrue();
+        headsman.Health.ShouldBe(health);
+        headsman.GlobalPosition.Z.ShouldBeLessThan(line);
+        stage[CastId.Fenn].GlobalPosition.Z.ShouldBeLessThan(line);
+        TestScene.RemoveChild(game);
+        game.QueueFree();
+    }
+
     /// <summary>The whole story can be played from its beginning to the end, with every scene left at once, and nothing goes wrong on the way.</summary>
     [Test]
     [Timeout(900000)]

@@ -14,7 +14,7 @@ internal sealed partial class Screens : Node
     }
 
     private readonly CastId[] titleCast = [CastId.Champion];
-    private readonly CastId[] storyCast = [CastId.Soldier, CastId.Champion, CastId.Fenn, CastId.Hob, CastId.Wat, CastId.Jory, CastId.Tam, CastId.Rusher, CastId.Bearer, CastId.Thrower];
+    private readonly CastId[] storyCast = [CastId.Soldier, CastId.Champion, CastId.Fenn, CastId.Hob, CastId.Wat, CastId.Jory, CastId.Tam, CastId.Rusher, CastId.Bearer, CastId.Thrower, CastId.Headsman];
     private readonly string[] props = ["Blade", "Campfire", "Chandelier", "CrumbleSlab", "CrumbleSlabBroken", "Dart", "DartBolt", "DoorBeam", "DoorGreat", "Grate", "GrateBroken", "Log", "Wellstone", "WellstoneDrained"];
     private Node? screen;
 

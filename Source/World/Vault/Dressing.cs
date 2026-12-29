@@ -12,6 +12,9 @@ internal sealed class Dressing(World world)
     /// <summary>The gate.</summary>
     public GreatDoors Doors { get; private set; } = null!;
 
+    /// <summary>The gate at the head of the stair down from the balcony.</summary>
+    public Portcullis StairGate { get; private set; } = null!;
+
     /// <summary>The beam across the gate, or null as long as there is none.</summary>
     public Beam? Beam { get; private set; }
 
@@ -47,6 +50,7 @@ internal sealed class Dressing(World world)
         Relic = Keep(new Relic(world, isAfter), VaultArea.RelicChamber);
         Camp = Keep(new Camp(world, false), VaultArea.Outside);
         Beam = isAfter ? Keep(new Beam(world), VaultArea.Gatehall) : null;
+        StairGate = Keep(new Portcullis(world, new Vector3(12.75f, -18, -100.3f), isAfter), VaultArea.GreatStair);
         Grates = [.. marks.Where(mark => mark.Kind == "Grate").Select(mark => Keep(new PassageGrate(world, mark.Place, isAfter), mark.Area))];
         Slabs = [.. marks.Where(mark => mark.Name.StartsWith("Crumble", StringComparison.Ordinal)).Select(mark => Keep(new Slab(world, mark.Place), mark.Area))];
         Blades = [.. marks.Where(mark => mark.Kind == "Blade").Select((mark, index) => Keep(new Blade(world, mark.Place, index * 0.37f), mark.Area))];

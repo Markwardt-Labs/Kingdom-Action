@@ -49,7 +49,7 @@ internal sealed class FigureTests(Node testScene) : TestClass(testScene)
         Check(CastId.Soldier, blows.Swing);
         Check(CastId.Champion, [.. blows.Lights, blows.Heavy, blows.Finisher, blows.Air]);
 
-        foreach (CastId who in new[] { CastId.Rusher, CastId.Bearer, CastId.Thrower })
+        foreach (CastId who in new[] { CastId.Rusher, CastId.Bearer, CastId.Thrower, CastId.Headsman })
         {
             Check(who, foes[who].First, foes[who].Second);
         }

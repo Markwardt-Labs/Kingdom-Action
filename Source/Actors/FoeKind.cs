@@ -21,4 +21,7 @@ internal sealed record FoeKind(CastId Who, float Speed, Blow First, Blow Second)
 
     /// <summary>How deep its voice is.</summary>
     public float Pitch { get; init; } = 1;
+
+    /// <summary>Whether nothing can harm it: it has no health to lose, and only the story ends it.</summary>
+    public bool IsDeathless { get; init; }
 }
