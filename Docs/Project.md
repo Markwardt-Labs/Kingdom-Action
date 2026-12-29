@@ -45,7 +45,7 @@ xvfb-run -a -s "-screen 0 1600x900x24" godot --audio-driver Dummy --path . -- --
 | `measure` | Heights, paces, lengths of movements and reach of weapons, as text | `--only=<files>` |
 | `fight` | A fight without the story | `--only=soldier` for the hero as he was |
 | `look` | The rooms of the temple | `--only=Before` or `After`, `--at=x,y,z,degrees;...` for places of your own |
-| `play` | The game as the player uses it, with real keys, a mouse and a gamepad: leaving a scene, walking, fighting, locking on, the pause menu and the way back. What came of every step is printed | `--point=<safe point>` |
+| `play` | The game as the player uses it, with real keys, a mouse and a gamepad: leaving a scene, walking, jogging, sprinting, dodging, fighting, locking on, the pause menu and the way back. What came of every step is printed | `--point=<safe point>` |
 | `story` | The story, played by a bot | `--point=<safe point>`, `--only=<last safe point>`, `--seconds`, `--pace=<how much faster>`, `--every=<seconds between pictures>` |
 
 ## Tests

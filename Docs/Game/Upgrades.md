@@ -210,7 +210,7 @@ Healing springs: the first outside Selvira's tower, and at least one in each zon
 
 | Ability | From | In play *(proposed)* |
 | --- | --- | --- |
-| Dodge, jump, ledge grab | The relic | See [Combat.md](Combat.md) |
+| Sprint, dodge, jump, ledge grab | The relic | See [Combat.md](Combat.md) |
 | Air dash | The Overseer | A burst forward in the air, once before landing. Also dodges in the air |
 | Double jump | Great Stag | A second jump, in any direction |
 | Spirit sight | Drowned Abbot | For about 5 seconds shows hidden paths, false walls, traps and unseen enemies, and makes ghostly platforms solid. Ready again soon after |

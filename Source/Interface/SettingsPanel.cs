@@ -210,7 +210,7 @@ internal sealed partial class SettingsPanel : SheetPanel
             }
             else
             {
-                row.AddChild(Small("Left stick"));
+                row.AddChild(Small(rebindable.Action == Kit.Keys.Sprint ? "Hold dodge" : "Left stick"));
             }
         }
 

@@ -20,7 +20,7 @@ What the soldier tells stands outside the world: under a painting of the opening
 
 ## Walking with the squad
 
-`March` leads the squad along a way, one behind the other, while the player is free. They wait and call out to him when he falls behind, and hurry when he gets in front. It only moves them when `Advance` is called, so the beat that uses it decides when the march ends.
+`March` leads the squad along a way, one behind the other, while the player is free. They jog as fast as he does, wait when he falls behind, and hurry when he gets in front. It only moves them when `Advance` is called. `Stage.Lead` does that until the hero has come far enough or a scene begins, and lets them call out to him while they wait. As long as Ser Aldous lives he leads this way; after that the squad follows the hero.
 
 ## Bringing minions in
 

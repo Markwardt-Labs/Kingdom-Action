@@ -67,9 +67,9 @@ internal sealed class AloneBeat : IBeat
         stage.Put(hero, new Vector3(20.6f, -34, -235.8f), Compass.East);
         stage.Put(jory, new Vector3(18.4f, -34, -234.3f), Compass.East);
         stage.Put(tam, new Vector3(13, -34, -235.3f), Compass.East);
-        stage.Send(hero, new Vector3(22, -34, -235.9f), 4.4f, Compass.West);
-        stage.Send(jory, new Vector3(19.8f, -34, -234.3f), 4.4f, Compass.West);
-        stage.Send(tam, new Vector3(15, -34, -235.3f), 4.4f, Compass.East);
+        stage.Send(hero, new Vector3(22, -34, -235.9f), hero.JogSpeed, Compass.West);
+        stage.Send(jory, new Vector3(19.8f, -34, -234.3f), hero.JogSpeed, Compass.West);
+        stage.Send(tam, new Vector3(15, -34, -235.3f), hero.JogSpeed, Compass.East);
 
         // The picture looks ahead of them while the dark fills up behind it.
         stage.Film(new Shot(new Vector3(11.6f, -32.6f, -234.4f), new Vector3(20, -33, -235)) { Blend = 0, Seconds = 3, Fov = 42 });
@@ -123,8 +123,8 @@ internal sealed class AloneBeat : IBeat
         await stage.Say(jory, "Together, then.", Mood.Grim);
         await stage.Say(tam, "I said nothing.", Mood.Grim);
         await stage.Say(jory, "You thought it.", Mood.Happy);
-        stage.Send(jory, new Vector3(10.4f, -34, -234.4f), 5.2f, Compass.West);
-        stage.Send(tam, new Vector3(10.2f, -34, -235.8f), 5, Compass.West);
+        stage.Send(jory, new Vector3(10.4f, -34, -234.4f), hero.JogSpeed, Compass.West);
+        stage.Send(tam, new Vector3(10.2f, -34, -235.8f), hero.JogSpeed, Compass.West);
         stage.Film(new Shot(new Vector3(20.4f, -32.6f, -235.2f), new Vector3(11, -33, -235)) { To = new Vector3(21.4f, -32.5f, -235.3f), Seconds = 5, Fov = 34 });
         await stage.Wait(0.8f);
         stage.Kit.Sounds.Play(Noise.ManRoar, new Vector3(12, -33, -235), 0, 1.05f);

@@ -6,7 +6,7 @@ internal readonly record struct Intent
     /// <summary>Where to go over the ground, at most one long.</summary>
     public Vector3 Move { get; init; }
 
-    /// <summary>Whether to go slowly.</summary>
+    /// <summary>Whether to walk rather than jog.</summary>
     public bool IsWalk { get; init; }
 
     /// <summary>Whether a light blow has just been asked for.</summary>
@@ -27,7 +27,7 @@ internal readonly record struct Intent
     /// <summary>Whether to roll out of the way.</summary>
     public bool Dodge { get; init; }
 
-    /// <summary>Whether to run as fast as he can.</summary>
+    /// <summary>Whether to run as fast as he can, which goes before walking.</summary>
     public bool IsSprint { get; init; }
 
     /// <summary>Whether something is to be opened, taken or used.</summary>

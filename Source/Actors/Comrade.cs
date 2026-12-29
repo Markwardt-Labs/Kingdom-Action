@@ -150,7 +150,7 @@ internal sealed partial class Comrade : Actor
 
         if (far > 1.9f)
         {
-            Drive = Drive.MoveToward(way / far * (far > 4 ? 4.2f : 1.7f), step * 20);
+            Drive = Drive.MoveToward(way / far * (far > 4 ? World.Hero.JogSpeed : 1.7f), step * 20);
             Stride(step, Calm);
             return;
         }
@@ -183,7 +183,7 @@ internal sealed partial class Comrade : Actor
         }
     }
 
-    // They walk where he has walked, each at a distance of their own.
+    // They go where he has gone and as fast as he does, each at a distance of their own.
     private void Follow(float step)
     {
         if (Place is not { } place)
@@ -204,7 +204,7 @@ internal sealed partial class Comrade : Actor
         Vector3 way = WayTo(goal);
         float far = way.Length();
         bool isGoing = far > (Drive.Length() > 0.3f ? 0.3f : 1);
-        float speed = isGoing ? Math.Clamp(far * 1.6f, 1.3f, 5.4f) : 0;
+        float speed = isGoing ? Math.Clamp(far * 3.2f, 1.3f, World.Hero.JogSpeed * 1.15f) : 0;
         Drive = Drive.MoveToward(far > 0.01f ? way / far * speed : Vector3.Zero, step * 18);
         TurnTo(isGoing ? way : WayTo(World.Hero.GlobalPosition), step, isGoing ? 8 : 3);
         Stride(step, Stance ?? Calm);

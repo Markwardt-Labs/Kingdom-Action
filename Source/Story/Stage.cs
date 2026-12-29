@@ -734,6 +734,35 @@ internal sealed class Stage
         }
     }
 
+    /// <summary>Lets the squad go ahead of the hero, until he has come far enough or a scene begins.</summary>
+    /// <param name="march">Who goes, and which way.</param>
+    /// <param name="isThere">Tells whether he has come far enough, from where he is.</param>
+    /// <param name="calls">What is called out to him, one after the other, when they have to wait. Nothing where they talk on the way.</param>
+    /// <returns>A task that ends then.</returns>
+    public async Task Lead(March march, Func<Vector3, bool> isThere, params (CastId Who, string Text)[] calls)
+    {
+        int called = 0;
+        double callAt = 0;
+        await World.Clock.Until(() =>
+        {
+            if (IsScene)
+            {
+                return true;
+            }
+
+            march.Advance();
+
+            if (march.IsWaiting && calls.Length > 0 && World.Clock.Now >= callAt)
+            {
+                (CastId who, string text) = calls[called++ % calls.Length];
+                Call(this[who], text);
+                callAt = World.Clock.Now + 7;
+            }
+
+            return Hero.IsAlive && isThere(Hero.GlobalPosition);
+        });
+    }
+
     /// <summary>Lets some of the squad stay where they are.</summary>
     /// <param name="who">Who.</param>
     public void Stay(params CastId[] who)

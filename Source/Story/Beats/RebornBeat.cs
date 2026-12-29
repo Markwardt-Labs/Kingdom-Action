@@ -115,6 +115,6 @@ internal sealed class RebornBeat : IBeat
         stage.Dressing.Life.IsQuaking = true;
         stage.Unbar();
         stage.Close(1, Compass.South);
-        _ = stage.Teach("Hold while running to sprint", () => hero.Drive.Length() > 8, 9, stage.Kit.Keys.Dodge);
+        _ = stage.Teach("Hold to sprint", () => hero.Drive.Length() > 8, 9, stage.Kit.Keys.Sprint);
     }
 }

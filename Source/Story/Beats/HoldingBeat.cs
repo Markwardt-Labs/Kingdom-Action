@@ -42,11 +42,11 @@ internal sealed class HoldingBeat : IBeat
         stage.Swarm(new Vector3(0, -28, -122), 2);
         stage.Kit.Sounds.Play(Noise.DoorBreak, new Vector3(0, -24, -112), 2);
         stage.Kit.Sounds.Play(Tune.FirstBlood, 1.5f);
-        stage.Send(hero, new Vector3(1, -30, -150.4f), 4.2f, Compass.South);
-        stage.Send(wat, new Vector3(-1.6f, -30, -148.6f), 4.2f, Compass.South);
-        stage.Send(hob, new Vector3(2.4f, -30, -147), 4.2f, Compass.South);
-        stage.Send(jory, new Vector3(-3.6f, -30, -150.4f), 4.2f, Compass.South);
-        stage.Send(tam, new Vector3(4.4f, -30, -151), 4.2f, Compass.South);
+        stage.Send(hero, new Vector3(1, -30, -150.4f), hero.JogSpeed, Compass.South);
+        stage.Send(wat, new Vector3(-1.6f, -30, -148.6f), hero.JogSpeed, Compass.South);
+        stage.Send(hob, new Vector3(2.4f, -30, -147), hero.JogSpeed, Compass.South);
+        stage.Send(jory, new Vector3(-3.6f, -30, -150.4f), hero.JogSpeed, Compass.South);
+        stage.Send(tam, new Vector3(4.4f, -30, -151), hero.JogSpeed, Compass.South);
 
         // They turn to the noise, and the picture is on them while it comes in behind.
         stage.Film(new Shot(new Vector3(0.6f, -28.2f, -143), new Vector3(0.6f, -28.7f, -150)) { Blend = 0, Seconds = 3, Fov = 46 });
@@ -126,10 +126,10 @@ internal sealed class HoldingBeat : IBeat
         Comrade tam = stage[CastId.Tam];
         stage.Open("the door");
         stage.Swarm(new Vector3(0, -28, -120), 5);
-        stage.Send(wat, new Vector3(0, -30, -143.8f), 3.2f, Compass.South);
-        stage.Send(hero, new Vector3(1.2f, -30, -147.4f), 3.2f, Compass.South);
-        stage.Send(jory, new Vector3(-3.1f, -30, -147.2f), 3.2f, Compass.South);
-        stage.Send(tam, new Vector3(-0.6f, -30, -149.6f), 3.2f, Compass.South);
+        stage.Send(wat, new Vector3(0, -30, -143.8f), hero.JogSpeed, Compass.South);
+        stage.Send(hero, new Vector3(1.2f, -30, -147.4f), hero.JogSpeed, Compass.South);
+        stage.Send(jory, new Vector3(-3.1f, -30, -147.2f), hero.JogSpeed, Compass.South);
+        stage.Send(tam, new Vector3(-0.6f, -30, -149.6f), hero.JogSpeed, Compass.South);
         stage.Film(new Shot(new Vector3(1.4f, -28.2f, -139.6f), new Vector3(0, -28.7f, -146)) { Blend = 0, Seconds = 3, Fov = 46 });
         Foe[] horde = stage.Bring([.. Enumerable.Range(0, 7).Select(index => (CastId.Rusher, new Vector3(((index % 3) - 1) * 1.7f, -30, -121 + (index * 1.2f)), Compass.North))]);
 

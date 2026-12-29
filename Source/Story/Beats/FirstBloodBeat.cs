@@ -17,12 +17,20 @@ internal sealed class FirstBloodBeat : IBeat
     public async Task Play(Stage stage)
     {
         stage.Title(Point);
-        stage.Follow(CastId.Fenn, CastId.Wat, CastId.Hob, CastId.Jory, CastId.Tam);
+        March march = new(stage.World, [new(0, -6, -82), new(-3, -6, -84.3f), new(-12.7f, -6, -84.5f), new(-12.7f, -12, -107.4f), new(-9.6f, -12, -109.6f), new(3, -18, -109.6f)],
+        [
+            (stage[CastId.Fenn], 0, new Vector3(6.2f, -18, -106.6f)),
+            (stage[CastId.Wat], -0.7f, new Vector3(9.2f, -18, -110.4f)),
+            (stage[CastId.Hob], 0.7f, new Vector3(10.4f, -18, -107.8f)),
+            (stage[CastId.Jory], -0.7f, new Vector3(10.8f, -18, -105.4f)),
+            (stage[CastId.Tam], 0.7f, new Vector3(12, -18, -104.4f))
+        ]);
+        Task led = stage.Lead(march, place => place.Y < -17.2f && place.X > 4.6f);
         stage.Chat((stage[CastId.Jory], "Who builds a stair this long?"), (stage[CastId.Tam], "Somebody who only meant to go down once."));
         await stage.Reach(place => place.Y < -11.6f);
         stage.Swarm(new Vector3(-6, -5, -84), -6);
         stage.Chat((stage[CastId.Hob], "I can hear them. Can anybody else hear them?"), (stage[CastId.Wat], "Everybody can hear them, Hob."));
-        await stage.Reach(place => place.Y < -17.2f && place.X > 4.6f);
+        await led;
         Foe[] first = await Meet(stage);
         await Swing(stage, first);
         Foe headsman = await Part(stage);
@@ -36,12 +44,12 @@ internal sealed class FirstBloodBeat : IBeat
         Comrade wat = stage[CastId.Wat];
         Comrade hob = stage[CastId.Hob];
         stage.Open("first blood");
-        stage.Send(hero, new Vector3(7.4f, -18, -108.6f), 4.2f, Compass.West);
-        stage.Send(fenn, new Vector3(6.2f, -18, -106.6f), 4.2f, Compass.West);
-        stage.Send(wat, new Vector3(9.2f, -18, -110.4f), 4.2f, Compass.West);
-        stage.Send(hob, new Vector3(10.4f, -18, -107.8f), 4.2f, Compass.West);
-        stage.Send(stage[CastId.Jory], new Vector3(10.8f, -18, -105.4f), 4.2f, Compass.West);
-        stage.Send(stage[CastId.Tam], new Vector3(12, -18, -104.4f), 4.2f, Compass.West);
+        stage.Send(hero, new Vector3(7.4f, -18, -108.6f), hero.JogSpeed, Compass.West);
+        stage.Send(fenn, new Vector3(6.2f, -18, -106.6f), hero.JogSpeed, Compass.West);
+        stage.Send(wat, new Vector3(9.2f, -18, -110.4f), hero.JogSpeed, Compass.West);
+        stage.Send(hob, new Vector3(10.4f, -18, -107.8f), hero.JogSpeed, Compass.West);
+        stage.Send(stage[CastId.Jory], new Vector3(10.8f, -18, -105.4f), hero.JogSpeed, Compass.West);
+        stage.Send(stage[CastId.Tam], new Vector3(12, -18, -104.4f), hero.JogSpeed, Compass.West);
 
         // The picture is on the squad while the first of them come in behind it.
         stage.Film(new Shot(new Vector3(3.6f, -16.4f, -108.4f), new Vector3(9, -16.8f, -107.2f)) { Blend = 0, To = new Vector3(3.9f, -16.4f, -108.3f), Seconds = 3, Fov = 46 });
@@ -115,12 +123,12 @@ internal sealed class FirstBloodBeat : IBeat
         stage.Film(new Shot(new Vector3(4.4f, -16.4f, -108), new Vector3(10, -16.7f, -104.6f)) { Blend = 0, Seconds = 3, Fov = 46 });
         Foe headsman = stage.Bring((CastId.Headsman, new Vector3(-5, -14.2f, -109.7f), Compass.East))[0];
         stage.Send(headsman, new Vector3(4.6f, -18, -107.4f), 2.3f, Compass.East);
-        stage.Send(fenn, new Vector3(9.4f, -18, -104.6f), 3.6f, Compass.West);
-        stage.Send(hero, new Vector3(12.2f, -18, -102.8f), 3.6f, Compass.West);
-        stage.Send(wat, new Vector3(11.5f, -18, -101.8f), 3.6f, Compass.West);
-        stage.Send(hob, new Vector3(13.4f, -18, -103), 3.6f, Compass.West);
-        stage.Send(jory, new Vector3(12.8f, -18, -101.4f), 3.6f, Compass.West);
-        stage.Send(tam, new Vector3(14.2f, -18, -101.6f), 3.6f, Compass.West);
+        stage.Send(fenn, new Vector3(9.4f, -18, -104.6f), hero.JogSpeed, Compass.West);
+        stage.Send(hero, new Vector3(12.2f, -18, -102.8f), hero.JogSpeed, Compass.West);
+        stage.Send(wat, new Vector3(11.5f, -18, -101.8f), hero.JogSpeed, Compass.West);
+        stage.Send(hob, new Vector3(13.4f, -18, -103), hero.JogSpeed, Compass.West);
+        stage.Send(jory, new Vector3(12.8f, -18, -101.4f), hero.JogSpeed, Compass.West);
+        stage.Send(tam, new Vector3(14.2f, -18, -101.6f), hero.JogSpeed, Compass.West);
         await stage.Wait(1.2f);
         stage.Film(new Shot(new Vector3(6.2f, -17.3f, -105.6f), new Vector3(-2, -14.8f, -109.7f)) { To = new Vector3(6.6f, -17.4f, -105.2f), AtEnd = new Vector3(2, -15.8f, -108.6f), Seconds = 4.5f, Fov = 46 });
 
@@ -158,11 +166,11 @@ internal sealed class FirstBloodBeat : IBeat
 
         stage.Film(new Shot(new Vector3(8.4f, -15.8f, -105.4f), new Vector3(12.6f, -17.6f, -99.6f)) { Seconds = 5, Fov = 48 });
         // Errands go straight, so each of them gathered where the straight way down passes between the posts.
-        stage.Send(hero, new Vector3(12.7f, -18.7f, -98.7f), 4.2f, Compass.North);
-        stage.Send(wat, new Vector3(11.6f, -19.6f, -96.8f), 4.2f, Compass.North);
-        stage.Send(hob, new Vector3(13.7f, -19.8f, -96.4f), 4.2f, Compass.North);
-        stage.Send(jory, new Vector3(11.8f, -20.4f, -95.2f), 4.4f, Compass.North);
-        stage.Send(tam, new Vector3(13.6f, -20.6f, -94.8f), 4.4f, Compass.North);
+        stage.Send(hero, new Vector3(12.7f, -18.7f, -98.7f), hero.JogSpeed, Compass.North);
+        stage.Send(wat, new Vector3(11.6f, -19.6f, -96.8f), hero.JogSpeed, Compass.North);
+        stage.Send(hob, new Vector3(13.7f, -19.8f, -96.4f), hero.JogSpeed, Compass.North);
+        stage.Send(jory, new Vector3(11.8f, -20.4f, -95.2f), hero.JogSpeed, Compass.North);
+        stage.Send(tam, new Vector3(13.6f, -20.6f, -94.8f), hero.JogSpeed, Compass.North);
         stage.Send(fenn, new Vector3(11.2f, -18, -101.2f), 3, Compass.West);
         await stage.Wait(2.2f);
 

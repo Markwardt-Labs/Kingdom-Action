@@ -47,7 +47,7 @@ internal sealed class DoorsBeat : IBeat
 
         foreach ((Actor who, Vector3 to) in places)
         {
-            stage.Send(who, to, 1.9f, Compass.North);
+            stage.Send(who, to, hero.JogSpeed, Compass.North);
         }
 
         stage.World.Sky.Lightning();
@@ -85,7 +85,15 @@ internal sealed class DoorsBeat : IBeat
         stage.Film(stage.Over(new Vector3(2.2f, 0, 8.6f), new Vector3(0.4f, 0, 6.2f)));
         await stage.Say(fenn, $"Then we will have been out of the wind for an hour. Come, {stage.HeroName}. Yours are the best shoulders for a door.", Mood.Happy);
         stage.Close(1.2f);
-        stage.Follow(CastId.Fenn, CastId.Wat, CastId.Hob, CastId.Jory, CastId.Tam);
+        March march = new(stage.World, [new(0.4f, 0, 6.2f), new(-0.6f, 0, 2.6f)],
+        [
+            (fenn, 0, new Vector3(-1.2f, 0, 1.3f)),
+            (wat, 0, new Vector3(-2.6f, 0, 4.4f)),
+            (hob, 0, new Vector3(2.8f, 0, 4.8f)),
+            (jory, 0, new Vector3(-1.2f, 0, 5.8f)),
+            (tam, 0, new Vector3(0.4f, 0, 6.2f))
+        ]);
+        _ = stage.Lead(march, _ => false);
     }
 
     private async Task Enter(Stage stage)
@@ -124,12 +132,15 @@ internal sealed class DoorsBeat : IBeat
         await stage.Say(fenn, "Inside. Everybody.", Mood.Grim);
         stage.World.Seen = VaultArea.Gatehall;
         stage.Film(new Shot(new Vector3(3.6f, 1.6f, -8.4f), new Vector3(0, 1.6f, -1)) { To = new Vector3(3.2f, 1.9f, -9.4f), Seconds = 9, Fov = 50 });
-        stage.Send(wat, new Vector3(-2.4f, 0, -7.4f), 4.6f, Compass.North);
-        stage.Send(jory, new Vector3(-3.1f, 0, -6), 4.6f, Compass.North);
-        stage.Send(tam, new Vector3(-0.8f, 0, -8.6f), 4.6f, Compass.North);
-        stage.Send(hob, new Vector3(2.6f, 0, -6), 4.6f, Compass.South);
-        stage.Send(hero, new Vector3(0.9f, 0, -5.4f), 4.6f, Compass.South);
-        await stage.Go(fenn, new Vector3(-1, 0, -4.6f), 4.2f, Compass.South);
+        stage.Send(wat, new Vector3(-2.4f, 0, -7.4f), hero.JogSpeed, Compass.North);
+        stage.Send(jory, new Vector3(-3.1f, 0, -6), hero.JogSpeed, Compass.North);
+        stage.Send(tam, new Vector3(-0.8f, 0, -8.6f), hero.JogSpeed, Compass.North);
+        stage.Send(hob, new Vector3(2.6f, 0, -6), hero.JogSpeed, Compass.South);
+        stage.Send(hero, new Vector3(0.9f, 0, -5.4f), hero.JogSpeed, Compass.South);
+
+        // He is the last one through.
+        await stage.Wait(0.8f);
+        await stage.Go(fenn, new Vector3(-1, 0, -4.6f), hero.JogSpeed, Compass.South);
         stage.Dressing.Doors.Swing(0, stage.IsSkipping ? 0.01f : 2.2f);
         await stage.Wait(2.2f);
 
@@ -151,7 +162,6 @@ internal sealed class DoorsBeat : IBeat
         await stage.Say(wat, "I will walk beside you, ser. I will not be leaning.", Mood.Grim);
         stage.World.Seen = null;
         stage.Close(1.1f, Compass.North);
-        stage.Follow(CastId.Fenn, CastId.Wat, CastId.Hob, CastId.Jory, CastId.Tam);
     }
 
     private async Task Descend(Stage stage)
@@ -162,6 +172,15 @@ internal sealed class DoorsBeat : IBeat
         Comrade hob = stage[CastId.Hob];
         Comrade jory = stage[CastId.Jory];
         Comrade tam = stage[CastId.Tam];
+        March march = new(stage.World, [new(0, 0, -4), new(0, 0, -20), new(0, -3, -28), new(0, -6, -36), new(0, -6, -60), new(0, -6, -82), new(-3, -6, -84.3f), new(-9, -6, -84.4f)],
+        [
+            (fenn, 0, new Vector3(-11.6f, -6, -85)),
+            (wat, -0.8f, new Vector3(-10.4f, -6, -83.8f)),
+            (hob, 0.8f, new Vector3(-9, -6, -85)),
+            (jory, -0.8f, new Vector3(-7.6f, -6, -83.8f)),
+            (tam, 0.8f, new Vector3(-6.4f, -6, -85))
+        ]);
+        Task led = stage.Lead(march, place => place.Z < -82.6f);
         await stage.Reach(place => place.Z < -13);
         stage.Chat((hob, "The torches are burning."), (wat, "I can see that."), (hob, "Who lit the torches?"), (wat, "Walk faster, Hob."));
         await stage.Reach(place => place.Z < -38);
@@ -173,6 +192,6 @@ internal sealed class DoorsBeat : IBeat
         stage.Swarm(new Vector3(0, -3, -44), -4);
         stage.World.Camera.Shake(0.45f);
         stage.Chat((wat, "That was the door."), (fenn, "Then we run."));
-        await stage.Reach(place => place.Z < -82.6f);
+        await led;
     }
 }

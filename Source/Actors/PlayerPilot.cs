@@ -7,7 +7,7 @@ internal sealed class PlayerPilot(IInputBindings keys, ISettingsStore settings) 
 {
     private readonly HashSet<StringName> pressed = [];
     private Vector2 mouse;
-    private double dodgeHeld;
+    private bool isWalking;
 
     /// <summary>Takes note of what is pressed, so that nothing is lost between two moments of the world.</summary>
     /// <param name="input">The input.</param>
@@ -19,7 +19,7 @@ internal sealed class PlayerPilot(IInputBindings keys, ISettingsStore settings) 
             return;
         }
 
-        foreach (StringName action in new[] { keys.Light, keys.Heavy, keys.Jump, keys.Dodge, keys.Act, keys.Lock })
+        foreach (StringName action in new[] { keys.Light, keys.Heavy, keys.Jump, keys.Dodge, keys.Act, keys.Lock, keys.Walk })
         {
             if (input.IsActionPressed(action))
             {
@@ -28,7 +28,7 @@ internal sealed class PlayerPilot(IInputBindings keys, ISettingsStore settings) 
         }
     }
 
-    /// <summary>Forgets what was pressed, after a menu.</summary>
+    /// <summary>Forgets what was pressed, after a menu. Whether he walks or jogs stays as the player has chosen.</summary>
     public void Clear()
     {
         pressed.Clear();
@@ -40,24 +40,28 @@ internal sealed class PlayerPilot(IInputBindings keys, ISettingsStore settings) 
     {
         Vector2 stick = Input.GetVector(keys.MoveLeft, keys.MoveRight, keys.MoveForward, keys.MoveBack);
         Vector3 move = new Basis(Vector3.Up, world.Camera.Yaw) * new Vector3(stick.X, 0, stick.Y);
-        dodgeHeld = Input.IsActionPressed(keys.Dodge) ? dodgeHeld + 1 : 0;
 
         if (Take(keys.Lock))
         {
             world.Camera.ToggleLock();
         }
 
+        if (Take(keys.Walk))
+        {
+            isWalking = !isWalking;
+        }
+
         return new Intent
         {
             Move = move,
-            IsWalk = Input.IsActionPressed(keys.Walk),
+            IsWalk = isWalking,
             Light = Take(keys.Light),
             Heavy = Take(keys.Heavy),
             IsBlock = Input.IsActionPressed(keys.Block),
             Jump = Take(keys.Jump),
             IsJumpHeld = Input.IsActionPressed(keys.Jump),
             Dodge = Take(keys.Dodge),
-            IsSprint = Input.IsActionPressed(keys.Dodge),
+            IsSprint = Input.IsActionPressed(keys.Sprint),
             Act = Take(keys.Act)
         };
     }

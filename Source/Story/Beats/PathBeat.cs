@@ -44,38 +44,16 @@ internal sealed class PathBeat : IBeat
         ]);
         Vector3 start = stage.Hero.GlobalPosition;
         _ = stage.Teach("Move", () => stage.Hero.GlobalPosition.DistanceTo(start) > 3, 14, stage.Kit.Keys.MoveForward, stage.Kit.Keys.MoveLeft, stage.Kit.Keys.MoveBack, stage.Kit.Keys.MoveRight);
-        (CastId Who, string Text)[] calls =
-        [
+        Comrade fenn = stage[CastId.Fenn];
+        Task led = stage.Lead(march, place => march.IsOver && place is { Z: < 16, Y: > -0.5f },
             (CastId.Fenn, $"{name}! Keep up!"),
             (CastId.Wat, "Pick your feet up. Nobody is carrying you."),
             (CastId.Hob, $"Hurry, {name}! I do not like being the last one!"),
-            (CastId.Fenn, "We go in together or not at all. Come along.")
-        ];
-        (float Z, (CastId Who, string Text)[] Lines)[] talk =
-        [
-            (46, [(CastId.Hob, "Is this steep for anybody else?"), (CastId.Wat, "It is a mountain, Hob.")]),
-            (27, [(CastId.Jory, "Tam says he is not nervous."), (CastId.Tam, "I said nothing."), (CastId.Jory, "You said it very quietly.")])
-        ];
-        int called = 0;
-        int talked = 0;
-        double callAt = 0;
-
-        await stage.World.Clock.Until(() =>
-        {
-            march.Advance();
-
-            if (march.IsWaiting && stage.World.Clock.Now >= callAt)
-            {
-                (CastId who, string text) = calls[called++ % calls.Length];
-                stage.Call(stage[who], text);
-                callAt = stage.World.Clock.Now + 7;
-            }
-            else if (!march.IsWaiting && talked < talk.Length && stage[CastId.Fenn].GlobalPosition.Z < talk[talked].Z)
-            {
-                stage.Chat([.. talk[talked++].Lines.Select(line => ((Actor)stage[line.Who], line.Text))]);
-            }
-
-            return march.IsOver && stage.Hero.IsAlive && stage.Hero.GlobalPosition is { Z: < 16, Y: > -0.5f };
-        });
+            (CastId.Fenn, "We go in together or not at all. Come along."));
+        await stage.World.Clock.Until(() => !march.IsWaiting && fenn.GlobalPosition.Z < 46);
+        stage.Chat((stage[CastId.Hob], "Is this steep for anybody else?"), (stage[CastId.Wat], "It is a mountain, Hob."));
+        await stage.World.Clock.Until(() => !march.IsWaiting && fenn.GlobalPosition.Z < 27);
+        stage.Chat((stage[CastId.Jory], "Tam says he is not nervous."), (stage[CastId.Tam], "I said nothing."), (stage[CastId.Jory], "You said it very quietly."));
+        await led;
     }
 }

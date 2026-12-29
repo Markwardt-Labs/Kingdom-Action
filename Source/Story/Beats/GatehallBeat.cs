@@ -45,7 +45,7 @@ internal sealed class GatehallBeat : IBeat
         stage.Open("the barred door");
         stage.Kit.Sounds.Play(Tune.Champion, 1);
         stage.Put(hero, new Vector3(0, 0, -21.2f), Compass.South);
-        stage.Send(hero, new Vector3(0, 0, -18.4f), 3, Compass.South);
+        stage.Send(hero, new Vector3(0, 0, -18.4f), hero.JogSpeed, Compass.South);
 
         // The picture is on him while they step in behind it.
         stage.Film(new Shot(new Vector3(1.4f, 2, -15.6f), new Vector3(0, 1.8f, -19.6f)) { Blend = 0, To = new Vector3(1.2f, 2, -15.7f), Seconds = 3, Fov = 42 });
@@ -124,7 +124,7 @@ internal sealed class GatehallBeat : IBeat
         await stage.Wait(2.4f);
         hero.Stance = null;
         await stage.Wait(0.6f);
-        stage.Send(hero, new Vector3(0, 0, 3.6f), 3.4f, Compass.South);
+        stage.Send(hero, new Vector3(0, 0, 3.6f), hero.JogSpeed, Compass.South);
         await stage.Wait(1.3f);
     }
 

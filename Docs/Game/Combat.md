@@ -4,15 +4,15 @@ Anything marked *(proposed)* is a suggestion that has not been approved.
 
 ## Soldier (prologue, before the relic)
 
-- **Move:** walk and run.
+- **Move:** jog, or walk. Both are as fast as after the change.
 - **Attack:** a single rough swing. No combos.
 - **Block:** hold to guard the front with the sword.
 
-The soldier and his comrades carry only a one-handed sword. No dodge and no jump.
+The soldier and his comrades carry only a one-handed sword. No sprint, no dodge and no jump.
 
 ## Transformed (the rest of the game)
 
-Keeps everything above and gains dodging, jumping, platforming and combos.
+Keeps everything above and gains sprinting without any limit of stamina, dodging, jumping, platforming and combos.
 
 | Move | Behaviour *(proposed)* | Gained |
 | --- | --- | --- |
@@ -197,7 +197,9 @@ The starting layout, which shows that everything fits on a controller *(proposed
 | --- | --- | --- |
 | Move, look | Sticks | WASD, mouse |
 | Jump, double jump, hold to glide | A | Space |
-| Dodge, air dash, hold to sprint | B | Shift |
+| Sprint | Hold B | Hold Shift |
+| Walk or jog | Stick, a little or all the way | C changes over |
+| Dodge, air dash | B | Alt |
 | Light attack | X | Left mouse |
 | Heavy attack, hold to charge | Y | F or a side button |
 | Block; with an attack for shield moves | LB | Right mouse |
@@ -207,7 +209,7 @@ The starting layout, which shows that everything fits on a controller *(proposed
 | Change weapon class | D-pad left and right | Wheel, or 1 to 5 |
 | Drink a potion, hold to pick another | D-pad down | R |
 | Act: talk, open, eat, finish a staggered enemy | RT | E |
-| Companion strike, hold for the second companion | LT | C |
+| Companion strike, hold for the second companion | LT | V |
 | Transform | LB and RB together | X |
 | Call down the siege shot | LB and RT together | B |
 | Lock on | Right stick click | Tab |

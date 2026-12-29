@@ -22,7 +22,7 @@ internal sealed class DawnBeat : IBeat
         world.Seen = null;
         stage.Dressing.Doors.Swing(1, 0.01f);
         stage.Put(hero, new Vector3(0, 0, 1.6f), Compass.South);
-        stage.Send(hero, new Vector3(0, 0, 9), 4.2f, Compass.South);
+        stage.Send(hero, new Vector3(0, 0, 9), hero.JogSpeed, Compass.South);
         world.Refresh();
         stage.Film(new Shot(new Vector3(3.4f, 0.7f, 14.6f), new Vector3(0, 2.4f, 0)) { To = new Vector3(2.6f, 1.1f, 15.4f), Seconds = 6, Fov = 50 });
         await stage.Wait(2.2f);
@@ -53,7 +53,6 @@ internal sealed class DawnBeat : IBeat
         await stage.Say(hero, "All right, kingdom. What is left of you?", Mood.Sad);
         stage.Close(1.4f, Compass.South);
         stage.Title(Point);
-        hero.IsSolemn = false;
         await stage.Reach(place => place.Z > 30);
         stage.Muse("We slept down there, the night before we knocked.");
         await stage.Reach(place => place.Y < -7.2f && new Vector2(place.X + 18, place.Z - 62).Length() < 8.5f);

@@ -14,7 +14,7 @@ The game opens on what the soldier knows, not on ancient lore, which few people 
 2. A cut to the capital on fire and besieged by monsters: the Overlords, their invasion, and a kingdom on the verge of collapse.
 3. A cut to him at the campsite: he is a simple soldier, going with the great hero Ser Aldous Fenn on a secret mission to turn the tide of the war.
 4. Aldous congratulates the soldiers on making it this far, they speak of how many were lost on the way, and he tells of the temple they have reached and the mission: an ancient artifact of great power, for the king.
-5. Aldous leads them up the path to the temple door. He and the soldiers stop and wait when they get too far ahead of the player, and call to him to hurry.
+5. Aldous leads them up the path to the temple door. He and the soldiers stop and wait when they get too far ahead of the player, and call to him to hurry. Inside the temple he goes on leading the way until his last stand. They jog, as fast as the player does.
 
 Aldous says something of one or two of the soldiers by name in the debrief, and goes on doing so with others in the later scenes until his death, so that the player grows attached to them.
 
@@ -63,6 +63,8 @@ Their swords stand around the temple camp for the rest of the game.
 | Armor *(proposed)* | None | None yet; it comes after the prologue |
 | Attack | One rough swing, no combos | Combos |
 | Block | With the sword | With the sword |
+| Walk and jog | Yes | Yes, as fast as before |
+| Sprint | No | Yes |
 | Dodge | No | Yes |
 | Jump and platforming | No | Yes |
 

@@ -13,7 +13,7 @@ internal sealed class Errand(Vector3 goal, float speed, float near)
     public Vector3 Goal => goal;
 
     /// <summary>How fast.</summary>
-    public float Speed => speed;
+    public float Speed { get; set; } = speed;
 
     /// <summary>How near is near enough.</summary>
     public float Near => near;

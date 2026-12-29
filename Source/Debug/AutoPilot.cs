@@ -437,7 +437,7 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
             World world = game.Session.World;
             Vector3 at = world.Hero.GlobalPosition;
             Shoot(what);
-            GD.Print($"  {what}: {game.Session.Beat?.Point}, scene {game.Session.Stage.IsScene}, {world.Hero.State} at {at.X:0.0} {at.Y:0.0} {at.Z:0.0}, health {world.Hero.Health:0}, foes {world.Foes.Count(foe => foe.IsAlive)}, locked {world.Camera.Target?.Name}, still {world.IsStill}, paused {GetTree().Paused}, menu {game.Menu?.GetType().Name}, pad {keys.IsPad}, mouse {Input.MouseMode}");
+            GD.Print($"  {what}: {game.Session.Beat?.Point}, scene {game.Session.Stage.IsScene}, {world.Hero.State} at {at.X:0.0} {at.Y:0.0} {at.Z:0.0}, {world.Hero.Pace:0.0} m/s, health {world.Hero.Health:0}, foes {world.Foes.Count(foe => foe.IsAlive)}, locked {world.Camera.Target?.Name}, still {world.IsStill}, paused {GetTree().Paused}, menu {game.Menu?.GetType().Name}, pad {keys.IsPad}, mouse {Input.MouseMode}");
         }
 
         async Task Hold(InputEvent input, float seconds)
@@ -467,6 +467,25 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
             await Wait(0.05f);
         }
 
+        // Presses keys together, tells what comes of it while they are down, and lets go of them.
+        async Task Chord(string what, params Key[] held)
+        {
+            foreach (Key key in held)
+            {
+                Input.ParseInputEvent(Key(key));
+            }
+
+            await Wait(0.4f);
+            Tell(what);
+
+            foreach (Key key in held)
+            {
+                Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key });
+            }
+
+            await Wait(0.4f);
+        }
+
         InputEventKey Key(Key key)
             => new() { PhysicalKeycode = key, Keycode = key, Pressed = true };
 
@@ -489,6 +508,13 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
         Tell("free");
         await Hold(Key(Godot.Key.W), 1.5f);
         Tell("walked");
+        await Chord("jogs", Godot.Key.S);
+        await Hold(Key(Godot.Key.C), 0.05f);
+        await Chord("walks", Godot.Key.W);
+        await Chord("sprints", Godot.Key.S, Godot.Key.Shift);
+        await Hold(Key(Godot.Key.C), 0.05f);
+        await Chord("jogs_again", Godot.Key.W);
+        await Chord("dodges", Godot.Key.S, Godot.Key.Alt);
         Input.ParseInputEvent(new InputEventMouseMotion { Relative = new Vector2(500, -60) });
         await Wait(0.4f);
         Tell("looked");

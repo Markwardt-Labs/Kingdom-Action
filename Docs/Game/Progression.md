@@ -89,8 +89,8 @@ About 27 hours on the main path and 45 to 50 to find everything. These are targe
 
 | Moment | Gained |
 | --- | --- |
-| Start | Name, hair, skin and eye color. Walk, run, one rough swing, block |
-| The relic | **Power level 1**: dodge, jump, ledge grab, basic light and heavy combo |
+| Start | Name, hair, skin and eye color. Walk, jog, one rough swing, block |
+| The relic | **Power level 1**: sprint, dodge, jump, ledge grab, basic light and heavy combo |
 | First campfire | The temple camp: rest and save |
 
 ### 2. The Fall of Highcrown
@@ -194,7 +194,7 @@ Finish secrets, the remaining companions' requests, the proving ground, echo fig
 
 | After | Max health | Best armor | Weapon classes | Magic types | Movement |
 | --- | --- | --- | --- | --- | --- |
-| The relic | 100 | None | Sword | None | Dodge, jump |
+| The relic | 100 | None | Sword | None | Sprint, dodge, jump |
 | The king | 100 | 100 | | None | |
 | Core companions | 100 | 100 | Sword with shield | Arcane | |
 | The Overseer | 110 | 150 | + Hammer | | + Air dash |

@@ -81,6 +81,46 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         (await Leap()).ShouldBeGreaterThan(1.9f);
     }
 
+    /// <summary>The soldier walks and jogs as fast as the champion does, but only the champion can sprint and dodge.</summary>
+    [Test]
+    public async Task GoesAsFastBeforeTheChangeAsAfterIt()
+    {
+        arena = new Arena(TestScene, house, false);
+        Hero hero = arena.World.Hero;
+        float walk = await Speed(new Intent { IsWalk = true });
+        float jog = await Speed(new Intent());
+        jog.ShouldBe(hero.JogSpeed, 0.1f);
+        walk.ShouldBeInRange(1.5f, 2.5f);
+        (await Speed(new Intent { IsSprint = true })).ShouldBe(jog, 0.1f);
+        (await Speed(new Intent { IsSprint = true, IsWalk = true })).ShouldBe(walk, 0.1f);
+        arena.Pilot.Tap(new Intent { Dodge = true });
+        await arena.Pass(0.2f);
+        hero.State.ShouldBe(HeroState.Free);
+
+        hero.Rise();
+        (await Speed(new Intent { IsWalk = true })).ShouldBe(walk, 0.1f);
+        (await Speed(new Intent())).ShouldBe(jog, 0.1f);
+        float sprint = await Speed(new Intent { IsSprint = true });
+        sprint.ShouldBeGreaterThan(jog + 1);
+        (await Speed(new Intent { IsSprint = true, IsWalk = true })).ShouldBe(sprint, 0.1f);
+    }
+
+    /// <summary>One press of the key changes over to walking, the next one back to jogging, and a menu in between changes nothing.</summary>
+    [Test]
+    public void ChangesOverToWalking()
+    {
+        arena = new Arena(TestScene, house, false);
+        PlayerPilot player = new(house.Keys, house.Settings);
+        InputEventKey key = new() { PhysicalKeycode = Key.C, Pressed = true };
+        player.Read(arena.World).IsWalk.ShouldBeFalse();
+        player.Notice(key);
+        player.Read(arena.World).IsWalk.ShouldBeTrue();
+        player.Clear();
+        player.Read(arena.World).IsWalk.ShouldBeTrue();
+        player.Notice(key);
+        player.Read(arena.World).IsWalk.ShouldBeFalse();
+    }
+
     /// <summary>A dodge carries the champion out of reach, and nothing touches him meanwhile.</summary>
     [Test]
     public async Task DodgesOutOfReach()
@@ -164,6 +204,18 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
 
         arena.World.Clock.Now.ShouldBe(now);
         arena.World.Hero.GlobalPosition.ShouldBe(place);
+    }
+
+    private async Task<float> Speed(Intent how)
+    {
+        Hero hero = arena.World.Hero;
+        hero.Put(new Vector3(0, 0.1f, -8), Compass.North);
+        arena.Pilot.Held = how with { Move = Vector3.Forward };
+        await arena.Pass(0.6f);
+        float speed = hero.Pace;
+        arena.Pilot.Held = new Intent();
+        await arena.Pass(0.4f);
+        return speed;
     }
 
     private async Task<float> Leap()

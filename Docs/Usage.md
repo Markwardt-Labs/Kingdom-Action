@@ -28,23 +28,24 @@ Pick a character on the left and a movement on the right. Dragging turns the sta
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
 | Move | W A S D | Left stick |
-| Walk | Hold Ctrl | Push the stick a little |
+| Walk or jog | C changes over | Push the stick a little to walk |
+| Sprint | Hold Shift | Hold B |
 | Look | Mouse | Right stick |
 | Light attack | Left mouse | X |
 | Heavy attack | F or mouse 4 | Y |
 | Block | Hold right mouse | Hold LB |
 | Jump, climb up | Space | A |
-| Dodge, hold to sprint | Shift | B |
+| Dodge | Alt | B |
 | Act | E | RT |
 | Lock on | Tab or middle mouse | R3 |
 | Go on in a talk, hold to skip a scene | Space, Enter, E or left mouse | A or X |
 | Pause | Esc | Menu |
 
-Everything but looking and pausing can be put on other keys and buttons in the settings. Hints name the keys of whatever was used last.
+Everything but looking and pausing can be put on other keys and buttons in the settings. On a gamepad, sprinting stays with the dodge. Hints name the keys of whatever was used last.
 
 ## Playing
 
-- On the way into the temple the hero is an ordinary soldier: one slow swing, a guard, and no jumping. Stay close to the others.
+- On the way into the temple the hero is an ordinary soldier: one slow swing, a guard, and no jumping, dodging or sprinting. He walks and jogs as fast as later. Follow the others, who wait when you fall behind.
 - Later he strikes in chains: three light blows, a heavy one, or a heavy one after light ones, which goes all the way around. A heavy blow makes an enemy reel, and another one hurts it twice as much then. Shields only fall to heavy blows.
 - A guard stops most of a blow from the front and nothing from behind. A dodge passes through blows.
 - Jump at an edge and he holds on to it. Falling into the depths costs a little health and leads back to the last safe ledge.

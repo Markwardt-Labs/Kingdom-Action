@@ -23,10 +23,9 @@ internal sealed partial class Hero : Actor
     private readonly IPilot pilot;
     private readonly HeroLook look;
     private readonly BlowBook blows = new();
-    private readonly float runSpeed = 6.3f;
     private readonly float sprintSpeed = 8.8f;
-    private readonly float soldierSpeed = 4.3f;
-    private readonly float walkSpeed = 1.7f;
+    private readonly float walkSpeed = 1.95f;
+    private readonly float guardSpeed = 1.6f;
     private readonly float jumpSpeed = 10.9f;
     private readonly float hangDrop = 2.32f;
     private BladeTrail trail;
@@ -43,7 +42,6 @@ internal sealed partial class Hero : Actor
     private float dodgeAge = 9;
     private float sinceGround;
     private float airTime;
-    private float sprintTime;
     private float fallFrom;
     private bool isJumpCut;
     private bool hasAirBlow;
@@ -67,8 +65,8 @@ internal sealed partial class Hero : Actor
     /// <summary>Whether the player steers him.</summary>
     public bool IsSteered { get; set; } = true;
 
-    /// <summary>Whether he keeps to a walk, because of where he is.</summary>
-    public bool IsSolemn { get; set; }
+    /// <summary>How fast he goes unless he walks or sprints, before the change as after it. The squad keeps to it too.</summary>
+    public float JogSpeed { get; } = 6.3f;
 
     /// <summary>Whether he can strike and hold his guard up.</summary>
     public bool CanFight { get; set; } = true;
@@ -350,16 +348,15 @@ internal sealed partial class Hero : Actor
     {
         Vector3 move = intent.Move;
         float strength = MathF.Min(move.Length(), 1);
-        bool isRunning = strength > 0.55f && !intent.IsWalk && !IsSolemn;
-        sprintTime = intent.IsSprint && IsChampion && strength > 0.6f ? sprintTime + step : 0;
-        float speed = strength < 0.12f ? 0 : isRunning ? IsChampion ? sprintTime > 0.2f ? sprintSpeed : runSpeed : soldierSpeed : walkSpeed * (IsChampion ? 1.15f : 1);
+        bool isSprinting = intent.IsSprint && IsChampion && strength > 0.55f;
+        float speed = strength < 0.12f ? 0 : isSprinting ? sprintSpeed : intent.IsWalk || strength <= 0.55f ? walkSpeed : JogSpeed;
         Vector3 goal = speed > 0 ? move.Normalized() * speed : Vector3.Zero;
         Drive = Drive.MoveToward(goal, step * (speed > 0 ? 38 : 46));
 
         if (speed > 0)
         {
             // Whoever has locked on somebody goes around them without turning away, as long as he does not run off.
-            Vector3 toward = World.Camera.Target is { IsAlive: true } target && sprintTime <= 0 && Drive.Length() < runSpeed + 0.5f && move.Normalized().Dot(WayTo(target.GlobalPosition).Normalized()) > 0.3f ? WayTo(target.GlobalPosition) : move;
+            Vector3 toward = World.Camera.Target is { IsAlive: true } target && !isSprinting && Drive.Length() < JogSpeed + 0.5f && move.Normalized().Dot(WayTo(target.GlobalPosition).Normalized()) > 0.3f ? WayTo(target.GlobalPosition) : move;
             TurnTo(toward, step, IsChampion ? 13 : 9);
         }
         else if (World.Camera.Target is { IsAlive: true } watched)
@@ -552,7 +549,7 @@ internal sealed partial class Hero : Actor
     {
         Actor? foe = World.Camera.Target ?? World.Aim(this, Ahead, 6);
         Vector3 move = intent.Move;
-        Drive = Drive.MoveToward(move * walkSpeed * 0.95f, step * 24);
+        Drive = Drive.MoveToward(move * guardSpeed, step * 24);
 
         if (foe is not null)
         {
@@ -638,7 +635,7 @@ internal sealed partial class Hero : Actor
         if (move.LengthSquared() > 0.05f)
         {
             Yaw = MathF.Atan2(move.X, move.Z);
-            Drive = move.Normalized() * MathF.Max(Drive.Length(), move.Length() * runSpeed);
+            Drive = move.Normalized() * MathF.Max(Drive.Length(), move.Length() * JogSpeed);
         }
 
         Figure.Motion.Overlay(null, 0.08f);
@@ -661,7 +658,7 @@ internal sealed partial class Hero : Actor
     {
         airTime += step;
         Vector3 move = intent.Move;
-        float speed = MathF.Max(IsChampion ? runSpeed : soldierSpeed, Drive.Length());
+        float speed = MathF.Max(JogSpeed, Drive.Length());
         Drive = Drive.MoveToward(move.LengthSquared() > 0.03f ? move.Normalized() * speed * MathF.Min(1, move.Length()) : Vector3.Zero, step * (move.LengthSquared() > 0.03f ? 20 : 9));
 
         if (move.LengthSquared() > 0.05f && blow is null)

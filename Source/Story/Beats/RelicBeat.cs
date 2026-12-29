@@ -38,7 +38,6 @@ internal sealed class RelicBeat : IBeat
         await stage.Think("I do not even know how one picks it up.", Mood.Afraid);
         stage.Close(1.2f, Compass.North);
         stage.Title(Point);
-        hero.IsSolemn = true;
     }
 
     // They come from everywhere, and there is no end to them.
@@ -60,7 +59,6 @@ internal sealed class RelicBeat : IBeat
 
         stage.Muse("No. Not now.");
         await world.Clock.Wait(0.8f);
-        hero.IsSolemn = false;
         hero.IsKept = true;
         stage.Kit.Sounds.Play(Tune.FirstBlood, 0.6f);
 

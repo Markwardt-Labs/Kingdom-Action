@@ -158,6 +158,48 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         session.QueueFree();
     }
 
+    /// <summary>In the temple the knight still goes ahead, all the way down to the balcony. The squad jogs like the hero, and nobody falls behind.</summary>
+    [Test]
+    [Timeout(600000)]
+    public async Task IsLedThroughTheTemple()
+    {
+        Walker walker = new();
+        GameScreen game = new(house.Kit, veil, null, house.At(StoryPoint.Doors), walker);
+        TestScene.AddChild(game);
+        Stage stage = game.Session.Stage;
+        Hero hero = game.Session.World.Hero;
+        Comrade fenn = stage[CastId.Fenn];
+        CastId[] squad = [CastId.Fenn, CastId.Wat, CastId.Hob, CastId.Jory, CastId.Tam];
+        List<float> leads = [];
+        List<float> paces = [];
+        Dictionary<CastId, float> farthest = squad.ToDictionary(who => who, _ => 0f);
+        bool isMet = await house.Until(TestScene, () =>
+        {
+            walker.Watch(stage);
+            walker.Point = game.Session.Beat?.Point;
+
+            // Down the long hall of the carvings, where all of them have found their stride.
+            if (!stage.IsScene && hero.GlobalPosition.Z is < -30 and > -76 && hero.GlobalPosition.Y > -7)
+            {
+                leads.Add(hero.GlobalPosition.Z - fenn.GlobalPosition.Z);
+                paces.Add(fenn.Pace);
+            }
+
+            foreach (CastId who in squad.Where(_ => !stage.IsScene && hero.GlobalPosition.Z < -13))
+            {
+                farthest[who] = MathF.Max(farthest[who], stage[who].GlobalPosition.DistanceTo(hero.GlobalPosition));
+            }
+
+            return stage.IsScene && game.Session.Beat?.Point == StoryPoint.FirstBlood;
+        }, 200);
+        isMet.ShouldBeTrue($"{hero.GlobalPosition}, {fenn.GlobalPosition}, {walker.Aim}");
+        leads.Min().ShouldBeGreaterThan(0.5f);
+        paces.Average().ShouldBe(hero.JogSpeed, 0.8f);
+        farthest.Values.Max().ShouldBeLessThan(17, string.Join(", ", farthest));
+        TestScene.RemoveChild(game);
+        game.QueueFree();
+    }
+
     /// <summary>The gate falls with the whole squad beyond it and only the knight on the side of their headsman, and the two fight on without coming to harm.</summary>
     [Test]
     [Timeout(600000)]

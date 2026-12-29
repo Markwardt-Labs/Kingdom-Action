@@ -6,16 +6,16 @@ internal interface IInputBindings
     /// <summary>The player has changed over from keys to a gamepad or back.</summary>
     event Action? Switched;
 
-    /// <summary>Run to the left.</summary>
+    /// <summary>Go to the left.</summary>
     StringName MoveLeft { get; }
 
-    /// <summary>Run to the right.</summary>
+    /// <summary>Go to the right.</summary>
     StringName MoveRight { get; }
 
-    /// <summary>Run away from the camera.</summary>
+    /// <summary>Go away from the camera.</summary>
     StringName MoveForward { get; }
 
-    /// <summary>Run toward the camera.</summary>
+    /// <summary>Go toward the camera.</summary>
     StringName MoveBack { get; }
 
     /// <summary>Turn the camera to the left.</summary>
@@ -42,8 +42,11 @@ internal interface IInputBindings
     /// <summary>Jump.</summary>
     StringName Jump { get; }
 
-    /// <summary>Dodge, and run faster while held.</summary>
+    /// <summary>Dodge.</summary>
     StringName Dodge { get; }
+
+    /// <summary>Sprint while held. A gamepad has it on the button that dodges: a tap rolls, and going on holding it sprints.</summary>
+    StringName Sprint { get; }
 
     /// <summary>Do what there is to do here: open, take, rest.</summary>
     StringName Act { get; }
@@ -51,7 +54,7 @@ internal interface IInputBindings
     /// <summary>Lock on to an enemy, or let go of it.</summary>
     StringName Lock { get; }
 
-    /// <summary>Walk instead of run, on a keyboard.</summary>
+    /// <summary>Change over between jogging and walking, on a keyboard. A stick does it by how far it is pushed.</summary>
     StringName Walk { get; }
 
     /// <summary>Open the pause menu.</summary>
@@ -181,6 +184,9 @@ internal sealed class InputBindings : IInputBindings
     public StringName Dodge { get; } = "dodge";
 
     /// <inheritdoc />
+    public StringName Sprint { get; } = "sprint";
+
+    /// <inheritdoc />
     public StringName Act { get; } = "act";
 
     /// <inheritdoc />
@@ -211,9 +217,10 @@ internal sealed class InputBindings : IInputBindings
         new(MoveBack, "Move back", false),
         new(MoveLeft, "Move left", false),
         new(MoveRight, "Move right", false),
-        new(Walk, "Walk", false),
+        new(Walk, "Walk or jog", false),
+        new(Sprint, "Hold to sprint", false),
         new(Jump, "Jump"),
-        new(Dodge, "Dodge, hold to sprint"),
+        new(Dodge, "Dodge"),
         new(Light, "Light attack"),
         new(Heavy, "Heavy attack"),
         new(Block, "Block"),
@@ -352,19 +359,20 @@ internal sealed class InputBindings : IInputBindings
         yield return (Heavy, [Key(Godot.Key.F), Mouse(MouseButton.Xbutton1), Pad(JoyButton.Y)]);
         yield return (Block, [Mouse(MouseButton.Right), Pad(JoyButton.LeftShoulder)]);
         yield return (Jump, [Key(Godot.Key.Space), Pad(JoyButton.A)]);
-        yield return (Dodge, [Key(Godot.Key.Shift), Pad(JoyButton.B)]);
+        yield return (Dodge, [Key(Godot.Key.Alt), Pad(JoyButton.B)]);
+        yield return (Sprint, [Key(Godot.Key.Shift)]);
         yield return (Act, [Key(Godot.Key.E), Axis(JoyAxis.TriggerRight, 1)]);
         yield return (Lock, [Key(Godot.Key.Tab), Mouse(MouseButton.Middle), Pad(JoyButton.RightStick)]);
-        yield return (Walk, [Key(Godot.Key.Ctrl)]);
+        yield return (Walk, [Key(Godot.Key.C)]);
         yield return (Pause, [Key(Godot.Key.Escape), Pad(JoyButton.Start)]);
         yield return (Next, [Key(Godot.Key.Space), Key(Godot.Key.Enter), Key(Godot.Key.E), Mouse(MouseButton.Left), Pad(JoyButton.A), Pad(JoyButton.X)]);
         yield return (PageBack, [Key(Godot.Key.Q), Pad(JoyButton.LeftShoulder)]);
         yield return (PageOn, [Key(Godot.Key.E), Pad(JoyButton.RightShoulder)]);
     }
 
-    // What an action is on, of one of the two kinds: what the player put there, or else what it started out on. Sticks are left out.
+    // What an action is on, of one of the two kinds: what the player put there, or else what it started out on. Sticks are left out. On a gamepad, sprinting goes wherever dodging does.
     private List<InputEvent> Held(StringName action, bool isPad)
-        => changed.TryGetValue((action.ToString(), isPad), out List<InputEvent>? mine)
+        => isPad && action == Sprint ? Held(Dodge, true) : changed.TryGetValue((action.ToString(), isPad), out List<InputEvent>? mine)
             ? [.. mine]
             : [.. Usual().Where(usual => usual.Action == action).SelectMany(usual => usual.Events).Where(input => IsPadInput(input) == isPad && !IsStick(input))];
 
@@ -385,6 +393,11 @@ internal sealed class InputBindings : IInputBindings
         foreach (InputEvent input in Held(action, false).Concat(Held(action, true)).Concat(sticks))
         {
             InputMap.ActionAddEvent(action, input);
+        }
+
+        if (action == Dodge)
+        {
+            Put(Sprint);
         }
 
         Steer();

@@ -48,6 +48,21 @@ internal sealed class InputBindingsTests(Node testScene) : TestClass(testScene)
         keys.Label(keys.Act, false).ShouldBe(jump);
     }
 
+    /// <summary>Keys have one for sprinting and one for dodging. On a gamepad both are on one button, also after it has been changed.</summary>
+    [Test]
+    public void SprintsWithTheButtonThatDodges()
+    {
+        keys.Label(keys.Sprint, false).ShouldBe("Shift");
+        keys.Label(keys.Dodge, false).ShouldBe("Alt");
+        keys.Label(keys.Walk, false).ShouldBe("C");
+        keys.Label(keys.Sprint, true).ShouldBe(keys.Label(keys.Dodge, true));
+        InputEventJoypadButton shoulder = new() { ButtonIndex = JoyButton.RightShoulder };
+        keys.Rebind(keys.Dodge, shoulder);
+        keys.Label(keys.Sprint, true).ShouldBe("RB");
+        InputMap.ActionHasEvent(keys.Sprint, shoulder).ShouldBeTrue();
+        keys.Label(keys.Sprint, false).ShouldBe("Shift");
+    }
+
     /// <summary>What the player has changed survives being written down.</summary>
     [Test]
     public void KeepsChanges()

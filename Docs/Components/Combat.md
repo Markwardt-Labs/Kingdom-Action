@@ -30,4 +30,4 @@ A heavy blow makes them reel, and a reeling one takes twice as much from the nex
 
 ## Comrades
 
-A `Comrade` follows the way the hero has come (`Trodden`) rather than the hero, so that nobody walks into a pit or a wall. In a fight they pick a minion of their own and are strong enough to look useful, but cannot win it for the player. Their deaths belong to the story.
+A `Comrade` follows the way the hero has come (`Trodden`) rather than the hero, so that nobody walks into a pit or a wall, and keeps up with whatever pace he takes. In a fight they pick a minion of their own and are strong enough to look useful, but cannot win it for the player. Their deaths belong to the story.
