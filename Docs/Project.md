@@ -23,7 +23,8 @@ The finished files are in the repository, so this is only needed to change them.
 - **The temple, its props and the skies**: `Scripts/Support/Vault/build.py`, with the prompts and tools listed in `Assets/Vault/SOURCES.md`
   and the measures of every room in `Assets/Vault/LAYOUT.md`.
 - **Music and sounds**: `Scripts/Support/Audio/`, which has a README of its own.
-- **Title and frames of the interface**: `Scripts/Support/Interface/`, two scripts for Blender.
+- **Frames of the interface**: `Scripts/Support/Interface/frames.py`, a script for Blender.
+- **Logo**: `Scripts/Support/Interface/logo.py`, from the pictures in `Art/` beside it. It writes the logo and its versions into `Docs/Game/Art/logo/`, and the sizes the game shows, with the startup splash, into `Assets/Interface/Logo/`, along with the chibi icon as `Icon.png` for the window, `Icon.ico` for the Windows program and `Head.png` for where it is small.
 
 ## Scripted scenarios
 

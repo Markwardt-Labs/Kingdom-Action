@@ -11,6 +11,26 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     public void Setup()
         => house = new Playhouse();
 
+    /// <summary>The main menu, the loading screen, the credits, the pause menu and the death screen each show their own version of the logo.</summary>
+    [Test]
+    public void ShowsTheLogo()
+    {
+        (Control Screen, string Logo)[] screens =
+        [
+            (Open(new TitleScreen(house.Kit)), "Full"),
+            (Open(new LoadingScreen(house.Kit.Bench, () => 0, "Waiting")), "TitleSword"),
+            (Open(new CreditsPanel(house.Kit, () => { })), "Title"),
+            (Open(new PausePanel(house.Kit, house.At(StoryPoint.Doors), () => { }, () => { }, () => { })), "Icon"),
+            (Open(new DeathPanel(house.Kit, () => { }, () => { })), "Icon")
+        ];
+
+        foreach ((Control screen, string logo) in screens)
+        {
+            screen.FindChildren("*", nameof(TextureRect), true, false).Cast<TextureRect>().Select(picture => picture.Texture).ShouldContain(house.Kit.Ui.Logo(logo));
+            screen.Free();
+        }
+    }
+
     /// <summary>A new player can begin a campaign and visit the hall, and is offered nothing that is not there.</summary>
     [Test]
     public void OffersANewCampaign()

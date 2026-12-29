@@ -1,6 +1,6 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>The health of the hero, in an iron frame that hangs on two chains. It goes away while nothing happens.</summary>
+/// <summary>The health of the hero, in an iron frame that hangs on two chains, headed by a skull. It goes away while nothing happens.</summary>
 /// <param name="kit">Everything the screens share.</param>
 /// <param name="hero">The hero.</param>
 internal sealed partial class HealthPanel(GameKit kit, Hero hero) : Control
@@ -51,7 +51,10 @@ internal sealed partial class HealthPanel(GameKit kit, Hero hero) : Control
 
     /// <inheritdoc />
     public override void _Ready()
-        => MouseFilter = MouseFilterEnum.Ignore;
+    {
+        MouseFilter = MouseFilterEnum.Ignore;
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+    }
 
     /// <inheritdoc />
     public override void _Draw()
@@ -64,7 +67,7 @@ internal sealed partial class HealthPanel(GameKit kit, Hero hero) : Control
         float ease = seen * seen * (3 - (2 * seen));
         float swing = MathF.Sin(clock * 34) * jolt * 0.018f;
         Vector2 size = new(420, 52.5f);
-        Vector2 at = new(30, 46 - ((1 - ease) * 120));
+        Vector2 at = new(46, 46 - ((1 - ease) * 120));
         Color white = Colors.White with { A = ease };
 
         // The chains hang from above the picture, link by link, every second one seen from its edge.
@@ -96,6 +99,7 @@ internal sealed partial class HealthPanel(GameKit kit, Hero hero) : Control
         }
 
         DrawTextureRect(kit.Ui.Frame("Bar"), new Rect2(size * -0.5f, size), false, white);
+        DrawTextureRect(kit.Ui.Logo("Head"), new Rect2((size.X * -0.5f) - 36, -36, 72, 72), false, white);
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 

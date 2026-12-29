@@ -16,6 +16,11 @@ internal sealed partial class EndPanel : Control
         AddChild(shade);
         shade.SetAnchorsAndOffsetsPreset(LayoutPreset.RightWide);
         shade.OffsetLeft = -1240;
+        TextureRect logo = kit.Bench.Emblem("Title", 420);
+        AddChild(logo);
+        logo.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft, LayoutPresetMode.KeepSize, 48);
+        logo.OffsetTop -= 72; // Clear of the bar that a scene draws along the bottom.
+        logo.OffsetBottom -= 72;
         VBoxContainer list = new();
         AddChild(list);
         list.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight);

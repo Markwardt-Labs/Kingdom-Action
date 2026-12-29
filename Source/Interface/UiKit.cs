@@ -35,6 +35,11 @@ internal interface IUiKit
     /// <returns>The picture.</returns>
     Texture2D Frame(string name);
 
+    /// <summary>Gets one of the pictures of the logo.</summary>
+    /// <param name="name">The name of the picture.</param>
+    /// <returns>The picture.</returns>
+    Texture2D Logo(string name);
+
     /// <summary>Makes a frame out of a picture whose middle is stretched.</summary>
     /// <param name="name">The name of the picture.</param>
     /// <param name="edge">How much of its edge is not stretched, sideways and up and down.</param>
@@ -67,7 +72,7 @@ internal sealed class UiKit : IUiKit
         Theme = Build();
     }
 
-    private readonly Dictionary<string, Texture2D> frames = [];
+    private readonly Dictionary<string, Texture2D> pictures = [];
 
     /// <inheritdoc />
     public Font Title { get; }
@@ -98,15 +103,11 @@ internal sealed class UiKit : IUiKit
 
     /// <inheritdoc />
     public Texture2D Frame(string name)
-    {
-        if (!frames.TryGetValue(name, out Texture2D? frame))
-        {
-            frame = ResourceLoader.Load<Texture2D>($"res://Assets/Interface/Frames/{name}.png");
-            frames.Add(name, frame);
-        }
+        => Load($"res://Assets/Interface/Frames/{name}.png");
 
-        return frame;
-    }
+    /// <inheritdoc />
+    public Texture2D Logo(string name)
+        => Load($"res://Assets/Interface/Logo/{name}.png");
 
     /// <inheritdoc />
     public StyleBoxTexture Box(string name, Vector2 edge, Vector2 margin)
@@ -132,6 +133,17 @@ internal sealed class UiKit : IUiKit
         }
 
         on.DrawString(font, at, text, align, width, size, color);
+    }
+
+    private Texture2D Load(string path)
+    {
+        if (!pictures.TryGetValue(path, out Texture2D? picture))
+        {
+            picture = ResourceLoader.Load<Texture2D>(path);
+            pictures.Add(path, picture);
+        }
+
+        return picture;
     }
 
     private Theme Build()

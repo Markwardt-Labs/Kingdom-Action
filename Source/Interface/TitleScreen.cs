@@ -19,15 +19,8 @@ internal sealed partial class TitleScreen : Control
         front = new Control { MouseFilter = MouseFilterEnum.Ignore };
         AddChild(front);
         front.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        TextureRect logo = new()
-        {
-            Texture = ResourceLoader.Load<Texture2D>("res://Assets/Interface/Logo.png"),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            Position = new Vector2(40, 26),
-            Size = new Vector2(600, 330),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
+        TextureRect logo = kit.Bench.Emblem("Full", 760);
+        logo.Position = new Vector2(30, 20);
         front.AddChild(logo);
         VBoxContainer menu = new();
         front.AddChild(menu);

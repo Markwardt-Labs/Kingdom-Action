@@ -15,13 +15,20 @@ internal sealed partial class CreditsPanel : SheetPanel
         list.AddThemeConstantOverride("separation", 4);
         scroll.AddChild(list);
 
+        TextureRect logo = kit.Bench.Emblem("Title", 420);
+        logo.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        list.AddChild(logo);
+
         foreach ((string part, string[] lines) in new CreditsBook().Parts)
         {
-            Label head = kit.Bench.Text(part, 25, kit.Ui.Ember, true);
-            head.HorizontalAlignment = HorizontalAlignment.Center;
-            head.CustomMinimumSize = new Vector2(0, 50);
-            head.VerticalAlignment = VerticalAlignment.Bottom;
-            list.AddChild(head);
+            if (part.Length > 0)
+            {
+                Label head = kit.Bench.Text(part, 25, kit.Ui.Ember, true);
+                head.HorizontalAlignment = HorizontalAlignment.Center;
+                head.CustomMinimumSize = new Vector2(0, 50);
+                head.VerticalAlignment = VerticalAlignment.Bottom;
+                list.AddChild(head);
+            }
 
             foreach (string line in lines)
             {

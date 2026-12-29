@@ -27,7 +27,11 @@ internal sealed partial class PausePanel : Control
         front.OffsetLeft = 70;
         front.OffsetTop = -250;
         front.AddThemeConstantOverride("separation", 2);
-        front.AddChild(kit.Bench.Heading("Paused", 74));
+        HBoxContainer top = new();
+        top.AddThemeConstantOverride("separation", 18);
+        top.AddChild(kit.Bench.Emblem("Icon", 100));
+        top.AddChild(kit.Bench.Heading("Paused", 74));
+        front.AddChild(top);
         front.AddChild(kit.Bench.Text($"{campaign.Name}, {kit.Places[campaign.Point]}, {new SpanText().Long(campaign.Seconds)}", 23, kit.Ui.Ash));
         front.AddChild(new Control { CustomMinimumSize = new Vector2(0, 26) });
         lines =

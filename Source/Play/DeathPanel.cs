@@ -20,6 +20,9 @@ internal sealed partial class DeathPanel : Control
         VBoxContainer list = new();
         list.AddThemeConstantOverride("separation", 10);
         middle.AddChild(list);
+        TextureRect skull = kit.Bench.Emblem("Icon", 210);
+        skull.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        list.AddChild(skull);
         Label head = kit.Bench.Heading("You Have Fallen", 92);
         head.HorizontalAlignment = HorizontalAlignment.Center;
         list.AddChild(head);

@@ -118,7 +118,7 @@ internal sealed partial class Screens : Node
 
     private void Wait(string words, Func<Node> make)
     {
-        LoadingScreen loading = new(Kit.Ui, Loaded, words);
+        LoadingScreen loading = new(Kit.Bench, Loaded, words);
         loading.Loaded += () => Veil.Close(() =>
         {
             Drop();

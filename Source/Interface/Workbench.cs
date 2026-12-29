@@ -39,6 +39,26 @@ internal sealed class Workbench(IUiKit ui, ISounds sounds)
         return plate;
     }
 
+    /// <summary>Makes a picture of the logo, as tall as its shape asks at a width.</summary>
+    /// <param name="name">The name of the picture.</param>
+    /// <param name="width">How wide it is.</param>
+    /// <returns>The picture.</returns>
+    public TextureRect Emblem(string name, float width)
+    {
+        Texture2D picture = ui.Logo(name);
+        Vector2 size = new(width, width * picture.GetHeight() / picture.GetWidth());
+        return new TextureRect
+        {
+            Texture = picture,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+            CustomMinimumSize = size,
+            Size = size,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+    }
+
     /// <summary>Makes a heading.</summary>
     /// <param name="text">What it says.</param>
     /// <param name="size">The size of its letters.</param>

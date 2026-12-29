@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4p8rsep1cg2s"
-path="res://.godot/imported/Logo.png-6447fae8d92dd0f25782dc50104d84d0.ctex"
+uid="uid://diuhjhfebteul"
+path="res://.godot/imported/Full.png-c1f5535fa2dd87ce07d3420bc0f366ef.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Interface/Logo.png"
-dest_files=["res://.godot/imported/Logo.png-6447fae8d92dd0f25782dc50104d84d0.ctex"]
+source_file="res://Assets/Interface/Logo/Full.png"
+dest_files=["res://.godot/imported/Full.png-c1f5535fa2dd87ce07d3420bc0f366ef.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

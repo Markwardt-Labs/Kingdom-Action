@@ -10,7 +10,9 @@ run/main_scene="res://Scenes/Main.tscn"
 run/flush_stdout_on_print=true
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 boot_splash/bg_color=Color(0.02, 0.015, 0.02, 1)
-boot_splash/show_image=false
+boot_splash/image="res://Assets/Interface/Logo/Splash.png"
+config/icon="res://Assets/Interface/Logo/Icon.png"
+config/windows_native_icon="res://Assets/Interface/Logo/Icon.ico"
 
 [autoload]
 
