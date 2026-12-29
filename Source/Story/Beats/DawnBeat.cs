@@ -43,13 +43,13 @@ internal sealed class DawnBeat : IBeat
         stage.Look(new Vector3(0, 0, 40), hero);
         stage.Film(new Shot(new Vector3(-1.5f, 2, 7.2f), new Vector3(0, 1.6f, 14)) { To = new Vector3(-1.2f, 2.3f, 6.6f), AtEnd = new Vector3(0, 2.2f, 26), Seconds = 9, Fov = 48 });
         await stage.Wait(3);
-        await stage.Say(hero, "Morning. I had stopped expecting one.", Mood.Calm);
+        await stage.Say(hero, "It's morning. I didn't think I'd live to see it.", Mood.Calm);
         stage.Film(new Shot(new Vector3(1.1f, 1.75f, 13.4f), new Vector3(0, 1.72f, 11)) { Seconds = 8, Fov = 38 });
-        await stage.Say(hero, "All right, kingdom. What is left of you?", Mood.Sad);
+        await stage.Say(hero, "All right. Let's see what's left of the kingdom.", Mood.Sad);
         stage.Close(1.4f, Compass.South);
         stage.Title(Point);
         await stage.Reach(place => place.Z > 30);
-        stage.Muse("We slept down there, the night before we knocked.");
+        stage.Muse("That's our camp. All six of us were there last night.");
         await stage.Reach(place => place.Y < -7.2f && new Vector2(place.X + 18, place.Z - 62).Length() < 8.5f);
     }
 }

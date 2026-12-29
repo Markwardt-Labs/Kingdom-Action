@@ -38,9 +38,9 @@ internal sealed class RelicBeat : IBeat
         await stage.Wait(4.2f);
         stage.Film(new Shot(new Vector3(37.4f, -34.4f, -293), new Vector3(33.4f, -33.4f, -288)) { To = new Vector3(36.2f, -34.2f, -293.4f), AtEnd = new Vector3(33.9f, -33.6f, -285), Seconds = 8, Fov = 44 });
         await stage.Wait(2.6f);
-        await stage.Think("It is not a story.");
+        await stage.Think("It's real. It's actually here.");
         stage.Film(new Shot(new Vector3(33.3f, -34.4f, -276.2f), new Vector3(34, -34.5f, -274.4f)) { Seconds = 6, Fov = 40 });
-        await stage.Think("I do not even know how one picks it up.", Mood.Afraid);
+        await stage.Think("How am I even supposed to pick that up?", Mood.Afraid);
         stage.Close(1.2f, Compass.North);
         stage.Title(Point);
     }
@@ -59,10 +59,10 @@ internal sealed class RelicBeat : IBeat
         }
 
         stage.Swarm(new Vector3(34, -14, -290), 5);
-        stage.Muse("No. Not now. Not from up there.");
+        stage.Muse("Oh no. They're up there!");
         hero.IsKept = true;
         stage.Kit.Sounds.Play(Tune.FirstBlood, 0.6f);
-        stage.Bar(new Vector3(34, -36, -268), new Vector3(6, 5, 0.6f), "There is nothing back there but rocks.");
+        stage.Bar(new Vector3(34, -36, -268), new Vector3(6, 5, 0.6f), "The way back is buried. I can't get out that way.");
         await world.Clock.Wait(0.7f);
         world.IsFrenzied = true;
         double end = world.Clock.Now + 30;
@@ -127,7 +127,7 @@ internal sealed class RelicBeat : IBeat
         hero.Stance = hero.Figure.Motion.Knows("Hurt") ? "Hurt" : "Kneel";
         stage.Film(new Shot(new Vector3(37.3f, -33.7f, -287.2f), new Vector3(34.1f, -34.1f, -288.4f)) { To = new Vector3(36.7f, -33.8f, -287.6f), AtEnd = new Vector3(34.1f, -34, -289), Seconds = 9, Fov = 38 });
         await stage.Go(hero, new Vector3(34, -35, -288.4f), 0.8f, Compass.North);
-        await stage.Say(hero, "Sorry, Fenn. It should have been you.", Mood.Sad);
+        await stage.Say(hero, "I'm sorry, Ser Aldous. It should have been you.", Mood.Sad);
         await stage.Perform(hero, "Seize", true, 1.1f, 0.3f);
         stage.Kit.Sounds.Play(Noise.RelicTake, relic.GlobalPosition);
         relic.Give(hero);

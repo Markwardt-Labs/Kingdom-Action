@@ -23,12 +23,12 @@ internal sealed class ShaftBeat : IBeat
         IInputBindings keys = stage.Kit.Keys;
         stage.Title(Point);
         await stage.Reach(place => place.Z > -308);
-        stage.Muse("Up. Of course it is up.");
+        stage.Muse("It goes straight up. Of course it does.");
         await stage.Teach("Jump. Hold it to jump higher", () => hero.GlobalPosition.Y > -33.6f, 14, keys.Jump);
         _ = stage.Teach("Jump at a ledge to grab it, then push toward it to climb", () => hero.State == HeroState.Climb, 18, keys.Jump, keys.MoveForward);
         await stage.Reach(place => place.Y > -24.8f);
         stage.Dressing.Life.Quake(1.3f);
-        stage.Muse("Hold together, old thing. Just until I am off you.");
+        stage.Muse("Please don't collapse until I'm out of here!");
         await stage.Reach(place => place.Y > -11.6f);
         stage.Dressing.Life.Quake(1.1f);
         await stage.Reach(place => place.Y > -11.6f && place.Z > -284);

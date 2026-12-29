@@ -46,7 +46,7 @@ The temple as a whole is in one state, but a scene may bring a single room into 
 
 ## Talk
 
-`Say` waits until the words have been read or clicked away, `Chat` lets the squad talk while the player goes on, `Muse` shows a thought, and `Think` shows one and waits. Only one conversation is open at a time: a new one ends the old.
+`Say` waits until the words have been read or clicked away, `Chat` lets the squad talk while the player goes on, `Muse` shows a thought, and `Think` shows one and waits. Talk in passing waits its turn, so that every conversation is heard to its end. `Alarm` is for what cannot wait and cuts in, and a scene ends all of it. The hero jogs past a place in seconds, so passing talk is kept to a few short lines, and `Listen` holds the story back until they have been said where it must not run ahead of them.
 
 ## The end
 

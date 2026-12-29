@@ -29,6 +29,7 @@ internal sealed class Stage
     private readonly List<(Fence Fence, string Words, Actor? Who)> fences = [];
     private readonly Dictionary<AmbushPlan, Ambush> posted = [];
     private int chats;
+    private Task talk = Task.CompletedTask;
     private int blocks;
     private float held;
     private float fenceRest;
@@ -67,6 +68,9 @@ internal sealed class Stage
 
     /// <summary>Whether the scene is being skipped.</summary>
     public bool IsSkipping { get; private set; }
+
+    /// <summary>Whether somebody talks in passing.</summary>
+    public bool IsTalking => !talk.IsCompleted;
 
     /// <summary>How many blows the hero has stopped with his guard.</summary>
     public int Blocks => blocks;
@@ -415,18 +419,25 @@ internal sealed class Stage
     public Task Think(string text, Mood? mood = null)
         => Say(Hero, text, mood, BubbleShape.Thought);
 
-    /// <summary>Lets a few people talk in passing while the game goes on. A scene or another talk ends it. What stands in parentheses is only thought.</summary>
+    /// <summary>Lets a few people talk in passing while the game goes on, once those who talk already have finished. A scene or an alarm ends it. What stands in parentheses is only thought.</summary>
     /// <param name="lines">Who says what.</param>
     public void Chat(params (Actor Who, string Text)[] lines)
-        => _ = Gossip(++chats, lines);
+        => talk = Gossip(chats, talk, lines);
 
-    /// <summary>Lets the hero think something while the game goes on.</summary>
+    /// <summary>Lets a few people say at once what cannot wait, whoever is talking.</summary>
+    /// <param name="lines">Who says what.</param>
+    public void Alarm(params (Actor Who, string Text)[] lines)
+        => talk = Gossip(++chats, Task.CompletedTask, lines);
+
+    /// <summary>Lets the hero think something while the game goes on, once nobody talks.</summary>
     /// <param name="text">What.</param>
     public void Muse(string text)
-    {
-        chats++;
-        Overlay.Bubbles.Say(Hero, text, BubbleShape.Thought);
-    }
+        => Chat((Hero, $"({text})"));
+
+    /// <summary>Waits until those who talk in passing have finished.</summary>
+    /// <returns>A task that ends then, or when a scene begins.</returns>
+    public Task Listen()
+        => World.Clock.Until(() => IsScene || !IsTalking);
 
     /// <summary>Puts somebody somewhere at once, on the ground.</summary>
     /// <param name="who">Who.</param>
@@ -741,7 +752,7 @@ internal sealed class Stage
     /// <summary>Lets the squad go ahead of the hero, until he has come far enough or a scene begins.</summary>
     /// <param name="march">Who goes, and which way.</param>
     /// <param name="isThere">Tells whether he has come far enough, from where he is.</param>
-    /// <param name="calls">What is called out to him, one after the other, when they have to wait. Nothing where they talk on the way.</param>
+    /// <param name="calls">What is called out to him, one after the other, when they have to wait and nobody talks. Nothing where they talk on the way.</param>
     /// <returns>A task that ends then.</returns>
     public async Task Lead(March march, Func<Vector3, bool> isThere, params (CastId Who, string Text)[] calls)
     {
@@ -756,7 +767,7 @@ internal sealed class Stage
 
             march.Advance();
 
-            if (march.IsWaiting && calls.Length > 0 && World.Clock.Now >= callAt)
+            if (march.IsWaiting && !IsTalking && calls.Length > 0 && World.Clock.Now >= callAt)
             {
                 (CastId who, string text) = calls[called++ % calls.Length];
                 Call(this[who], text);
@@ -887,10 +898,12 @@ internal sealed class Stage
         sent.Clear();
     }
 
-    private async Task Gossip(int number, (Actor Who, string Text)[] lines)
+    private async Task Gossip(int number, Task before, (Actor Who, string Text)[] lines)
     {
         try
         {
+            await before;
+
             foreach ((Actor who, string text) in lines)
             {
                 if (chats != number || IsScene || !GodotObject.IsInstanceValid(who) || !who.IsAlive)
@@ -900,6 +913,7 @@ internal sealed class Stage
 
                 Bubble bubble = Overlay.Bubbles.Say(who, text.Trim('(', ')'), text.StartsWith('(') ? BubbleShape.Thought : BubbleShape.Remark);
                 await World.Clock.Until(() => bubble.IsOver || chats != number);
+                bubble.End();
                 await World.Clock.Wait(0.25f);
             }
         }

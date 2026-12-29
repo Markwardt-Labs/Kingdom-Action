@@ -20,7 +20,7 @@ internal sealed class RebornBeat : IBeat
     {
         Hero hero = stage.Hero;
         IInputBindings keys = stage.Kit.Keys;
-        stage.Bar(new Vector3(34, -36, -269), new Vector3(7, 5, 0.6f), "Not yet. I have waited all day for this.");
+        stage.Bar(new Vector3(34, -36, -269), new Vector3(7, 5, 0.6f), "Leave? I'm just getting started.");
         Foe[] brave = await Meet(stage);
         int blows = 0;
         int heavies = 0;
@@ -72,7 +72,7 @@ internal sealed class RebornBeat : IBeat
         foes[0].Figure.Face.Mood = Mood.Afraid;
         stage.Film(new Shot(new Vector3(33.7f, -34.7f, -278.5f), new Vector3(34, -33.7f, -288)) { Seconds = 6, Fov = 34 });
         await stage.Wait(0.9f);
-        await stage.Say(hero, "You came a long way down for this.", Mood.Happy);
+        await stage.Say(hero, "What's wrong? You were so brave a minute ago.", Mood.Happy);
         stage.Close(0.8f, Compass.South);
         return foes;
     }
@@ -107,7 +107,7 @@ internal sealed class RebornBeat : IBeat
         stage.Dressing.Life.Quake(1.4f);
         stage.Film(new Shot(new Vector3(34.6f, -35.3f, -274.6f), new Vector3(34, -33.8f, -279)) { Blend = 0, AtEnd = new Vector3(34, -31.6f, -281), Seconds = 3, Fov = 52 });
         await stage.Wait(1.6f);
-        await stage.Say(hero, "That is my cue.", Mood.Calm);
+        await stage.Say(hero, "Time to go.", Mood.Calm);
         stage.Send(hero, new Vector3(34, -36, -275.4f), hero.JogSpeed, Compass.South);
         stage.Film(new Shot(new Vector3(35.8f, -33.7f, -281.4f), new Vector3(34, -33.4f, -270)) { To = new Vector3(35.6f, -33.8f, -280.6f), Seconds = 5, Fov = 50 });
         await stage.Wait(0.7f);
@@ -127,11 +127,11 @@ internal sealed class RebornBeat : IBeat
         await stage.Until(() => entrance.IsShut);
         await stage.Wait(0.9f);
         stage.Film(new Shot(new Vector3(33.2f, -34.3f, -276.6f), new Vector3(34.4f, -34, -279.4f)) { Seconds = 7, Fov = 42 });
-        await stage.Say(hero, "Or not that way.", Mood.Calm);
+        await stage.Say(hero, "All right. Not that way.", Mood.Calm);
         stage.Look(door.GlobalPosition, hero);
         stage.Film(new Shot(new Vector3(33, -33, -283), door.GlobalPosition + new Vector3(0, 1.9f, 0)) { To = new Vector3(37.4f, -33.8f, -295.4f), Seconds = 4, Fov = 42 });
         await stage.Wait(1.4f);
-        await stage.Say(hero, "Whoever built this place did not carry the stones in through the front door.", Mood.Calm);
+        await stage.Say(hero, "What about that old wooden door? It has to lead somewhere.", Mood.Calm);
         stage.Dressing.Life.IsQuaking = true;
         stage.Unbar();
         stage.Close(1, Compass.North);
@@ -163,7 +163,7 @@ internal sealed class RebornBeat : IBeat
         door.Jolt();
         await stage.World.Clock.Wait(0.3f);
         await Charge(stage, door);
-        stage.Muse("Oak, iron, a hand thick. I used to be stopped by curtains.");
+        stage.Muse("That was solid oak, and I barely felt it!");
 
         void Hit(Blow blow)
         {

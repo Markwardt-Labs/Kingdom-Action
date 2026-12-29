@@ -61,6 +61,26 @@ Freed land should look clearly different from held land at a glance.
 | Drowned Marsh | Grey, ghost green | Low mist and a drowned moon | Still blue water covered in lamps |
 | Frostpeaks | White, hard blue | A storm that never moves | Snow in sunlight, warm windows |
 
+## Dialogue
+
+People talk the way real people do. Lines are easy to understand the first time they are read.
+
+*(proposed)*
+
+- Short sentences, everyday words and contractions. No riddles, proverbs or old-fashioned phrasing. "Ser" is the only old word.
+- Every line answers the one before it, and says plainly who and what it is about.
+- Jokes come from who somebody is and what is going on, not from wordplay. When somebody dies, the others react to it before anybody jokes again.
+- Everybody can be told apart by how they talk:
+
+| Who | How |
+| --- | --- |
+| The hero | Ordinary and honest, a little unsure. After the change more confident, and as surprised by it as everybody else |
+| Ser Aldous | Calm and warm. Clear orders, and a kind word with them |
+| Hob | Says out loud what he is afraid of |
+| Old Wat | As few words as possible |
+| Jory | Teases everybody, and speaks for his brother |
+| Tam | Quiet, and has the last word |
+
 ## Readability
 
 Big silhouettes, big wind-ups and clear effects. The hero must stand out in the busiest fight.

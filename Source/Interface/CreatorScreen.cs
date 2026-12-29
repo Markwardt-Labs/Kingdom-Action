@@ -21,7 +21,7 @@ internal sealed partial class CreatorScreen : Control
         front.AddThemeConstantOverride("separation", 8);
         AddChild(front);
         front.AddChild(kit.Bench.Heading("The Last Man", 54));
-        front.AddChild(kit.Bench.Passage("Six soldiers go down into the Founder's Vault. This is the one nobody wrote down.", 620, 21, kit.Ui.Ash));
+        front.AddChild(kit.Bench.Passage("Six soldiers are going into the Founder's Vault. You're one of them. What do you look like?", 620, 21, kit.Ui.Ash));
         front.AddChild(Head("Name"));
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 10);

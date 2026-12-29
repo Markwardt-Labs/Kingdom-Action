@@ -24,17 +24,17 @@ internal sealed class MasonsBeat : IBeat
     {
         Hero hero = stage.Hero;
         stage.Title(Point);
-        stage.Chat((hero, "(Pick marks. No angels, no founders. This is how the people with the hammers went home.)"));
+        stage.Chat((hero, "(Old tools. The builders must have used this way in and out.)"));
         await stage.Reach(place => place.X > 65);
         Ambush watch = stage.Post(stage.Ambushes.Workshop);
-        stage.Bar(new Vector3(74.2f, -35, -311.6f), new Vector3(7, 6, 0.6f), "Not with them at my heels.");
+        stage.Bar(new Vector3(74.2f, -35, -311.6f), new Vector3(7, 6, 0.6f), "I have to deal with these first.");
         watch.Wake();
         stage.Kit.Sounds.Play(Noise.FoeGrowl, new Vector3(66, -34, -328), 5);
-        stage.Muse("And the walls have rats.");
+        stage.Muse("They're in here too?");
         await stage.Beat(watch.Foes);
         stage.Unbar();
         await stage.World.Clock.Wait(0.8f);
-        stage.Muse("He has been waiting for his other half for a thousand years. Sorry, big man.");
+        stage.Muse("Nobody ever finished that statue. Poor guy.");
         await stage.Reach(place => place.Z > -313.4f && place.X > 71);
     }
 }

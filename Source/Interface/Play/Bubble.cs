@@ -27,8 +27,8 @@ internal sealed class Bubble
         Lines = flow.Break(text);
         length = Lines.Sum(line => line.Length);
         Leading = TextSize * 1.18f;
-        Vector2 margin = shape == BubbleShape.Remark ? new Vector2(20, 11) : new Vector2(30, 20);
-        float wide = MathF.Max(Lines.Max(flow.WidthOf), shape == BubbleShape.Remark ? 40 : 90);
+        Vector2 margin = shape == BubbleShape.Remark ? new Vector2(20, 14) : new Vector2(30, 20);
+        float wide = MathF.Max(Lines.Max(flow.WidthOf), shape == BubbleShape.Remark ? 120 : 90);
         Size = new Vector2(wide, (Lines.Count * Leading) - (TextSize * 0.1f)) + (margin * 2);
         Inset = margin;
         rest = 0.9f + (length * (shape == BubbleShape.Remark ? 0.034f : 0.045f));

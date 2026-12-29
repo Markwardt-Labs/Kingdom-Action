@@ -23,7 +23,7 @@ internal sealed class AloneBeat : IBeat
         Comrade tam = stage[CastId.Tam];
         stage.Title(Point);
         stage.Follow(CastId.Jory, CastId.Tam);
-        stage.Chat((jory, "Water. I can hear water. Tam cannot swim."), (tam, "Neither can you."), (jory, "I was not going to bring it up."));
+        stage.Chat((jory, "Is that water? Tam can't swim."), (tam, "Neither can you."));
         await stage.Reach(place => place.Z < -226.4f);
         await Fight(stage);
         await Part(stage);
@@ -34,8 +34,8 @@ internal sealed class AloneBeat : IBeat
     {
         Comrade jory = stage[CastId.Jory];
         Comrade tam = stage[CastId.Tam];
-        stage.Bar(new Vector3(12.8f, -34, -235), new Vector3(0.6f, 5, 6), "Not past those two!", jory);
-        stage.Bar(new Vector3(0, -34, -222), new Vector3(6, 5, 0.6f), "Not back! There is no bridge!", tam);
+        stage.Bar(new Vector3(12.8f, -34, -235), new Vector3(0.6f, 5, 6), "Look out! We have to deal with those two first!", jory);
+        stage.Bar(new Vector3(0, -34, -222), new Vector3(6, 5, 0.6f), "Don't go back! The bridge is gone!", tam);
         Foe[] foes = await stage.Arrive((CastId.Rusher, new Vector3(18.6f, -34, -234.4f), Compass.West), (CastId.Rusher, new Vector3(20.6f, -34, -235.8f), Compass.West));
         stage.Kit.Sounds.Play(Tune.FirstBlood, 1.2f);
         stage.Kit.Sounds.Play(Noise.FoeGrowl, new Vector3(14, -33, -235), 5);
@@ -43,14 +43,14 @@ internal sealed class AloneBeat : IBeat
         stage.Command(true);
         stage.Rouse([foes[0]], jory);
         stage.Rouse([foes[1]], tam);
-        stage.Chat((tam, "Ahead of us!"));
+        stage.Alarm((tam, "Look out! Ahead of us!"));
         await stage.Beat(foes);
         stage.Command(false);
         stage.Unbar();
-        stage.Bar(new Vector3(0, -34, -222), new Vector3(6, 5, 0.6f), "Not back! There is no bridge!", tam);
+        stage.Bar(new Vector3(0, -34, -222), new Vector3(6, 5, 0.6f), "Don't go back! The bridge is gone!", tam);
         stage.Kit.Sounds.Play(Noise.WarHorn, new Vector3(0, -33, -206), 3);
         stage.Swarm(new Vector3(0, -33, -210), 6);
-        stage.Chat((tam, "How are they over here? There is no bridge!"), (jory, "They climb, Tam! To the door!"));
+        stage.Alarm((tam, "How did they get across? The bridge is gone!"), (jory, "They climbed! Get to the door!"));
         stage.Follow(CastId.Jory, CastId.Tam);
         await stage.Reach(place => place.X > 14.6f);
     }
@@ -96,11 +96,11 @@ internal sealed class AloneBeat : IBeat
         await stage.Shout(jory, "TAM!");
         Vector3 lame = tam.GlobalPosition;
         stage.Film(new Shot(lame + new Vector3(2.3f, 0.9f, -1.2f), lame + new Vector3(0, 0.8f, 0)) { Seconds = 6, Fov = 40 });
-        await stage.Say(tam, "Go on. I am right behind you.", Mood.Hurt);
+        await stage.Say(tam, "It's just my leg! Keep going, I'm right behind you!", Mood.Hurt);
         stage.Look(hero.GlobalPosition, jory);
         stage.Film(stage.Over(new Vector3(18.4f, -34, -235.6f), new Vector3(16, -34, -234.2f), -0.8f, 12, 38));
-        await stage.Say(jory, "Whichever of us is faster waits for the other. He said so.", Mood.Sad);
-        await stage.Say(jory, $"Take the stone, {stage.HeroName}. Do something clever with it.", Mood.Happy);
+        await stage.Say(jory, "No, he's not. Ser Aldous told us to look after each other. I'm going back for him.", Mood.Sad);
+        await stage.Say(jory, $"Go and get that relic, {stage.HeroName}. We'll catch up if we can.", Mood.Happy);
         stage.Film(new Shot(new Vector3(17.4f, -32.4f, -235.4f), new Vector3(9, -33, -235)) { To = new Vector3(15.6f, -32.4f, -235.2f), Seconds = 7, Fov = 42 });
         await stage.Go(jory, lame + new Vector3(1, 0, 0.7f), 5.6f, Compass.West);
         stage.Look(tam.GlobalPosition, jory);
@@ -121,11 +121,11 @@ internal sealed class AloneBeat : IBeat
         world.Effects.Dust(new Vector3(11, -28.6f, -235), 2);
         await stage.Wait(1.8f);
         stage.Film(new Shot(lame + new Vector3(1.9f, 1.4f, -1.8f), lame + new Vector3(0.2f, 1.35f, 0.2f)) { Seconds = 6, Fov = 42 });
-        await stage.Say(tam, "Jory. That ceiling has wanted to come down since before we were born.", Mood.Calm);
+        await stage.Say(tam, "Jory, look up. That ceiling's about to come down.", Mood.Calm);
         stage.Film(new Shot(lame + new Vector3(2.2f, 1.5f, -0.4f), lame + new Vector3(0, 1.35f, 0.3f)) { Seconds = 7, Fov = 44 });
-        await stage.Say(jory, "Then let us be polite and help it.", Mood.Happy);
+        await stage.Say(jory, "Then let's bring it down on top of them.", Mood.Happy);
         await stage.Say(jory, "Together?");
-        await stage.Say(tam, "Obviously.", Mood.Grim);
+        await stage.Say(tam, "Together.", Mood.Grim);
         stage.Send(jory, west, 4.6f, Compass.East);
         stage.Send(tam, east, 3.4f, Compass.East);
         await stage.Until(() => jory.Errand is null && tam.Errand is null);
@@ -162,7 +162,7 @@ internal sealed class AloneBeat : IBeat
         await stage.Wait(1.6f);
         await stage.Say(hero, "Jory? Tam?", Mood.Afraid);
         await stage.Wait(0.7f);
-        await stage.Think("Six went in.", Mood.Sad);
+        await stage.Think("They're gone. They're all gone. It's just me now.", Mood.Sad);
         stage.Close(1.2f, Compass.West);
     }
 

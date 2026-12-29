@@ -44,16 +44,16 @@ internal sealed class PathBeat : IBeat
         ]);
         Vector3 start = stage.Hero.GlobalPosition;
         _ = stage.Teach("Move", () => stage.Hero.GlobalPosition.DistanceTo(start) > 3, 14, stage.Kit.Keys.MoveForward, stage.Kit.Keys.MoveLeft, stage.Kit.Keys.MoveBack, stage.Kit.Keys.MoveRight);
-        Comrade fenn = stage[CastId.Fenn];
         Task led = stage.Lead(march, place => march.IsOver && place is { Z: < 16, Y: > -0.5f },
             (CastId.Fenn, $"{name}! Keep up!"),
-            (CastId.Wat, "Pick your feet up. Nobody is carrying you."),
-            (CastId.Hob, $"Hurry, {name}! I do not like being the last one!"),
-            (CastId.Fenn, "We go in together or not at all. Come along."));
-        await stage.World.Clock.Until(() => !march.IsWaiting && fenn.GlobalPosition.Z < 46);
-        stage.Chat((stage[CastId.Hob], "Is this steep for anybody else?"), (stage[CastId.Wat], "It is a mountain, Hob."));
-        await stage.World.Clock.Until(() => !march.IsWaiting && fenn.GlobalPosition.Z < 27);
-        stage.Chat((stage[CastId.Jory], "What is in the keg, Wat?"), (stage[CastId.Wat], "Something for locked doors."), (stage[CastId.Jory], "It is wine, then."), (stage[CastId.Wat], "Do not drink it, Jory."), (stage[CastId.Jory], "Tam says he is not nervous."), (stage[CastId.Tam], "I said nothing."), (stage[CastId.Jory], "You said it very quietly."));
+            (CastId.Wat, "Come on, move! Nobody's going to carry you!"),
+            (CastId.Hob, $"Hurry up, {name}! I don't want to be at the back!"),
+            (CastId.Fenn, "We're not going in without you. Come on!"));
+        await stage.World.Clock.Until(() => !march.IsWaiting && stage.Hero.GlobalPosition.DistanceTo(start) > 3);
+        stage.Chat((stage[CastId.Jory], "What's in the keg, Wat?"), (stage[CastId.Wat], "It's for emergencies."), (stage[CastId.Jory], "So it's wine. Can I have some?"), (stage[CastId.Wat], "No."), (stage[CastId.Jory], "Just a sip?"), (stage[CastId.Wat], "No, Jory."));
         await led;
+
+        // What is in that keg matters later, so whoever ran ahead still hears of it.
+        await stage.Listen();
     }
 }

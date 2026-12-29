@@ -149,7 +149,11 @@ internal sealed partial class BubblePanel(GameKit kit, World world, string heroN
                 DrawString(bubble.Font, box.Position + bubble.Inset + new Vector2(0, (line * bubble.Leading) + (bubble.TextSize * 0.84f)), part, HorizontalAlignment.Left, -1, bubble.TextSize, letters);
             }
 
-            if (bubble.Shape is BubbleShape.Speech or BubbleShape.Shout or BubbleShape.Thought)
+            if (bubble.Shape == BubbleShape.Remark)
+            {
+                painter.Name(this, box, bubble.Name, accent, alpha, 15);
+            }
+            else
             {
                 if (bubble.Shape != BubbleShape.Thought)
                 {

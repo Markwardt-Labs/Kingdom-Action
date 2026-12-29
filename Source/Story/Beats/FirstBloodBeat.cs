@@ -26,17 +26,29 @@ internal sealed class FirstBloodBeat : IBeat
             (stage[CastId.Tam], 0.7f, new Vector3(12, -18, -104.4f))
         ]);
         Task led = stage.Lead(march, place => place.Y < -17.2f && place.X > 4.6f);
-        stage.Chat((stage[CastId.Jory], "Who builds a stair this long?"), (stage[CastId.Tam], "Somebody who only meant to go down once."));
+        Task heard = Startle(stage);
         await stage.Reach(place => place.Y < -11.6f);
+        await heard;
         stage.Swarm(new Vector3(-6, -5, -84), -6);
-        stage.Chat((stage[CastId.Hob], "I can hear them. Can anybody else hear them?"), (stage[CastId.Wat], "Everybody can hear them, Hob."));
+        stage.Chat((stage[CastId.Hob], "I can hear them behind us!"), (stage[CastId.Wat], "We can all hear them, Hob!"));
         await led;
+        await stage.Listen();
         Foe[] first = await Meet(stage);
         await Swing(stage, first);
         await Descend(stage);
         Foe headsman = await Stand(stage);
         await stage.Reach(place => place.Z < -114.2f);
         await Batter(stage, headsman);
+    }
+
+    // The doors give way, but not in the middle of a sentence.
+    private async Task Startle(Stage stage)
+    {
+        await stage.Listen();
+        stage.Kit.Sounds.Play(Noise.DoorSlam, new Vector3(0, -3, -50), 6);
+        stage.Swarm(new Vector3(0, -3, -44), -4);
+        stage.World.Camera.Shake(0.45f);
+        stage.Alarm((stage[CastId.Wat], "They've broken down the doors!"), (stage[CastId.Fenn], "Run!"));
     }
 
     private async Task<Foe[]> Meet(Stage stage)
@@ -64,16 +76,16 @@ internal sealed class FirstBloodBeat : IBeat
         stage.Film(new Shot(new Vector3(9.8f, -15.4f, -104.6f), new Vector3(-3, -15, -110)) { To = new Vector3(9.2f, -15.7f, -105), Seconds = 4, Fov = 50 });
         await stage.Wait(2.2f);
         stage.Film(new Shot(new Vector3(3.4f, -16.6f, -108.4f), new Vector3(8, -16.6f, -108.3f)) { To = new Vector3(3.1f, -16.5f, -108.8f), Seconds = 10, Fov = 46 });
-        await stage.Say(hob, "Only two. That is not so bad.", Mood.Afraid);
-        await stage.Say(wat, "Those are the two who run fastest.");
+        await stage.Say(hob, "Only two of them? That's not so bad.", Mood.Afraid);
+        await stage.Say(wat, "Those are just the fast ones. The rest are right behind them.");
         stage.Look(hob.GlobalPosition, fenn);
-        await stage.Say(fenn, "You are allowed to be frightened, Hob. Go and be frightened next to Wat.");
+        await stage.Say(fenn, "It's all right to be scared, Hob. Just stay close to Wat.");
         stage.Look(new Vector3(7.4f, -18, -108.6f), fenn);
         stage.Film(stage.Over(new Vector3(7.4f, -18, -108.6f), new Vector3(6.2f, -18, -106.6f), -0.7f));
-        await stage.Say(fenn, $"{stage.HeroName}, the left one is yours. Keep your feet under you, and do not stop to admire your own swing.");
+        await stage.Say(fenn, $"{stage.HeroName}, you take the one on the left. Stay calm, and watch his hook.");
         stage.Look(foes[0].GlobalPosition, fenn);
         stage.Film(new Shot(new Vector3(4.9f, -16.5f, -107.6f), new Vector3(7.4f, -16.45f, -108.6f)) { Seconds = 4, Fov = 38 });
-        await stage.Say(hero, "No danger of that, ser.", Mood.Grim);
+        await stage.Say(hero, "The left one. Got it, ser.", Mood.Grim);
         stage.Close(0.9f, Compass.West);
         return foes;
     }
@@ -84,8 +96,8 @@ internal sealed class FirstBloodBeat : IBeat
         Hero hero = stage.Hero;
         Comrade fenn = stage[CastId.Fenn];
         stage.Stay(CastId.Fenn, CastId.Wat, CastId.Hob, CastId.Jory, CastId.Tam);
-        stage.Bar(new Vector3(12.7f, -18, -100.4f), new Vector3(5, 5, 0.6f), "Not alone. Finish this first.", stage[CastId.Wat]);
-        stage.Bar(new Vector3(2.4f, -18.4f, -109.7f), new Vector3(0.6f, 6, 5), "Stay down here, where they have to come to us.", fenn);
+        stage.Bar(new Vector3(12.7f, -18, -100.4f), new Vector3(5, 5, 0.6f), "Don't go alone! We finish this first!", stage[CastId.Wat]);
+        stage.Bar(new Vector3(2.4f, -18.4f, -109.7f), new Vector3(0.6f, 6, 5), "Stay down here! Let them come to us!", fenn);
         hero.IsKept = true;
         stage.Command(true);
         stage.Rouse([first[0]]);
@@ -97,7 +109,7 @@ internal sealed class FirstBloodBeat : IBeat
         stage.Command(false);
         hero.IsKept = false;
         hero.Mend(60);
-        stage.Chat((fenn, "Good. Ugly, but good. Down, before the rest of them learn the way."));
+        stage.Chat((fenn, "Well fought! Now keep going, before the rest catch up!"));
         await stage.World.Clock.Wait(0.8f);
     }
 
@@ -112,8 +124,8 @@ internal sealed class FirstBloodBeat : IBeat
             (stage[CastId.Hob], 0.7f, new Vector3(-2.8f, -30, -100.8f))
         ]);
         await stage.Lead(march, place => place is { Y: < -29.2f, Z: < -91.5f },
-            (CastId.Fenn, $"{stage.HeroName}! With us!"),
-            (CastId.Wat, "Down, lad. Admire it another day."));
+            (CastId.Fenn, $"{stage.HeroName}! Stay with us!"),
+            (CastId.Wat, "Come on, lad! Down the stairs!"));
     }
 
     // Somebody has to stay.
@@ -141,15 +153,15 @@ internal sealed class FirstBloodBeat : IBeat
         stage.Film(new Shot(new Vector3(-1.5f, -28.6f, -89), new Vector3(0.4f, -28.6f, -103)) { To = new Vector3(-1.2f, -28, -88.6f), Seconds = 5, Fov = 46 });
         await stage.Wait(1.9f);
         stage.Film(stage.Face(new Vector3(-2.4f, -30, -104.4f), Compass.South, 0.3f, 2.1f));
-        await stage.Say(hob, "Ser. That one is bigger than the stair.", Mood.Afraid);
+        await stage.Say(hob, "Ser? How are we supposed to fight that?", Mood.Afraid);
         stage.Film(stage.Face(new Vector3(-1.4f, -30, -105.6f), Compass.South, 0.5f, 1.8f));
-        await stage.Say(wat, "Iron headsman. One of those held Gallow Bridge. Nine of us never got past it.", Mood.Grim);
+        await stage.Say(wat, "That's an Iron Headsman. One of those killed nine of us on Gallow Bridge.", Mood.Grim);
         stage.Look(hero.GlobalPosition, fenn);
         stage.Film(stage.Face(new Vector3(0.5f, -30, -104), Compass.South, 0.45f, 2.3f));
-        await stage.Say(fenn, "Then he is mine. Through the arch. All of you, now.", Mood.Grim);
-        await stage.Say(wat, "We can take him together, ser.", Mood.Grim);
+        await stage.Say(fenn, "You're not going to fight it. I am. The rest of you, get through that gate. Now.", Mood.Grim);
+        await stage.Say(wat, "Let us help you, ser. We can take it together.", Mood.Grim);
         stage.Look(wat.GlobalPosition, fenn);
-        await stage.Say(fenn, "We could not take one with thirty. Take them over the bridge, Wat. That was not a question.");
+        await stage.Say(fenn, "We tried that last time, Wat. Get them out of here and find that relic. That's an order.");
         await Shut(stage, squad, gate, headsman);
 
         LastStand last = new(stage, fenn, headsman);
@@ -180,7 +192,7 @@ internal sealed class FirstBloodBeat : IBeat
         stage.Kit.Sounds.Play(Noise.Chain, new Vector3(0, -12, -95), 6, 0.6f);
         stage.World.Add(new Debris(stage.World, new Vector3(0.8f, -10, -96)));
         stage.World.Add(new Debris(stage.World, new Vector3(-1.6f, -10, -94)));
-        await stage.Say(fenn, "Wait. Listen.", Mood.Grim);
+        await stage.Say(fenn, "Wait. Do you hear that?", Mood.Grim);
         stage.Look(new Vector3(0, -8, -95), [fenn, .. squad]);
         float fall = 1.45f;
         headsman.IsFrozen = false;
@@ -256,11 +268,11 @@ internal sealed class FirstBloodBeat : IBeat
         stage.Send(fenn, new Vector3(0.4f, -30, -111.3f), 2, Compass.North);
         stage.Look(fenn.GlobalPosition, squad);
         stage.Film(new Shot(new Vector3(0.1f, -28.35f, -115.5f), new Vector3(0.4f, -28.5f, -111.3f)) { To = new Vector3(0.15f, -28.35f, -115.1f), Seconds = 14, Fov = 40 });
-        await stage.Say(hob, "Ser! Open it!", Mood.Afraid);
-        await stage.Say(fenn, "Jory, Tam. Whichever of you is faster down there, you wait for the other.");
-        await stage.Say(fenn, $"{stage.HeroName}. When you find it, do not let Hob carry it.", Mood.Happy);
+        await stage.Say(hob, "Ser! Open the gate!", Mood.Afraid);
+        await stage.Say(fenn, "I can't do that, Hob. Jory, Tam, look after each other. No matter what happens.");
+        await stage.Say(fenn, $"And {stage.HeroName}, when you find the relic, don't let Hob carry it. He'll drop it.", Mood.Happy);
         stage.Film(new Shot(new Vector3(0.1f, -28.4f, -113.6f), new Vector3(-1.2f, -28.45f, -114.8f)) { Seconds = 6, Fov = 44 });
-        await stage.Say(hob, "That is fair.", Mood.Sad);
+        await stage.Say(hob, "That's fair, ser. I would.", Mood.Sad);
         await stage.Go(fenn, new Vector3(0, -30, -103), 2.6f, Compass.South);
     }
 
@@ -279,7 +291,7 @@ internal sealed class FirstBloodBeat : IBeat
         fenn.Stance = "Ready";
         stage.Film(new Shot(new Vector3(0.9f, -28.5f, -104.2f), new Vector3(0.4f, -28.45f, -101.6f)) { To = new Vector3(0.8f, -28.5f, -103.9f), Seconds = 10, Fov = 38 });
         _ = stage.Perform(fenn, "Shoutout", false, 0.85f);
-        await stage.Say(fenn, "Do not stop for me! Finish the mission!", Mood.Roaring, BubbleShape.Shout);
+        await stage.Say(fenn, "Don't stop for me! Finish the mission!", Mood.Roaring, BubbleShape.Shout);
         _ = stage.Perform(fenn, "Shoutout", false, 0.7f);
         await stage.Say(fenn, "WHATEVER IT COSTS! DO YOU HEAR ME? WHATEVER IT COSTS!", Mood.Roaring, BubbleShape.Shout);
         stage.Look(headsman.GlobalPosition, fenn);
@@ -310,9 +322,9 @@ internal sealed class FirstBloodBeat : IBeat
 
         stage.Film(new Shot(new Vector3(-0.2f, -28.4f, -118.3f), new Vector3(-1.2f, -28.45f, -115.2f)) { Seconds = 6, Fov = 40 });
         stage.Look(hero.GlobalPosition, wat);
-        await stage.Say(wat, "You heard him. We finish it. Move.", Mood.Grim);
+        await stage.Say(wat, "You heard him. We're finishing this mission. Come on.", Mood.Grim);
         stage.Film(new Shot(new Vector3(1.5f, -28.4f, -118.9f), new Vector3(0.7f, -28.4f, -116.4f)) { Seconds = 6, Fov = 36 });
-        await stage.Think("It was supposed to be him.", Mood.Sad);
+        await stage.Think("He was the hero, not us. How are we supposed to do this without him?", Mood.Sad);
         stage.Put(hero, hero.GlobalPosition, Compass.North);
         stage.World.Path.Begin(hero.GlobalPosition, Vector3.Forward);
         stage.Kit.Sounds.Play(Tune.Descent, 3);

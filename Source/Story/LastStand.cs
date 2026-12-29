@@ -98,7 +98,7 @@ internal sealed class LastStand(Stage stage, Comrade knight, Foe giant)
         stage.Look(knight.GlobalPosition, giant);
         Shot(new(1.9f, -28.7f, -99.7f), new(0, -28.4f, -103), 6, 40, new(1.5f, -28.6f, -100.2f));
         Do(knight, "Challenge");
-        await stage.Say(knight, "You there! Butcher! You have my friends, or you have me. Not both.", Mood.Grim, BubbleShape.Shout);
+        await stage.Say(knight, "Over here, you ugly brute! If you want them, you'll have to get through me!", Mood.Grim, BubbleShape.Shout);
         Shot(new(-1.2f, -28.2f, -105), new(0.3f, -27.8f, -95), 5, 40, new(-1, -28.2f, -104.4f));
         Do(giant, "Laugh");
         Sound(Noise.FoeGrowl, giant.GlobalPosition, 6, giant.Kind.Pitch);
@@ -195,7 +195,7 @@ internal sealed class LastStand(Stage stage, Comrade knight, Foe giant)
             stage.World.Camera.Shake(0.22f);
         }
 
-        await stage.Say(knight, "Thirty of us... could not take one of you. We were standing... in each other's way.", Mood.Grim);
+        await stage.Say(knight, "I've lost enough friends... to your kind. You're not getting... any more!", Mood.Grim);
         Do(knight, "LockBreak");
         await stage.Wait(0.3f);
         Do(giant, "LockBroken");

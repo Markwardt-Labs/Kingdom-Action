@@ -43,7 +43,7 @@ internal sealed partial class Screens : Node
     /// <summary>Shows everybody in the game.</summary>
     /// <param name="first">Who stands there at first.</param>
     public void ShowHall(CastId first = CastId.Soldier)
-        => Go([first], [Kit.Scenery.PathOf(VaultArea.Gatehall)], "Everybody takes their places", () =>
+        => Go([first], [Kit.Scenery.PathOf(VaultArea.Gatehall)], "Gathering the heroes", () =>
         {
             Kit.Sounds.Play(Tune.Viewer);
             HeroLook look = Kit.Campaigns.Latest is { } slot ? Kit.Campaigns.Read(slot)!.Look : new HeroLook();
@@ -55,7 +55,7 @@ internal sealed partial class Screens : Node
     /// <summary>Lets the player make a hero.</summary>
     /// <param name="slot">The place the campaign is to be kept in.</param>
     public void ShowCreator(int slot)
-        => Go([CastId.Soldier, CastId.Champion], [Kit.Scenery.PathOf(VaultArea.Gatehall)], "Somebody has to do it", () =>
+        => Go([CastId.Soldier, CastId.Champion], [Kit.Scenery.PathOf(VaultArea.Gatehall)], "Finding a volunteer", () =>
         {
             CreatorScreen creator = new(Kit, new HallStage(Kit));
             creator.Left += ShowTitle;

@@ -40,14 +40,14 @@ internal sealed class CampBeat : IBeat
         stage.Put(hero, camp.Hearth + new Vector3(0, 0, 3.2f), Compass.North);
         await stage.Wait(0.3f);
         stage.Film(new Shot(camp.Hearth + new Vector3(2.7f, 1.5f, 6.6f), camp.Hearth + new Vector3(-0.5f, 1.05f, 0)) { To = camp.Hearth + new Vector3(2.3f, 1.4f, 5.9f), Seconds = 7, Fov = 44 });
-        await stage.Say(hero, "The mountain keeps them. So the mountain can spare them a stone each.", Mood.Sad);
+        await stage.Say(hero, "I can't bury them. The least I can do is give each of them a stone.", Mood.Sad);
         (CastId Who, string Words)[] words =
         [
-            (CastId.Hob, "Hob. Finish your sentence. There is time now."),
-            (CastId.Wat, "Wat. You shut it well, old man. I will tell you how it ends."),
-            (CastId.Jory, "Jory."),
-            (CastId.Tam, "And Tam. Neither of you left first."),
-            (CastId.Fenn, "Ser Aldous Fenn. The champion they were waiting for.")
+            (CastId.Hob, "Hob. You never got to tell me about that pie. I'm sorry."),
+            (CastId.Wat, "Wat. I'm going to see how this war ends. I promise."),
+            (CastId.Jory, "Jory. You went back for your brother. Of course you did."),
+            (CastId.Tam, "And Tam. He's right next to you, same as always."),
+            (CastId.Fenn, "Ser Aldous. I finished the mission, ser. I hope it was worth what it cost.")
         ];
 
         foreach ((CastId who, string said) in words)
@@ -181,9 +181,9 @@ internal sealed class CampBeat : IBeat
         stage.Film(new Shot(camp.Hearth + new Vector3(-3.6f, 1.2f, 3.4f), camp.Hearth + new Vector3(0.5f, 0.6f, -0.6f)) { To = camp.Hearth + new Vector3(-5.4f, 2.6f, 5.6f), AtEnd = camp.Hearth + new Vector3(0, 1.1f, -2), Seconds = 16, Fov = 46 });
         stage.Lighten(1.2f);
         await stage.Wait(2);
-        await stage.Think("Six went in.", Mood.Sad);
+        await stage.Think("Six of us went in there.", Mood.Sad);
         await stage.Wait(0.8f);
-        await stage.Say(hero, "One came out. But not the one who went in.", Mood.Calm);
+        await stage.Say(hero, "I'm the only one who came out. And I'm not even sure I'm still me.", Mood.Calm);
         await stage.Wait(1.4f);
         await stage.End();
         hero.Figure.Position = Vector3.Zero;

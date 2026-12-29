@@ -31,7 +31,7 @@ internal sealed partial class EndPanel : Control
         list.AddThemeConstantOverride("separation", 10);
         Label head = kit.Bench.Heading("The Way Is Open", 66);
         list.AddChild(head);
-        list.AddChild(kit.Bench.Passage($"Six went into the Founder's Vault. {campaign.Name} came out of it. Below the mountain, Highcrown is still burning, and somewhere in the smoke a Chain King is asking what that noise was.", 560, 25));
+        list.AddChild(kit.Bench.Passage($"Six soldiers went into the Founder's Vault. Only {campaign.Name} came out. Highcrown is still under siege, and the Chain King has no idea what's coming for him.", 560, 25));
         list.AddChild(new Control { CustomMinimumSize = new Vector2(0, 8) });
         string falls = campaign.Falls switch { 0 => "Never fell", 1 => "Fell once", 2 => "Fell twice", _ => $"Fell {campaign.Falls} times" };
         list.AddChild(kit.Bench.Text($"{new SpanText().Long(campaign.Seconds)}     {falls}     {kit.Levels[campaign.Difficulty].Name}", 24, kit.Ui.Gold, true));

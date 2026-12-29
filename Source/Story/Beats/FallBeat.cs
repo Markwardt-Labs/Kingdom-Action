@@ -64,19 +64,19 @@ internal sealed class FallBeat : IBeat
             world.Elsewhere = world.Airs.Peace;
             world.Refresh();
             View(stage, new Vector3(-80, 78, 470), new Vector3(6, 44, 0), new Vector3(-34, 50, 325), new Vector3(12, 40, 0), 22);
-            await stage.Narrate("This is Valdrenn. Home. For as long as anybody's grandmother can remember, and her grandmother before her, there has been peace here.");
-            await stage.Narrate("Farmers quarreled over fences. The king opened the harvest fair. The gates of Highcrown stood open, day and night, for hundreds of years.");
+            await stage.Narrate("This is Valdrenn, where I grew up. For hundreds of years, there wasn't a single war here.");
+            await stage.Narrate("People argued about fences and the price of beer. The gates of Highcrown, our capital, stood open day and night.");
 
             stage.Kit.Sounds.Play(Tune.Fall, 0.2f);
             capital.IsBesieged = true;
             world.Elsewhere = world.Airs.Siege;
             world.Refresh();
             View(stage, new Vector3(-34, 50, 325), new Vector3(12, 40, 0), new Vector3(-22, 54, 345), new Vector3(12, 42, 0), 11);
-            await stage.Narrate("Then the four Overlords came out of the lands beyond our borders, each with an army of monsters behind, and a Chain King to lead them all.");
+            await stage.Narrate("Then the Overlords came. Four of them, from far beyond our borders, each with an army of monsters. And the Chain King, who commands them all.");
             View(stage, new Vector3(262, 40, 196), new Vector3(20, 36, 10), new Vector3(226, 38, 226), new Vector3(20, 38, 10), 11);
-            await stage.Narrate("That was nine years ago. The frontier went first, then the farms, then the towns. Every army we sent out came back smaller, if it came back.");
+            await stage.Narrate("That was nine years ago. First we lost the border, then the farms, then the towns. Most of the armies we sent out never came back.");
             View(stage, new Vector3(-86, 40, 270), new Vector3(20, 40, 0), new Vector3(-120, 84, 430), new Vector3(14, 44, 0), 12);
-            await stage.Narrate("Now they are at the walls of Highcrown. When the city goes, there will not be much of a kingdom left to save.");
+            await stage.Narrate("Now they're at the walls of Highcrown. If the city falls, it's all over.");
             await stage.Darken(1.2f);
             world.Remove(capital);
             world.Elsewhere = null;
@@ -117,47 +117,47 @@ internal sealed class FallBeat : IBeat
         Vector3 seat = hero.GlobalPosition;
         stage.Film(new Shot(hearth + new Vector3(0.1f, 1.35f, -1.1f), seat + new Vector3(0, 1.05f, 0)) { To = hearth + new Vector3(0.3f, 1.3f, -0.6f), Seconds = 9, Fov = 36 });
         stage.Lighten(1.6f);
-        await stage.Narrate($"And me? I am {stage.HeroName}. A soldier. No captain, no hero. I am decent with a sword, on a good day.");
+        await stage.Narrate($"And me? I'm {stage.HeroName}. Just a soldier. I'm no captain, and I'm definitely no hero. On a good day, I'm decent with a sword.");
         stage.Film(new Shot(hearth + new Vector3(0.6f, 2.3f, 6.6f), hearth + new Vector3(0, 0.9f, -1)) { To = hearth + new Vector3(-0.4f, 2, 5.6f), Seconds = 9, Fov = 46 });
-        await stage.Narrate("But tonight I march with Ser Aldous Fenn, the greatest hero we have left, on a secret errand that might yet turn the war.");
+        await stage.Narrate("But tonight I'm with Ser Aldous Fenn, the best knight we have left. The king sent him on a secret mission, and it might just win us the war.");
 
         stage.Look(fenn.GlobalPosition, wat, jory, tam);
         Film(stage, fenn, 0.15f, 2.6f);
-        await stage.Say(fenn, "Look at you. Every one at this fire came through that pass on their own two feet. Well done.", Mood.Happy);
+        await stage.Say(fenn, "We made it through the pass. I know what it cost us, and I'm proud of every one of you.", Mood.Happy);
         Film(stage, hob, -0.45f, 2.2f, 1.05f);
-        await stage.Say(hob, "Thirty of us rode out of Highcrown, ser. I count six. I counted twice.", Mood.Sad);
+        await stage.Say(hob, "There were thirty of us when we left Highcrown, ser. Now there's six. I counted twice, in case I got it wrong.", Mood.Sad);
         Film(stage, wat, 0.4f, 2.1f);
-        await stage.Say(wat, "Eight at the ford. Nine on Gallow Bridge. The rest in the pass, by twos and threes.", Mood.Grim);
+        await stage.Say(wat, "We lost eight at the ford and nine on Gallow Bridge. Then seven more in the pass.", Mood.Grim);
         Film(stage, tam, -0.35f, 2.1f);
-        await stage.Say(tam, "Young Piers was still calling when the rocks came down.", Mood.Sad);
-        await stage.Say(jory, "Do not, Tam.", Mood.Sad);
+        await stage.Say(tam, "Piers was still alive when the rocks came down. I could hear him calling for us.", Mood.Sad);
+        await stage.Say(jory, "Tam. Don't.", Mood.Sad);
         Film(stage, fenn, -0.2f, 2.3f);
-        await stage.Say(fenn, "No. Let him. I will say every one of their names to the king myself. Tonight I need the six of us.");
+        await stage.Say(fenn, "It's all right, Jory. Let him talk. When we get home, I'll tell the king every one of their names myself.");
 
         // What he says of one of them is seen with both of them in the picture, so that the name gets a face.
         stage.Look(wat.GlobalPosition, fenn);
         stage.Look(fenn.GlobalPosition, wat);
         Pair(stage, fenn, wat);
-        await stage.Say(fenn, "Wat. You carried Jory across that ford with an arrow in your leg. Do not think I missed it.", Mood.Happy);
+        await stage.Say(fenn, "Wat, I saw you carry Jory across that river. You had an arrow in your leg the whole way.", Mood.Happy);
         Film(stage, wat, 0.4f, 2.1f);
-        await stage.Say(wat, "It was a small arrow, ser.");
+        await stage.Say(wat, "It was only a small arrow, ser.");
         stage.Look(hob.GlobalPosition, fenn);
         stage.Look(fenn.GlobalPosition, hob);
         Pair(stage, fenn, hob);
-        await stage.Say(fenn, "And Hob. You have complained for thirty leagues and not once turned round. That is braver than you think.", Mood.Happy);
+        await stage.Say(fenn, "And Hob. Every day you've told me we're all going to die, and every day you've kept walking. That takes courage.", Mood.Happy);
         Film(stage, hob, -0.45f, 2.2f, 1.05f);
-        await stage.Say(hob, "I did think about it, ser. At length.");
+        await stage.Say(hob, "I did think about running away, ser. I just didn't want to do it alone.");
 
         stage.Look(seat, fenn);
         stage.Film(new Shot(new Vector3(-4, 2.2f, 27), new Vector3(0, 3.6f, 0)) { To = new Vector3(-1.5f, 1.8f, 19), AtEnd = new Vector3(0, 4.4f, 0), Seconds = 10, Fov = 50 });
-        await stage.Say(fenn, "Now, up there. That is the Founder's Vault, a temple as old as the city, cut into the mountain and shut ever since. Nobody goes in.");
+        await stage.Say(fenn, "Now, here's why we came. That up there is the Founder's Vault. It's a temple, as old as the city, and nobody has been inside for hundreds of years.");
         Film(stage, fenn, 0.1f, 2.4f);
-        await stage.Say(fenn, "Somewhere at the bottom of it lies a relic, a thing of great power. The king wants it in his hands, and we are going to put it there.");
+        await stage.Say(fenn, "There's a relic at the bottom of it, something very powerful. We're going to find it and bring it back to the king.");
         Film(stage, hero, 0.35f, 2.2f, 1.05f);
         await stage.Say(hero, "What does it do, ser?");
         Film(stage, fenn, -0.15f, 2.2f);
-        await stage.Say(fenn, "Wins wars, if the king's books are honest. I did not think it wise to ask him twice.");
-        await stage.Say(fenn, "Up you get. I want to be through that door before anything on our trail catches us.");
+        await stage.Say(fenn, "Honestly? I don't know. The king's books say it can win a war, and right now that's good enough for me.");
+        await stage.Say(fenn, "All right, on your feet. They're still hunting us, and I want to be inside before they catch up.");
 
         await stage.Darken(0.4f);
 

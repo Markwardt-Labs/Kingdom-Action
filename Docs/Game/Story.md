@@ -73,7 +73,7 @@ The Heartquake lies empty in its Vault, and will fill again in a few hundred yea
 | Talk | Shown as, following Action-Sim |
 | --- | --- |
 | Conversation | A bubble beside the speaker's head, with their name and color |
-| Passing remarks, companion banter on the road | A small bubble |
+| Passing remarks, companion banter on the road | A small bubble with their name |
 | Shouts | A jagged bubble |
 | The hero's thoughts | A cloud over him |
 | The player's replies and good or evil choices | Bubbles hanging beside the hero |

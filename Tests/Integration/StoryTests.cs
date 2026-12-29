@@ -132,6 +132,33 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         session.QueueFree();
     }
 
+    /// <summary>Who talks in passing is heard out before the next begin, and only an alarm cuts in, after which nobody goes back to what was said before.</summary>
+    [Test]
+    public async Task HearsEverybodyOut()
+    {
+        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.HoldingTheLine), [], veil);
+        TestScene.AddChild(session);
+        Stage stage = session.Stage;
+        (await house.Until(TestScene, () => stage.IsTalking, 20)).ShouldBeTrue();
+        Comrade jory = stage[CastId.Jory];
+        Comrade tam = stage[CastId.Tam];
+        stage.Chat((jory, "First."), (jory, "Second."));
+        Said().ShouldNotContain(jory);
+        (await house.Until(TestScene, () => Said().Contains(jory), 30)).ShouldBeTrue();
+        stage.IsTalking.ShouldBeTrue();
+        stage.Alarm((tam, "Look out!"));
+        Said().ShouldContain(tam);
+        (await house.Until(TestScene, () => !stage.IsTalking, 30)).ShouldBeTrue();
+        await stage.Listen();
+        Said().ShouldNotContain(jory);
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+
+        Actor[] Said()
+            => [.. stage.Overlay.Bubbles.Bubbles.Where(bubble => !bubble.IsOver).Select(bubble => bubble.Who)];
+    }
+
     /// <summary>The key that leaves a scene does nothing else: the hero does not jump with it afterwards.</summary>
     [Test]
     public async Task StandsStillAfterASceneIsLeft()

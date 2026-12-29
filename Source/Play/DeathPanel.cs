@@ -44,11 +44,11 @@ internal sealed partial class DeathPanel : Control
 
     private readonly string[] sayings =
     [
-        "The mountain has seen worse. Not often.",
-        "Nine hundred years of patience, and then this.",
-        "The Chain has one more collar to give away.",
+        "That looked like it hurt.",
+        "Well, that could have gone better.",
+        "Get up. You're not done yet.",
         "Old Wat would have blocked that.",
-        "Hob would have had something to say about it."
+        "Hob would have had a lot to say about that."
     ];
     private readonly Button again;
 

@@ -26,7 +26,7 @@ internal sealed class LeapBeat : IBeat
         stage.Title(Point);
         CaveIn fall = stage.World.Add(new CaveIn(stage.World, [new Vector3(4, 17, -52), new Vector3(0, 17, -47), new Vector3(0, 29, -12), new Vector3(0, 29, -6)], 4.6f));
         stage.Dressing.Life.Quake(1.7f);
-        stage.Muse("Daylight. And the mountain has seen me look at it.");
+        stage.Muse("Daylight! That's the way out!");
         _ = stage.Teach("Hold to sprint", () => hero.Drive.Length() > 8, 8, stage.Kit.Keys.Sprint);
         await stage.Reach(place => place.Z > -9.6f);
         await Hesitate(stage, fall);
@@ -61,7 +61,7 @@ internal sealed class LeapBeat : IBeat
         await stage.Wait(1.5f);
         await stage.Say(hero, "No.", Mood.Afraid);
         stage.Film(new Shot(new Vector3(2.1f, 30.9f, 4), new Vector3(0, 30.7f, 1)) { Seconds = 9, Fov = 40 });
-        await stage.Say(hero, "No, no. There was a ladder. There must have been a ladder.", Mood.Afraid);
+        await stage.Say(hero, "No, no, no. Where are the stairs? There have to be stairs!", Mood.Afraid);
 
         // It is not a question of whether, only of how long he may think about it.
         fall.IsLoose = true;
@@ -70,12 +70,12 @@ internal sealed class LeapBeat : IBeat
         stage.Look(new Vector3(0, 29, -12), hero);
         stage.Film(new Shot(new Vector3(-1.5f, 31, 3.2f), new Vector3(0.3f, 30.2f, -6)) { To = new Vector3(-1.2f, 31, 2.7f), Seconds = 5, Fov = 54 });
         await stage.Wait(1.9f);
-        await stage.Say(hero, "All right! I heard you!", Mood.Afraid);
+        await stage.Say(hero, "All right, all right! I'm going!", Mood.Afraid);
         stage.Look(new Vector3(0, 29, 20), hero);
         hero.Stance = "Brace";
         stage.Film(new Shot(new Vector3(-2.3f, 30.2f, 4.4f), new Vector3(0, 30.6f, 0.9f)) { To = new Vector3(-2, 30.3f, 3.9f), Seconds = 9, Fov = 40 });
         await stage.Wait(0.8f);
-        await stage.Think("I took a door apart with one hand. How hard can the ground be?", Mood.Afraid);
+        await stage.Think("I just smashed through a solid door. How hard can the ground be?", Mood.Afraid);
 
         if (!stage.IsSkipping)
         {
@@ -164,7 +164,7 @@ internal sealed class LeapBeat : IBeat
         await stage.Wait(0.8f);
         hero.Figure.Face.Mood = Mood.Afraid;
         await stage.Perform(hero, "PatDown");
-        await stage.Say(hero, "Legs. Two of them. Both the right way round.", Mood.Afraid);
-        await stage.Say(hero, "I am fine. Why am I fine?", Mood.Happy);
+        await stage.Say(hero, "Both legs, both arms. Nothing's broken.", Mood.Afraid);
+        await stage.Say(hero, "I'm fine. How am I fine?", Mood.Happy);
     }
 }

@@ -25,9 +25,9 @@ internal sealed class LastBeat : IBeat
         stage.Unbar();
         stage.Unhint();
         stage.Kit.Sounds.Play(Tune.Alone, 2.5f);
-        stage.Muse("One of them alone nearly killed me. And there are fifty more.");
+        stage.Muse("That was only one of them, and it nearly killed me.");
         await stage.Reach(place => place.Z < -252);
-        stage.Muse("There is a light down there.");
+        stage.Muse("There's a light down there.");
         await stage.Reach(place => place.Z < -268.6f);
     }
 
@@ -57,9 +57,9 @@ internal sealed class LastBeat : IBeat
         await stage.Wait(0.8f);
         stage.Kit.Sounds.Play(Tune.FirstBlood, 1.5f);
         stage.Film(new Shot(new Vector3(20.2f, -32.7f, -234.2f), new Vector3(22, -32.55f, -235)) { Seconds = 5, Fov = 36 });
-        await stage.Say(hero, "Just you, then. And just me.", Mood.Grim);
+        await stage.Say(hero, "All right. Just you and me, then.", Mood.Grim);
         stage.Close(0.7f, Compass.West);
-        stage.Bar(new Vector3(28.4f, -34, -235), new Vector3(0.6f, 5, 6), "Not with that at my back.");
+        stage.Bar(new Vector3(28.4f, -34, -235), new Vector3(0.6f, 5, 6), "I can't turn my back on that thing.");
         stage.Rouse([foe]);
         _ = stage.Teach("Hold to block, and strike when it is open", () => stage.Blocks > 2, 12, stage.Kit.Keys.Block, stage.Kit.Keys.Light);
         return foe;
