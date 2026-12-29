@@ -58,7 +58,7 @@ Max armor rises only by wearing different armor. The first is a basic suit, foun
 | The first king's armor | All 25 memories of the first king | 300 | Resists fire, frost, poison and grave magic a little |
 | Sovereign's regalia | Claiming the throne | 300 | Minions lose their nerve and flee |
 
-A trait works while the armor is not naked, and the hero changes armor at an armory or a base that offers one (see [Bases.md](Bases.md)). Anvils only repair. The weaker armors stay worth wearing for their traits.
+A trait works while the armor is not broken, and the hero changes armor at an armory or a base that offers one (see [Bases.md](Bases.md)). Anvils only repair. The weaker armors stay worth wearing for their traits.
 
 Every armor and weapon is a real one with its own stats, never only a look, and a special one sits at about an existing tier instead of adding a higher one. The first king's armor and the Sovereign's regalia are both at the top tier. The regalia looks royal or tyrannical by alignment, with the same stats and trait either way.
 

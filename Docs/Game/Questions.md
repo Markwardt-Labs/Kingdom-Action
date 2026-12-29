@@ -72,7 +72,7 @@ These change or add to earlier proposals, and are the ones most worth a look.
 | Is there day and night, or weather that changes? | No. Each place has its own sky, which changes when it is freed |
 | When can Ashgate's buildings be raised? | Level 2 after the tier 1 tyrants, level 3 after the first overlord |
 | Is the hero's room decorated freely or in set spots? | Set spots |
-| Do armor traits work when the armor is naked? | No |
+| Do armor traits work when the armor is broken? | No |
 | Which shared services does each base offer? | As listed in Bases.md |
 | Can any secret be missed for good? | No |
 

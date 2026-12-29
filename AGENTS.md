@@ -48,7 +48,7 @@
 ## Project
 
 - The design in `Docs/Game/` is the user's. Change it only to record what the user has decided, or to mark something as implemented. Never invent design ahead of them. The concept art in `Docs/Game/Art/` is authoritative for how every character looks.
-- All characters are adults. Costumes are revealing but always cover chest and groin, from every angle and in every movement. Nothing sexual is shown.
+- All characters are adults. Costumes are revealing but always cover chest and groin, from every angle and in every movement, and nothing sexual is shown. This holds for work in progress too: never render or preview a body without its costume or a plain covering over chest and groin.
 - Everything is original. Neither names, characters, art nor sounds are taken from other games.
 - Figures look along +Z, and north is -Z, into the mountain (`Compass`).
 - `World._Process` drives everything that belongs to the world, in steps of at most 1/60 s. Nothing in it uses `_PhysicsProcess`, timers or tweens of its own, or it would not stand still with the rest.

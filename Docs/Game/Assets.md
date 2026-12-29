@@ -10,7 +10,7 @@ Action-Sim has very few asset files: two animation libraries and two fonts. Its 
 | --- | --- | --- |
 | Animations | `Assets/Animations/UAL1.glb`, `UAL2.glb` | Use as they are and add hand-written moves |
 | Body builder | `MeasureBook`, `Physique`, `Anatomy`, `Sculpting/` | New exaggerated measures: lanky man, muscular man, full-busted women of varied builds, comedic builds |
-| Armor | `OutfitBook` (the Vanguard outfit has plate) | A hero suit in full, damaged and naked states |
+| Armor | `OutfitBook` (the Vanguard outfit has plate) | A hero suit in full, damaged and broken states |
 | Faces | `FacePainter`, `FaceBook` | New adult faces: strong jaws and brows with big expressive eyes, as in Maximo. Drop the youthful look |
 | Customization | `Wardrobe`, `Appearance` | Skin, eye and hair colors, hairstyles, hats and dyes already work as choices |
 | Hair | `HairBook`, `Hairdresser` | Add big spiky and flowing 80s styles |

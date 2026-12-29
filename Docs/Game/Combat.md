@@ -155,9 +155,9 @@ The armor's state follows how much of it is left, and sets how much health damag
 | --- | --- | --- | --- |
 | Full | Half of max or more | 50% | The whole suit *(proposed)* |
 | Damaged | Below half | 25% | Cracked and dented, pieces torn away, more skin showing *(proposed)* |
-| Naked | Empty | None | Torn shorts, no nudity |
+| Broken | Empty | None | Torn shorts, no nudity |
 
-For example, a 40 point hit costs 20 health in full armor, 30 in damaged armor and 40 when naked.
+For example, a 40 point hit costs 20 health in full armor, 30 in damaged armor and 40 in broken armor.
 
 *(proposed)*
 
