@@ -198,7 +198,8 @@ class Painter:
         if self.relief is not None:
             r = np.clip(self.relief, -1.3, 1)
             self.tint(np.clip(-r, 0, 1) * k.get("cavity", 0.6), deep, True)
-            self.tint(np.clip(r, 0, 1) * k.get("shine", 0.3), np.minimum(base * 1.28 + 0.05, 1))
+            shine = k.get("shine", 0.3) * lerp(1.0, k.get("face_shine", 1.0), self.front)
+            self.tint(np.clip(r, 0, 1) * shine, np.minimum(base * 1.28 + 0.05, 1))
         self.face()
         for layer in k.get("layers", []):
             layer(self)
@@ -281,9 +282,9 @@ class Painter:
         if brow is not None:
             line = spline(np.array(brow.get("line", [(-0.62, 0.66), (-0.2, 0.86), (0.3, 0.95), (0.86, 0.68)])), 40)
             d, t = curve_distance(u, v, line)
-            half = brow.get("width", 0.115) * np.interp(t, [0, 0.12, 0.55, 1], [0.75, 1.0, 0.85, 0.18])
+            half = brow.get("width", 0.115) * np.interp(t, [0, 0.12, 0.55, 1], [0.75, 1.0, 0.85, brow.get("tail", 0.18)])
             grain = 0.5 + 0.5 * np.sin((u * brow.get("slant", 0.9) + v * 0.75) * 62 + 3.0 * self.noise(self.c.p, 7))
-            body = 1 - smoothstep(half * 0.45, half * 1.15, d + 0.028 * grain)
+            body = 1 - smoothstep(half * 0.45, half * 1.15, d + brow.get("grain", 0.028) * grain)
             self.hair_mask = np.maximum(self.hair_mask, body * front)
             self.tint(body * brow.get("amount", 0.9) * front, brow.get("color", k.get("hair_dark", "#3a2214")))
         # Lips.

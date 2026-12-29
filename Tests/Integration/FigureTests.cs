@@ -79,6 +79,30 @@ internal sealed class FigureTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>What is soft on Aurelia bounces when she is moved, and comes to rest again.</summary>
+    [Test]
+    public void BouncesWhatIsSoft()
+    {
+        Figure figure = Make(CastId.Aurelia);
+        string[] soft = ["Jiggle_BustLeft", "Jiggle_BustRight", "Jiggle_SeatLeft", "Jiggle_SeatRight"];
+        soft.ShouldAllBe(name => figure.Skeleton.FindBone(name) >= 0);
+        int bust = figure.Skeleton.FindBone(soft[0]);
+        Vector3 rest = figure.Skeleton.GetBoneRest(bust).Origin;
+        figure.Refresh(1f / 60);
+
+        figure.Position += Vector3.Up * 0.1f;
+        figure.Refresh(1f / 60);
+        figure.Skeleton.GetBonePosePosition(bust).DistanceTo(rest).ShouldBeGreaterThan(0.005f);
+
+        for (int frame = 0; frame < 240; frame++)
+        {
+            figure.Refresh(1f / 60);
+        }
+
+        figure.Skeleton.GetBonePosePosition(bust).DistanceTo(rest).ShouldBeLessThan(0.001f);
+        figure.Free();
+    }
+
     private Figure Make(CastId who)
     {
         Figure figure = house.Kit.Figures.Make(who);

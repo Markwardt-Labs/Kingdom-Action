@@ -6,7 +6,7 @@ A `Figure` is a body as it is seen: skeleton, meshes, materials, face, and the `
 
 The scripts in `Scripts/Support/Characters/` write one `.glb` per character, and the game finds everything in it by name:
 
-- **Bones** of one humanoid skeleton. `WeaponR` and `WeaponL` hang in the hands, with Y along the blade. Everything called `Hair_<group>_<n>` and `Cloth_<name>_<chain>_<n>` swings.
+- **Bones** of one humanoid skeleton. `WeaponR` and `WeaponL` hang in the hands, with Y along the blade. Everything called `Hair_<group>_<n>` and `Cloth_<name>_<chain>_<n>` swings, and everything called `Jiggle_<part><side>` bounces.
 - **Meshes** `Face` with the expressions as morphs, `Weapon...` for whatever is held, and materials named after the kind of surface (`Skin`, `Outfit`, `Hair`, `Fur`, `Eyes`, `Glow`), which `FigureShaders` replaces with its own.
 - **Clips** `Idle`, `Walk` and `Run` for everybody. Companions also have `Ready`, `Talk`, `Greet`, `Charm`, `Strike` and `Cheer` of their own.
 
@@ -25,5 +25,13 @@ Skin, hair and eyes are painted in the middle tones named by `Palette.PaintedSki
 ## Hair and cloth
 
 `SwingRig` hangs all chains into one spring simulator with capsules along the limbs, as thick as the clothes of that character make them (`LegGirth`, `TrunkGirth`). It works in world space, so running makes hair stream by itself. Who runs on the spot in the hall gets a headwind instead, which cloth follows far less than hair, so that skirts stay where they belong. After an actor is put somewhere else the springs are reset, or they would whip across the room.
+
+Somebody with `HasFlowingHair` has softer springs, a slow breeze of their own so that the hair lives while they stand, and gentler strand shading, since the coarse strand picture makes a great mane look like straw. Their hair has to keep to the head: its chains begin below the chin, and the breeze stays slight, since a stronger one holds the whole mane out to one side.
+
+Somebody with `HasFlowingSkirt` has lighter, looser springs on the panels that hang from the belt (not on a banner or other cloth), and the breeze moves them too. How hard a wind they feel is capped, since a running headwind would otherwise fling them back out of sight. What is worn below the panels is part of the body mesh's outfit, so a wide swing never uncovers chest or groin. Panels that swing are marked `sways` in the character's script, which leaves them out when the skin is shaded, or their shadow would stay on the legs.
+
+## What bounces
+
+A body with `Jiggle_` bones (the bust and the seat of Aurelia) has them moved by `Jiggle`, each as a weight on a short spring (`Bounce`). It lags when the body changes its speed and not while the speed is steady, has no pull of its own, so the shape at rest is the modelled one, and stays within a few centimeters. It advances with the body, by the clock of its world. `jiggle_bones` in the scripts gives the bones their share of the skin, gives whatever lies on the skin the share of the skin below it so that the two cannot part, and leaves the middle of the chest still.
 
 Shadows of hair are off: on a face, the shadows of single locks look like dirt.

@@ -19,6 +19,12 @@ internal sealed record CastMember(CastId Id, string File, string Name, string Ti
     /// <summary>How much wider than their trunk what they wear on it is, so that a cape stays outside of it.</summary>
     public float TrunkGirth { get; init; } = 1;
 
+    /// <summary>Whether their hair is long and light: it swings more freely, stirs in a slow breeze of its own and is shaded smoothly.</summary>
+    public bool HasFlowingHair { get; init; }
+
+    /// <summary>Whether the panels of their skirt are of light cloth, which swings widely and stirs in a slow breeze.</summary>
+    public bool HasFlowingSkirt { get; init; }
+
     /// <summary>The clips everybody shares that belong to this one as well, for the hall of heroes, on top of those in the model.</summary>
     public IReadOnlyList<string> Shared { get; init; } = [];
 

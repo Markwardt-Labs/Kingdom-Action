@@ -29,11 +29,13 @@ def tuck_below(p, piece, depth=0.006, reach=0.03, ramp=0.012):
         p.h.v[p.body_vertices[i]] -= n[i] * depth * smoothstep(reach, reach - ramp, far)
 
 
-def soften(p, piece, center, radius=0.04, rounds=40, lift=0.0):
-    """Evens a garment out around a place on both sides of the body, so that small forms below it do not show."""
+def soften(p, piece, center, radius=0.04, rounds=40, lift=0.0, hold=None):
+    """Evens a garment out around a place on both sides of the body, so that small forms below it do not show. What lies close to a point of hold stays where it is, or the evening would draw an edge back."""
     c = np.asarray(center, float)
     side = np.where(piece.v[:, :1] < 0, -1.0, 1.0)
     near = smoothstep(radius, radius * 0.35, np.linalg.norm(piece.v * np.concatenate([side, np.ones((len(side), 2))], 1) - c, axis=1))
+    if hold is not None:
+        near *= smoothstep(0.009, 0.016, np.linalg.norm(piece.v[:, None] - hold[None], axis=2).min(1))
     before = piece.v.copy()
     piece.smooth(rounds, 0.5, near)
     # What the evening took away in height is given back.
@@ -42,6 +44,109 @@ def soften(p, piece, center, radius=0.04, rounds=40, lift=0.0):
     if near.max() > 0.5:
         piece.v += n * (max(float(lost[near > 0.5].mean()), 0.0) + lift) * near[:, None]
     return piece
+
+
+def coarsen(piece, centers, radius, least, hold):
+    """Merges the corners of a garment that lie closer together than least around some places. A mesh so fine gets no texel of its own there, which shows as black specks. What lies close to a point of hold stays."""
+    v = piece.v
+    near = np.any([np.linalg.norm(v - c, axis=1) < radius for c in centers], axis=0) & (np.linalg.norm(v[:, None] - hold[None], axis=2).min(1) > 0.012)
+    into = np.arange(len(v))
+    free = near.copy()
+    for i in np.nonzero(near)[0]:
+        if free[i]:
+            close = np.nonzero(free & (np.linalg.norm(v - v[i], axis=1) < least))[0]
+            into[close], free[close] = i, False
+            v[i] = v[close].mean(0)
+    faces = []
+    for face in piece.f:
+        corners = list(dict.fromkeys(into[k] for k in face if k >= 0))
+        if len(corners) > 2:
+            faces.append(corners + [-1] * (4 - len(corners)))
+    piece.f = np.array(faces)
+
+
+def bust_tips(p):
+    """Where the two tips of the bust are. The vertices that shape a nipple tell it, which is not the foremost point of a bust that points outward."""
+    moved, by = p.source.target("breast/nipple-point-decr")
+    share = np.linalg.norm(by, axis=1)
+    return [(p.h.v[moved] * (share * (p.h.v[moved, 0] * side > 0))[:, None]).sum(0) / share[p.h.v[moved, 0] * side > 0].sum() for side in (-1.0, 1.0)]
+
+
+def lift_bust(p, rise=0.03):
+    """Carries the bust higher on the chest, as a supporting bodice holds it. Call before anything is cut from the body."""
+    tips = bust_tips(p)
+
+    def lifted(v):
+        share = np.max([smoothstep(0.125, 0.03, np.hypot(v[:, 0] - t[0], v[:, 1] - t[1])) * smoothstep(t[2] - 0.12, t[2] - 0.05, v[:, 2]) for t in tips], axis=0)
+        return v + np.array([0.0, rise, 0.0]) * share[:, None]
+
+    body = p.h.v[p.body_vertices]
+    p.h.v[p.body_vertices], p.v = lifted(body), lifted(p.v)
+    p.body = surface.Body(p.v, p.quads, p.vw)
+    p.n = p.body.n
+    p.apex = p.apex + np.array([0.0, rise, 0.0])
+    p.marks["bust"] += rise
+    p.marks["under"] += rise * 0.6
+
+
+def round_bust(p, radius=0.038):
+    """Rounds the tips of the bust off the body, before anything is cut from it, so that cloth lies on them as on one smooth form. Each becomes part of the ball that fits best around it."""
+    tips = bust_tips(p)
+
+    def rounded(v):
+        out = v.copy()
+        for spot in tips:
+            away = np.linalg.norm(v - spot, axis=1)
+            ring = p.v[(np.linalg.norm(p.v - spot, axis=1) > radius) & (np.linalg.norm(p.v - spot, axis=1) < radius * 1.7)]
+            solved = np.linalg.lstsq(np.c_[2 * ring, np.ones(len(ring))], (ring ** 2).sum(1), rcond=None)[0]
+            middle = solved[:3]
+            size = math.sqrt(solved[3] + middle @ middle)
+            way = v - middle
+            far = np.linalg.norm(way, axis=1)
+            out += way / far[:, None] * ((size - far) * smoothstep(radius * 1.25, radius * 0.75, away))[:, None]
+        return out
+
+    body = p.h.v[p.body_vertices]
+    p.h.v[p.body_vertices], p.v = rounded(body), rounded(p.v)
+    p.body = surface.Body(p.v, p.quads, p.vw)
+    p.n = p.body.n
+
+
+def jiggle_bones(p, bust=0.9, seat=0.7):
+    """Gives each breast and each side of the seat a bone of its own, which the game lets bounce. Call it last: it hands a share of the weights of the skin, and of all that lies on it, to those bones."""
+    trunk = ("Hips", "Spine", "Chest", "UpperChest", "LeftShoulder", "RightShoulder")
+    pelvis = ("Hips", "Spine", "LeftUpperLeg", "RightUpperLeg")
+    parts = []
+    for side, name in ((1, "Left"), (-1, "Right")):
+        tip = next(t for t in bust_tips(p) if t[0] * side > 0)
+        behind = (p.v[:, 0] * side > 0.05) & (p.v[:, 0] * side < 0.12) & (p.v[:, 1] > p.y("crotch")) & (p.v[:, 1] < p.y("hip+0.03"))
+        rear = p.v[behind][np.argmin(p.v[behind, 2])]
+        chest = lambda v, t=tip: bust * smoothstep(0.115, 0.035, np.hypot(v[:, 0] - t[0], v[:, 1] - t[1])) * smoothstep(t[2] - 0.13, t[2] - 0.055, v[:, 2]) * smoothstep(0.012, 0.065, np.abs(v[:, 0]))
+        cheek = lambda v, r=rear: seat * smoothstep(0.11, 0.03, np.hypot(v[:, 0] - r[0], v[:, 1] - r[1])) * smoothstep(r[2] + 0.11, r[2] + 0.035, v[:, 2])
+        parts.append((f"Jiggle_Bust{name}", "UpperChest", tip - (0, 0, 0.08), trunk, chest))
+        parts.append((f"Jiggle_Seat{name}", "Hips", rear + (0, 0, 0.07), pelvis, cheek))
+    for bone, parent, spot, _, _ in parts:
+        p.sk.add(bone, parent, spot)
+
+    def handed(v, w, spots):
+        w = p.pad(w).copy()
+        before = w.copy()
+        for bone, _, _, carriers, field in parts:
+            columns = [p.sk.names.index(b) for b in carriers]
+            share = np.minimum(field(spots), 1.0)
+            given = before[:, columns] * share[:, None]
+            given = np.minimum(given, w[:, columns])
+            w[:, columns] -= given
+            w[:, p.sk.names.index(bone)] += given.sum(1)
+        return w
+
+    p.w = handed(p.h.v, p.w, p.h.v)
+    for piece in p.pieces:
+        if piece.surface in ("Outfit", "Cloth"):
+            # What lies on the skin bounces as the skin below it does, or that would come through.
+            spots = p.body.nearest(piece.v)[0]
+            close = np.linalg.norm(piece.v - spots, axis=1) < 0.03
+            piece.w = handed(piece.v, piece.w, np.where(close[:, None], spots, piece.v))
 
 
 def both_sides(w):
@@ -396,3 +501,15 @@ def thinned(p, piece, share):
     carried = old.nearest(piece.v)[2]
     piece.w, piece.fit, piece.uv = carried[:, :-2], carried[:, -2:], None
     return piece
+
+
+def fine_lashes(p, share=0.6):
+    """Draws the tips of the lashes in toward their roots, which leaves a finer line along the lids."""
+    faces = np.concatenate([p.source.faces_of(f"helper-{s}-eyelashes-{k}") for s in "lr" for k in p.lashes])
+    index = np.unique(p.source.faces[faces])
+    v = p.h.v[index]
+    spots, _, _ = p.body.nearest(v)
+    # What lies on the skin is a root; everything else is pulled toward the nearest one.
+    roots = v[np.linalg.norm(v - spots, axis=1) < 0.0006]
+    near = roots[np.linalg.norm(v[:, None] - roots[None], axis=2).argmin(1)]
+    p.h.v[index] = near + (v - near) * share

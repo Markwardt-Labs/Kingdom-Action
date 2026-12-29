@@ -51,8 +51,7 @@ class Tresses:
         self.obstacles = [(np.asarray(c, float), np.asarray(s, float) * np.ones(3)) for c, s in obstacles]
         self.guides = []
         self.chains = None
-        if cap:
-            self.h.cap(shade=cap)
+        self.cover = self.h.cap(shade=cap) if cap else None
 
     def on_head(self, stops):
         """Points above the skin of the head: (azimuth, elevation, lift), or plain places in meters given as arrays."""
@@ -69,7 +68,7 @@ class Tresses:
         """Adds one guide drawn by hand."""
         self.guides.append((np.asarray(path, float), more))
 
-    def grown(self, count, length, comb, lift=0.5, volume=0.04, gravity=0.3, stiff=0.8, layers=0.35, spread=0.3, front_length=1.0, front=0, back=180, low=None, high=90, margin=3, messy=0.2, face=True, size_of=None, **more):
+    def grown(self, count, length, comb, lift=0.5, volume=0.04, gravity=0.3, stiff=0.8, layers=0.35, spread=0.3, front_length=1.0, front=0, back=180, low=None, high=90, margin=3, messy=0.2, face=True, size_of=None, bloom=0.0, **more):
         """Grows guides from places spread over the head."""
         h, r = self.h, self.r
         roots = h.roots(count, jitter=0.3, margin=margin, front=front, back=back, low=low, high=high)
@@ -81,11 +80,20 @@ class Tresses:
         off = volume * lerp(0.25, 1.15, smoothstep(-10, 75, el)) + 0.006
         paths = h.grow(roots, size, start, comb, gravity=gravity, clearance=off, stiff=stiff, step=0.014, spread=spread, face=face)
         for q, e in zip(paths, el):
+            if bloom:
+                # Lying close to the head, the hair can still stand off the back further down.
+                out = unit((q - h.center) * (1, 0, 1))
+                q = q + out * (bloom * r.uniform(0.2, 1.0) * smoothstep(h.eye[1] - 0.16 * h.scale, h.eye[1] - 0.5 * h.scale, q[:, 1]))[:, None]
             # Hair on top begins broad, hair low at the neck thin, so that no cut ends show.
             self.guides.append((q, {"start": lerp(0.2, 0.5, smoothstep(5, 40, e)), **more}))
         return paths
 
-    def waved(self, path, wave, length, phase, swell=0.3, height=None, rise=0.4):
+    def hug(self, points, near):
+        """How far waves and locks spread at each point: by near beside the head, growing to all of it at the shoulders."""
+        eye, scale = self.h.eye[1], self.h.scale
+        return lerp(near, 1.0, smoothstep(eye, eye - 0.22 * scale, points[:, 1]))
+
+    def waved(self, path, wave, length, phase, swell=0.3, height=None, rise=0.4, near=1.0):
         """Lays a wave over a guide. Guides beside each other swing together, since the wave is counted from the same height."""
         c = surface.catmull(path, max(int(np.linalg.norm(np.diff(path, axis=0), axis=1).sum() / 0.012), 12))
         along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))])
@@ -94,7 +102,7 @@ class Tresses:
         origin = along[np.argmax(below)] if below.any() else along[-1]
         a = 2 * math.pi * (along - origin) / length + phase
         t, side, up = frames_of(c, self.h.center)
-        grow = smoothstep(0, swell, along)
+        grow = smoothstep(0, swell, along) * self.hug(c, near)
         return c + side * (wave * grow * np.sin(a))[:, None] + up * (wave * rise * grow * np.sin(a + 1.3))[:, None]
 
     def curled(self, path, radius, pitch, phase, turn=1, swell=0.06, tail=0.3, detail=9):
@@ -114,34 +122,35 @@ class Tresses:
         self.chains = self.h.groups(long, azimuths, joints, below)
         return self.chains
 
-    def clumps(self, children=(1, 4, 3), widths=(0.07, 0.034, 0.011), spread=0.034, wave=0.026, wave_length=0.21, turn=0.35, flat=(0.3, 0.42, 0.6), sides=(6, 5, 4), segments=(16, 18, 16), shades=(0.8, 1.0, 1.1), least=0.007, close=0.35, loose=0.012, taper=(0.55, 0.14)):
-        """Draws the locks of all guides. Turn says how much the waves differ from one side of the head to the next."""
+    def clumps(self, children=(1, 4, 3), widths=(0.07, 0.034, 0.011), spread=0.034, wave=0.026, wave_length=0.21, turn=0.35, flat=(0.3, 0.42, 0.6), sides=(6, 5, 4), segments=(16, 18, 16), shades=(0.8, 1.0, 1.1), least=0.007, close=0.35, loose=0.012, taper=(0.55, 0.14), swell=0.3, pinch=1.0, near=1.0, crowd=1.0):
+        """Draws the locks of all guides. Turn says how much the waves differ from one side of the head to the next, swell how far along a lock its wave has grown to its full width, pinch how close together the locks of a guide begin, near how much of the waves and of the room between locks is left beside the head, crowd how many more segments the locks have near their roots, where they bend over the skull."""
         h, r = self.h, self.r
         for path, more in self.guides:
-            k = {**dict(children=children, widths=widths, spread=spread, wave=wave, wave_length=wave_length, size=1.0, least=least, close=close), **more}
+            k = {**dict(children=children, widths=widths, spread=spread, wave=wave, wave_length=wave_length, size=1.0, least=least, close=close, swell=swell, pinch=pinch, near=near), **more}
             low = path[-max(len(path) // 3, 1):].mean(0) - h.center
             azimuth = math.degrees(math.atan2(low[0], low[2]))
             phase = math.radians(azimuth) * turn * 6 + r.normal() * 0.5
-            c = even(clear(h, self.waved(path, k["wave"], k["wave_length"], phase), k["least"], self.obstacles))
+            c = even(clear(h, self.waved(path, k["wave"], k["wave_length"], phase, k["swell"], near=k["near"]), k["least"], self.obstacles))
             t, side, up = frames_of(c, h.center)
             s = np.linspace(0, 1, len(c))
-            gather = lerp(1.0, k["close"], smoothstep(0.35, 1.0, s))
+            gather = lerp(1.0, k["close"], smoothstep(0.35, 1.0, s)) * lerp(k["pinch"], 1.0, smoothstep(0.0, 0.25, s))
             own = 1 + r.normal() * h.vary
+            wide = self.hug(c, k["near"])
             for level, count in enumerate(k["children"]):
                 for i in range(count):
                     x = 0.0 if level == 0 and count == 1 else (i + 0.5) / count * 2 - 1 + r.uniform(-0.25, 0.25)
                     y = (0.0, r.uniform(0.0, 0.45), r.uniform(0.1, 0.7))[level]
                     drift = r.normal(size=2) * loose * (0.5, 1, 2)[level]
-                    q = c + side * (x * k["spread"] * k["size"] * gather + drift[0] * s ** 1.5)[:, None] + up * (y * k["spread"] * 0.5 * k["size"] * gather + abs(drift[1]) * s ** 1.5)[:, None]
+                    q = c + side * ((x * k["spread"] * k["size"] * gather + drift[0] * s ** 1.5) * wide)[:, None] + up * ((y * k["spread"] * 0.5 * k["size"] * gather + abs(drift[1]) * s ** 1.5) * wide)[:, None]
                     wobble = r.uniform(0, 6.28)
-                    q = q + side * (k["wave"] * 0.16 * level * np.sin(s * 9 + wobble) * smoothstep(0, 0.3, s))[:, None]
+                    q = q + side * (k["wave"] * 0.16 * level * np.sin(s * 9 + wobble) * smoothstep(0, 0.3, s) * wide)[:, None]
                     cut = r.uniform((0.92, 0.8, 0.7)[level], 1.0)
                     q = q[: max(int(len(q) * cut), 8)]
                     if level:
                         q = clear(h, q, k["least"], self.obstacles)
                     q = even(q, 6)
                     bright = shades[level] * own * lerp(0.94, 1.08, r.uniform())
-                    h.lock(q, k["widths"][level] * k["size"] * r.uniform(0.85, 1.15), flat=flat[level], segments=segments[level], sides=sides[level], taper=(k.get("start", taper[0]), taper[1]), grow=0.1, shade=bright)
+                    h.lock(q, k["widths"][level] * k["size"] * r.uniform(0.85, 1.15), flat=flat[level], segments=segments[level], sides=sides[level], taper=(k.get("start", taper[0]), taper[1]), grow=0.1, shade=bright, crowd=crowd)
 
     def curls(self, count=2, width=0.02, radius=0.02, pitch=0.075, spread=0.03, flat=0.75, sides=5, least=0.012, vary=0.3, shades=(0.78, 1.12), taper=(0.6, 0.1), close=0.7, detail=9, tip=0.0):
         """Draws every guide as a few corkscrew curls."""

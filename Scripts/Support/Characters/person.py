@@ -233,8 +233,8 @@ class Person:
         base = field[: len(self.body_vertices)]
         self.hidden[self.body_vertices[base < -margin]] = True
 
-    def shell(self, field, offset=0.006, smooth=0, least=0.003, shape=None, fit=None, hide=True, rim=True, body=None, taut=0.5, even=3, **looks):
-        """Cuts a piece of clothing out of the body along a field and lifts it off the skin. Even smooths the line of the cut."""
+    def shell(self, field, offset=0.006, smooth=0, least=0.003, shape=None, fit=None, hide=True, rim=True, body=None, taut=0.5, even=3, upright=False, **looks):
+        """Cuts a piece of clothing out of the body along a field and lifts it off the skin. Even smooths the line of the cut; upright drops the rim straight under the edge."""
         if even:
             field = self.evened(field, even)
         extra = [self.n, self.vw, self.soft] + ([fit] if fit is not None else [])
@@ -258,7 +258,8 @@ class Person:
             count = len(piece.v)
             vs, fs, ws, ft = [piece.v], [piece.f], [w], [piece.fit]
             for l, closed in rims(piece.f[:, :3]):
-                inner = lerp(piece.v[l], v[l] - n[l] * 0.004, 1.0)
+                depth = ((piece.v[l] - v[l]) * n[l]).sum(1, keepdims=True) + 0.004
+                inner = piece.v[l] - n[l] * depth if upright else v[l] - n[l] * 0.004
                 k = len(l)
                 a = np.arange(k if closed else k - 1)
                 b = (a + 1) % k
@@ -597,6 +598,11 @@ class Person:
             skin.save(maps["normal"], f"{base}_Outfit_N.webp", 95)
             for o in hair_objects:
                 o.hide_render = False
+        # Cloth that swings away must leave no shade painted on the skin.
+        if any(p.looks.get("sways") for p in worn):
+            objects[0].hide_render = True
+            still = surface.join([Piece(p.v, p.f) for p in worn if not p.looks.get("sways")])
+            bake.add_object("Still", still.v, still.f)
         canvas = skin.Canvas(source, skin_size)
         open_sky = bake.plain_ao(body, skin_size, "Skin", samples=cost["skin"])
         relief = np.clip((open_sky[..., 1] - 0.5) * 9, -1, 1)
@@ -652,6 +658,8 @@ class Person:
             i = source.vertices_of(g)
             z = h.v[i, 2]
             colors[i, :3] *= (0.35 + 0.65 * smoothstep(np.percentile(z, 5), np.percentile(z, 80), z))[:, None]
+            # Teeth at the sides can lie in the shadow of the cheeks, where they would otherwise glint at the corners of the mouth.
+            colors[i, :3] *= lerp(1.0, self.look.get("side_teeth", 1.0), smoothstep(0.006, 0.018, np.abs(h.v[i, 0])))[:, None]
         surfaces.append(body_surface(mouth, "Mouth", True, colors, h.normals(mouth)))
         if self.lashes:
             lash = np.concatenate([source.faces_of(f"helper-{s}-eyelashes-{k}") for s in "lr" for k in self.lashes])
@@ -785,4 +793,5 @@ class Person:
                     open_rays += 1 if hit is None else hit / 0.16 * 0.8
                 shade[i] = open_rays / len(d)
             c = np.array(np.broadcast_to(np.asarray(p.looks["colors"], float), (len(p.v), 3)))
-            p.looks["colors"] = c * (0.32 + 0.75 * smoothstep(0.0, 0.8, shade))[:, None]
+            low = p.looks.get("least_light", 0.32)
+            p.looks["colors"] = c * (low + (1.07 - low) * smoothstep(0.0, 0.8, shade))[:, None]

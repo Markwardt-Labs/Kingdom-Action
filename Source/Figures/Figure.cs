@@ -48,6 +48,7 @@ internal sealed partial class Figure : Node3D
 
         Motion = new Animator(Skeleton, reels);
         Face = new Face(Skeleton, meshes);
+        jiggle = new(Skeleton);
         rig = swing;
         this.swing = swing.Hang(Skeleton, member);
         head = Skeleton.FindBone("Head");
@@ -65,6 +66,7 @@ internal sealed partial class Figure : Node3D
     private readonly List<MeshInstance3D> meshes;
     private readonly List<(ShaderMaterial Material, string Part)> tinted = [];
     private readonly SwingRig rig;
+    private readonly Jiggle jiggle;
     private readonly SpringBoneSimulator3D? swing;
     private readonly int head;
     private readonly int weapon;
@@ -74,6 +76,8 @@ internal sealed partial class Figure : Node3D
     private float vanished;
     private float thinned;
     private Vector3 blowing;
+    private Vector3 wind;
+    private float stirred;
 
     /// <summary>Whose body it is.</summary>
     public CastMember Member { get; }
@@ -167,19 +171,19 @@ internal sealed partial class Figure : Node3D
     public Transform3D Joint(string bone)
         => Skeleton.FindBone(bone) is >= 0 and int place ? Skeleton.GlobalTransform * Skeleton.GetBoneGlobalPose(place) : GlobalTransform;
 
-    /// <summary>Lets hair and cloth hang as they would at rest, after the body has been put somewhere else.</summary>
+    /// <summary>Lets everything that swings or bounces come to rest, after the body has been put somewhere else.</summary>
     public void Settle()
-        => swing?.Reset();
+    {
+        swing?.Reset();
+        jiggle.Reset();
+    }
 
     /// <summary>Lets a wind blow through hair and cloth, for whoever runs without getting anywhere.</summary>
     /// <param name="wind">Which way, and how hard.</param>
     public void Blow(Vector3 wind)
     {
-        if (swing is not null && wind.DistanceTo(blowing) > 0.02f)
-        {
-            blowing = wind;
-            rig.Blow(swing, wind);
-        }
+        this.wind = wind;
+        Stir();
     }
 
     /// <summary>Lets time pass and shows the body as it is then.</summary>
@@ -196,6 +200,13 @@ internal sealed partial class Figure : Node3D
     {
         Motion.Show();
         Face.Advance(delta);
+        jiggle.Advance(delta);
+
+        if (Member.HasFlowingHair || Member.HasFlowingSkirt)
+        {
+            stirred += delta;
+            Stir();
+        }
 
         if (flashLeft > 0)
         {
@@ -226,5 +237,21 @@ internal sealed partial class Figure : Node3D
     {
         Transform3D back = Grip.AffineInverse();
         return held.Mesh.GetFaces().Max(point => (back * point).Y);
+    }
+
+    private void Stir()
+    {
+        if (swing is null)
+        {
+            return;
+        }
+
+        Vector3 pull = Member.HasFlowingHair || Member.HasFlowingSkirt ? wind + rig.Breeze(IsInsideTree() ? GlobalBasis : Basis, stirred) : wind;
+
+        if (pull.DistanceTo(blowing) > 0.02f)
+        {
+            blowing = pull;
+            rig.Blow(swing, Member, pull);
+        }
     }
 }

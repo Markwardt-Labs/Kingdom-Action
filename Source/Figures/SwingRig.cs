@@ -17,19 +17,37 @@ internal sealed class SwingRig
 
     private readonly float hairWeight = 0.6f;
     private readonly float clothWeight = 2.2f;
+    private readonly float silkWeight = 1.4f;
+    private readonly float silkGust = 0.5f;
 
     /// <summary>Lets a wind blow through everything that swings.</summary>
     /// <param name="swing">What swings it.</param>
+    /// <param name="member">Whose it is.</param>
     /// <param name="wind">Which way, and how hard.</param>
-    public void Blow(SpringBoneSimulator3D swing, Vector3 wind)
+    public void Blow(SpringBoneSimulator3D swing, CastMember member, Vector3 wind)
     {
         for (int index = 0; index < swing.SettingCount; index++)
         {
-            bool isHair = swing.GetRootBoneName(index).StartsWith("Hair_", StringComparison.Ordinal);
-            Vector3 pull = (Vector3.Down * (isHair ? hairWeight : clothWeight)) + (wind * (isHair ? 0.55f : 0.08f));
+            string root = swing.GetRootBoneName(index);
+            bool isHair = root.StartsWith("Hair_", StringComparison.Ordinal);
+            bool isSilk = IsSilk(member, root);
+            // A headwind as hard as a run would fling a light panel back between the legs and out of sight.
+            Vector3 gust = isSilk ? wind.LimitLength(silkGust) : wind;
+            Vector3 pull = (Vector3.Down * (isHair ? hairWeight : isSilk ? silkWeight : clothWeight)) + (gust * (isHair ? 0.55f : isSilk ? 0.8f : 0.08f));
             swing.SetGravity(index, pull.Length());
             swing.SetGravityDirection(index, pull.Normalized());
         }
+    }
+
+    /// <summary>The slow gusts that keep flowing hair in motion while its owner stands still.</summary>
+    /// <param name="body">How the one whose hair it is stands in the world.</param>
+    /// <param name="seconds">How long they have been there.</param>
+    /// <returns>A wind toward their left and back that rises and falls.</returns>
+    public Vector3 Breeze(Basis body, float seconds)
+    {
+        float side = 0.18f + (0.14f * MathF.Sin(seconds * 1.7f)) + (0.07f * MathF.Sin(seconds * 3.1f));
+        float back = 0.12f + (0.08f * MathF.Sin(seconds * 1.1f));
+        return (body.X.Normalized() * side) - (body.Z.Normalized() * back);
     }
 
     /// <summary>Gives a skeleton its swinging chains.</summary>
@@ -57,14 +75,15 @@ internal sealed class SwingRig
         for (int index = 0; index < chains.Count; index++)
         {
             bool isHair = chains[index][0].StartsWith("Hair_", StringComparison.Ordinal);
+            bool isSilk = IsSilk(member, chains[index][0]);
             swing.SetRootBoneName(index, chains[index][0]);
             swing.SetEndBoneName(index, chains[index][^1]);
             swing.SetExtendEndBone(index, true);
             swing.SetEndBoneLength(index, 0.06f);
             swing.SetEndBoneDirection(index, SkeletonModifier3D.BoneDirection.FromParent);
-            swing.SetStiffness(index, isHair ? 2.6f : 0.9f);
-            swing.SetDrag(index, isHair ? 0.55f : 0.42f);
-            swing.SetGravity(index, isHair ? hairWeight : clothWeight);
+            swing.SetStiffness(index, isHair ? (member.HasFlowingHair ? 1.3f : 2.6f) : isSilk ? 0.5f : 0.9f);
+            swing.SetDrag(index, isHair ? (member.HasFlowingHair ? 0.42f : 0.55f) : isSilk ? 0.28f : 0.42f);
+            swing.SetGravity(index, isHair ? hairWeight : isSilk ? silkWeight : clothWeight);
             swing.SetRadius(index, isHair ? 0.022f : 0.02f);
             swing.SetEnableAllChildCollisions(index, true);
         }
@@ -79,6 +98,10 @@ internal sealed class SwingRig
         swing.AddChild(skull);
         return swing;
     }
+
+    // The banner and other cloth keep their weight; only the panels that hang from the belt are light.
+    private bool IsSilk(CastMember member, string root)
+        => member.HasFlowingSkirt && (root.StartsWith("Cloth_Front", StringComparison.Ordinal) || root.StartsWith("Cloth_Back", StringComparison.Ordinal));
 
     // A capsule from one joint to the next, carried by the first.
     private void Guard(Skeleton3D skeleton, SpringBoneSimulator3D swing, string name, string from, string to, float radius)

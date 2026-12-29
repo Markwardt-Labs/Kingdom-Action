@@ -7,6 +7,8 @@ render_mode cull_disabled;
 uniform sampler2D strand_map : source_color, hint_default_white, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec2 strand_size = vec2(1.0);
 uniform vec3 tint : source_color = vec3(1.0);
+// How strongly the painted strands darken and lighten the hair.
+uniform float strand_depth : hint_range(0.0, 1.0) = 1.0;
 
 varying vec3 place;
 
@@ -18,7 +20,7 @@ void fragment() {
 	float glow = burn(place, FRAGCOORD.xy, IN_SHADOW_PASS);
 	vec3 painted = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * tint;
 	float grain = dot(texture(strand_map, UV * strand_size).rgb, vec3(0.34));
-	ALBEDO = painted * clamp(grain * 2.6 + 0.25, 0.0, 2.0);
+	ALBEDO = painted * mix(1.0, clamp(grain * 2.6 + 0.25, 0.0, 2.0), strand_depth);
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.3;
 

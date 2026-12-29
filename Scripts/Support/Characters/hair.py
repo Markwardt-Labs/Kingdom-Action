@@ -138,11 +138,16 @@ class Hair:
 
     # Drawing.
 
-    def lock(self, path, width=0.03, flat=0.45, segments=14, wave=0.0, waves=3.0, curl=0.0, curls=5.0, phase=None, taper=(0.35, 0.25), tip=0.0, twist=0.0, shade=1.0, sides=6, light=None, grow=0.35, out=None, surface_name="Hair", colors=None, keep=True):
-        """One lock along a path. Waves swing sideways, curls wind around the path."""
+    def lock(self, path, width=0.03, flat=0.45, segments=14, wave=0.0, waves=3.0, curl=0.0, curls=5.0, phase=None, taper=(0.35, 0.25), tip=0.0, twist=0.0, shade=1.0, sides=6, light=None, grow=0.35, out=None, surface_name="Hair", colors=None, keep=True, crowd=1.0):
+        """One lock along a path. Waves swing sideways, curls wind around the path. A crowd above one places more of the segments near the root."""
         phase = self.random.uniform(0, 6.28) if phase is None else phase
-        c = surface.catmull(path, segments + 1)
-        s = np.linspace(0, 1, segments + 1)
+        s = np.linspace(0, 1, segments + 1) ** crowd
+        if crowd == 1:
+            c = surface.catmull(path, segments + 1)
+        else:
+            fine = surface.catmull(path, (segments + 1) * 6)
+            along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))])
+            c = np.stack([np.interp(s * along[-1], along, fine[:, k]) for k in range(3)], 1)
         t = unit(np.gradient(c, axis=0))
         outward = c - self.center if out is None else np.broadcast_to(out, c.shape)
         outward = outward * np.array([1, 0.25, 1]) + np.array([0, 0.02, 0])
