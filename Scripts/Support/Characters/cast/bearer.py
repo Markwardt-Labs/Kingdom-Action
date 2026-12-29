@@ -65,7 +65,7 @@ def cleaver():
     pieces = g.handle(-0.10, 0.085, 0.019, "#4a2c18", turns=7)
     pieces.append(surface.lathe([(0.0, -0.13), (0.021, -0.126), (0.026, -0.112), (0.02, -0.098), (0.0, -0.097)], 8, material="iron", color=b.iron))
     outline = [(-0.022, 0.08), (-0.026, 0.2), (-0.03, 0.44), (-0.012, 0.462), (0.05, 0.452), (0.112, 0.40), (0.118, 0.33), (0.104, 0.315), (0.112, 0.25), (0.098, 0.18), (0.045, 0.145), (0.022, 0.13), (0.02, 0.08)]
-    pieces.append(g.turned(surface.blade(outline, 0.017, 0.013, material="iron", color="#6d625a", wear=0.95)))
+    pieces.append(b.edged(surface.blade(outline, 0.017, 0.013, material="iron", color="#6d625a", wear=0.95)))
     pieces.append(surface.lathe([(0.0, 0.076), (0.026, 0.076), (0.03, 0.09), (0.024, 0.102), (0.0, 0.102)], 8, material="rust", color=b.rust))
     # A hole in the corner, seen from both sides.
     for s in (-1, 1):
@@ -198,23 +198,28 @@ def acts(p, libraries):
     """Slow, sure of his door, and never quite awake behind it."""
     import brawls
     from act import breathe, change
-    from brawls import planted, told, weapon
+    from brawls import planted, weapon
     from fights import Fighter, flex, gait, nudge, shake
     from gestures import bump
+    from limbs import Limbs
     from moves import fist, wave
 
     f = Fighter(p, libraries, 0.46)
+    arms = Limbs(f)
 
-    def door(at, out, up=(0, 1, 0), pole=(0.9, -0.5, -0.3), on="world"):
-        """The left fist, told by where the door looks and where its top is."""
-        up = unit(np.asarray(up, float))
-        out = np.asarray(out, float)
-        out = unit(out - up * (out @ up))
-        return fist(f.who, "Left", at, up, np.cross(out, up), pole=pole, on=on)
+    def door(looks, top=(0, 1, 0), **arm):
+        """The left arm behind the door: where that looks and where its top is."""
+        return {**dict(swing=36, out=20, turn=52, bend=80), **arm, "door": (looks, top)}
 
-    held = lambda shaft, left: dict(shaft=shaft, left=left)
-    stand = told(f, change(f.rest, hips=(-0.010, -0.030, -0.030), turn=(10, 10, 3), spine=(-4, 24, -4), look=(6, 8, 6), shoulders=(0, -4), shaft=weapon((-0.245, 0.340, 0.130), (-0.08, -0.45, 0.89), (0, -0.89, -0.45), pole=(-0.6, 0.0, -1)),
-                           left=door((0.110, 0.400, 0.330), (0.42, -0.06, 0.9), (0.10, 1, -0.06)), **planted((0.130, 0.055), (-0.115, -0.050), (30, -30))))
+    def laid(at, looks, top, pole):
+        """The door where it lies on the ground."""
+        top = unit(np.asarray(top, float))
+        looks = unit(np.asarray(looks, float) - top * (np.asarray(looks, float) @ top))
+        return fist(f.who, "Left", at, top, np.cross(looks, top), pole=pole, on="world")
+
+    hanging = dict(swing=0, out=17, turn=12, bend=24, along=(-0.14, -0.35, 0.93))
+    stand = arms(change(f.rest, hips=(-0.010, -0.030, -0.030), turn=(10, 10, 3), spine=(-4, 20, -4), look=(6, 8, 6), shoulders=(0, -2), **planted((0.130, 0.055), (-0.115, -0.050), (30, -30))),
+                 hanging, door((0.42, -0.04, 0.9), (0.06, 1, 0), swing=12, out=20, turn=40, bend=58))
 
     def dozing(t, q):
         q = breathe(q, t, 2.5, 2.6)
@@ -222,92 +227,103 @@ def acts(p, libraries):
         sag = float(smoothstep(0.2, 2.5, t) * smoothstep(2.95, 2.75, t))
         hoist = bump(t, 2.72, 3.25, 0.3)
         about = bump(t, 3.2, 4.8, 0.25)
-        q = nudge(q, hips=(0.010 * wave(t, 5.0), -0.010 * sag + 0.012 * hoist, 0), turn=(0, 0, 2 * wave(t, 5.0)), spine=(5 * about, 6 * sag - 5 * hoist, 2 * sag), look=(-30 * about * math.cos((t - 3.2) / 1.6 * math.pi) - 4 * sag, 22 * sag - 14 * hoist, 9 * sag - 6 * about),
-                  left=(-0.004 * sag, -0.050 * sag + 0.035 * hoist, 0.004 * sag), shaft=(0.004 * wave(t, 2.5), 0.006 * wave(t, 2.5, 0.1), 0.008 * wave(t, 5.0, 0.2)))
-        q["shoulders"] = (q["shoulders"][0] + 14 * hoist - 6 * sag, q["shoulders"][1])
-        return q
+        q = nudge(q, hips=(0.010 * wave(t, 5.0), -0.010 * sag + 0.012 * hoist, 0), turn=(0, 0, 2 * wave(t, 5.0)), spine=(5 * about, 6 * sag - 5 * hoist, 2 * sag), look=(-30 * about * math.cos((t - 3.2) / 1.6 * math.pi) - 4 * sag, 22 * sag - 14 * hoist, 9 * sag - 6 * about))
+        l, r = q["shoulders"]
+        q["shoulders"] = (l + 12 * hoist - 5 * sag, r)
+        return arms(q, {**hanging, "swing": 1.5 * wave(t, 2.5), "bend": 24 + 3 * wave(t, 5.0, 0.2)}, door((0.42, -0.04 - 0.08 * sag, 0.9), (0.06, 1, 0.08 * sag), swing=12 - 4 * sag + 6 * hoist, out=20, turn=40, bend=58 - 12 * sag + 14 * hoist))
     f.loop("Idle", 5.0, stand, tune=dozing)
 
-    ready = told(f, change(f.rest, hips=(0.0, -0.060, -0.030), turn=(-14, 14, 0), spine=(-6, 26, 0), look=(0, 6, 5), shoulders=(4, 8), shaft=weapon((-0.375, 0.790, 0.090), (0.12, 0.62, -0.77), (0.0, 0.77, 0.62), pole=(-1, -0.4, -0.1)),
-                           left=door((0.080, 0.440, 0.375), (0.22, 0.0, 1), (0.05, 1, -0.03)), **planted((0.120, 0.125), (-0.120, -0.095), (12, -44), 0.4)))
+    raised = dict(swing=18, out=38, turn=-10, bend=98, along=(-0.14, 0.95, 0.20))
+    ready = arms(change(f.rest, hips=(0.0, -0.060, -0.030), turn=(-14, 14, 0), spine=(-6, 22, 0), look=(0, 6, 5), shoulders=(4, 6), **planted((0.120, 0.125), (-0.120, -0.095), (12, -44), 0.4)), raised, door((0.24, 0.0, 1), (0.03, 1, 0)))
 
     def stamping(t, q):
         a = wave(t, 2.0)
         return nudge(q, hips=(0.014 * a, 0.008 * wave(t, 2.0, 0.1, 2), 0), turn=(2 * a, 0, 2.5 * a), spine=(-3 * a, 2 * wave(t, 2.0, 0.1, 2), -3 * a), look=(3 * wave(t, 2.0, 0.1), 2 * wave(t, 2.0, 0.05, 2), 6 * wave(t, 2.0, -0.08)),
-                     shaft=(0.004 * a, 0.016 * wave(t, 2.0, 0.2, 2), 0.010 * wave(t, 2.0, 0.1)), left=(0.004 * a, 0.010 * wave(t, 2.0, 0.05, 2), 0.008 * wave(t, 2.0, 0.3)))
+                     shaft=(0.004 * a, 0.012 * wave(t, 2.0, 0.2, 2), 0.010 * wave(t, 2.0, 0.1)), left=(0.004 * a, 0.008 * wave(t, 2.0, 0.05, 2), 0.006 * wave(t, 2.0, 0.3)))
     f.loop("Ready", 2.0, ready, tune=stamping)
 
     # He waddles, and when he runs the door goes first.
-    slow = dict(knees=0.03, hips=(0, -0.012, 0), turn=(0, 6, 0), spine=(0, 12, 0), look=(0, 6, 0), shoulders=(2, 0), shaft=dict(at=(-0.285, 0.440, 0.070), along=(-0.20, -0.45, 0.87), edge=(0, 0.87, 0.45), on="chest", right_pole=(-0.8, 0.0, -0.8)), left=door((0.105, 0.450, 0.375), (0.42, 0.08, 1), (0.05, 1, -0.08)))
-    waddle = lambda long, size, phase: lambda t, q: nudge(q, look=(0, 2 * wave(t, long, phase * 2, 2), -size * wave(t, long, phase - 0.25)), left=(0, 0.010 * wave(t, long, phase * 2 + 0.2, 2), 0))
-    f.loop("Walk", 1.2, slow, base="Walk_Loop", base_time=lambda t: t * 1.33333 / 1.2, tune=gait(1.2, 7, 8, 7, 0.022, bob=0.008, line=1.7, right=0.07, left=0.0, more=waddle(1.2, 7, 0.24)))
-    rush = change(slow, knees=0.05, turn=(0, 4, 0), spine=(0, 0, 0), look=(0, 4, 0), shaft=dict(at=(-0.330, 0.500, 0.010), along=(-0.40, 0.30, -0.85), edge=(-0.3, 0.9, 0.4), right_pole=(-0.8, 0.0, -0.7)), left=door((0.060, 0.500, 0.440), (0.10, 0.10, 1), (0.03, 1, -0.10)))
-    f.loop("Run", 0.76667, rush, base="Jog_Fwd_Loop", base_time=lambda t: t * 0.93333 / 0.76667, tune=gait(0.76667, 6, 9, 6, 0.014, bob=0.010, phase=0.37, line=1.5, right=0.07, left=0.0, more=waddle(0.76667, 6, 0.37)))
+    slow = dict(knees=0.03, hips=(0, -0.012, 0), turn=(0, 6, 0), spine=(0, 6, 0), look=(0, 6, 0), shoulders=(2, 0))
+    waddle = lambda long, size, phase: lambda t, q: nudge(q, look=(0, 2 * wave(t, long, phase * 2, 2), -size * wave(t, long, phase - 0.25)))
+    lifted = lambda t, long, phase: 2.5 * wave(t, long, phase * 2 + 0.2, 2)
+    arms.march("Walk", 1.2, ("Walk_Loop", 1.33333), slow, right=lambda a, t: dict(swing=2 + 15 * a, out=17, turn=12, bend=28 + 7 * a, along=(-0.14, -0.28 + 0.2 * a, 0.94)), left=lambda a, t: door((0.34, 0.02, 1), swing=26 + lifted(t, 1.2, 0.24), out=20, turn=50, bend=74),
+               gait=gait(1.2, 7, 8, 6, 0.022, bob=0.008, line=1.7, right=0, left=0, more=waddle(1.2, 7, 0.24)), frame="half")
+    rush = change(slow, knees=0.05, turn=(0, 2, 0), spine=(0, -8, 0), look=(0, 4, 0))
+    arms.march("Run", 0.76667, ("Jog_Fwd_Loop", 0.93333), rush, right=lambda a, t: dict(swing=-14 + 26 * a, out=24, turn=4, bend=66 + 12 * a, along=(-0.18, 0.50 + 0.3 * a, 0.85)), left=lambda a, t: door((0.10, 0.03, 1), (0.02, 1, -0.03), swing=48 + lifted(t, 0.76667, 0.37), out=14, turn=56, bend=72),
+               gait=gait(0.76667, 6, 9, 5, 0.014, bob=0.010, phase=0.37, line=1.5, right=0, left=0, more=waddle(0.76667, 6, 0.37)), phase=0.37, frame="world")
 
     # Behind the door only the horn and two eyes are left to see.
-    hidden = told(f, change(ready, hips=(0.0, -0.100, -0.045), turn=(-6, 14, 0), spine=(-4, 28, 0), look=(0, 6, 8), shoulders=(8, 8), shaft=weapon((-0.330, 0.560, 0.080), (-0.45, 0.80, 0.40), (0.2, -0.3, 0.9), pole=(-0.8, -0.5, -0.5)),
-                            left=door((-0.055, 0.410, 0.390), (0.0, -0.05, 1), (0, 1, 0.05), pole=(0.9, -0.7, -0.1)), **planted((0.115, 0.115), (-0.125, -0.085), (14, -40), 0.45)))
+    lurking, shut = dict(swing=-20, out=36, turn=-6, bend=96, along=(-0.20, 0.95, 0.22)), door((0.0, -0.03, 1), swing=48, out=6, turn=58, bend=76)
+    hidden = arms(change(ready, hips=(0.0, -0.100, -0.045), turn=(-6, 14, 0), spine=(-4, 24, 0), look=(0, 6, 8), shoulders=(8, 6), **planted((0.115, 0.115), (-0.125, -0.085), (14, -40), 0.45)), lurking, shut)
 
     def peeping(t, q):
         left = bump(t, 0.5, 1.5, 0.25)
-        return nudge(breathe(q, t, 2.0, 1.8), hips=(0.012 * wave(t, 2.0), 0.006 * wave(t, 2.0, 0.1, 2), 0), look=(5 * wave(t, 2.0, 0.1), -3 * left, 8 * wave(t, 2.0, 0.1)), left=(0.004 * wave(t, 2.0), 0.006 * wave(t, 2.0, 0.05, 2), 0), shaft=(0.004 * wave(t, 2.0, 0.2), 0.012 * wave(t, 2.0, 0.2, 2), 0))
+        return nudge(breathe(q, t, 2.0, 1.8), hips=(0.012 * wave(t, 2.0), 0.006 * wave(t, 2.0, 0.1, 2), 0), look=(5 * wave(t, 2.0, 0.1), -3 * left, 8 * wave(t, 2.0, 0.1)), left=(0.004 * wave(t, 2.0), 0.006 * wave(t, 2.0, 0.05, 2), 0), shaft=(0.004 * wave(t, 2.0, 0.2), 0.010 * wave(t, 2.0, 0.2, 2), 0))
     f.loop("Guard", 2.0, hidden, tune=peeping)
-    creep = change(slow, hips=(0, -0.050, 0), turn=(0, 8, 0), spine=(0, 14, 0), look=(0, 6, 4), left=door((-0.045, 0.415, 0.400), (0.0, -0.04, 1), (0, 1, 0.04), pole=(0.9, -0.7, -0.1)), shaft=weapon((-0.330, 0.560, 0.100), (-0.45, 0.80, 0.40), (0.2, -0.3, 0.9), pole=(-0.8, -0.5, -0.5)))
-    f.loop("GuardWalk", 1.2, creep, base="Walk_Loop", base_time=lambda t: t * 1.33333 / 1.2, tune=gait(1.2, 5, 5, 5, 0.018, bob=0.008, line=1.7, right=0.03, left=0.0, more=waddle(1.2, 5, 0.24)))
-    jolt = nudge(hidden, hips=(0.0, -0.022, -0.055), turn=(6, -8, 3), spine=(6, -14, 4), look=(4, -12, 10), left=(0.012, 0.024, -0.075), shaft=(-0.02, 0.05, 0.03))
-    f.flail("GuardHit", [(0, hidden), (0.055, change(jolt, left_foot=dict(pitch=-12)), "snap"), (0.13, nudge(jolt, hips=(0, -0.008, -0.006), look=(-6, 8, -8)), "flow"), (0.23, nudge(hidden, hips=(0, -0.010, 0.010), spine=(0, 4, 0)), "flow"), (0.36667, hidden)], hips=0, spine=0, look=-0.01, tune=lambda t, q: nudge(flex(q, LeftLowerArm=(shake(t, 0.055, 5), 0, shake(t, 0.055, 4))), spine=(shake(t, 0.055, 2), 0, 0)))
+    creep = change(slow, hips=(0, -0.050, 0), turn=(0, 8, 0), spine=(0, 10, 0), look=(0, 6, 4), shoulders=(6, 4))
+    arms.march("GuardWalk", 1.2, ("Walk_Loop", 1.33333), creep, right=lambda a, t: {**lurking, "swing": -20 + 6 * a}, left=lambda a, t: {**shut, "swing": 46 + lifted(t, 1.2, 0.24)},
+               gait=gait(1.2, 5, 5, 4, 0.018, bob=0.008, line=1.7, right=0, left=0, more=waddle(1.2, 5, 0.24)), frame="half")
+    jolt = nudge(hidden, hips=(0.0, -0.022, -0.055), turn=(6, -8, 3), spine=(6, -14, 4), look=(4, -12, 10))
+    jolt = arms(change(jolt, left_foot=dict(pitch=-12)), dict(swing=-6, out=42, turn=-10, bend=92, along=(-0.26, 0.94, 0.18)), door((0.08, 0.04, 1), (0.05, 1, -0.05), swing=26, out=12, turn=66, bend=98))
+    f.flail("GuardHit", [(0, hidden), (0.055, jolt, "snap"), (0.13, nudge(jolt, hips=(0, -0.008, -0.006), look=(-6, 8, -8)), "flow"), (0.23, nudge(hidden, hips=(0, -0.010, 0.010), spine=(0, 4, 0)), "flow"), (0.36667, hidden)], hips=0, spine=0, look=-0.01,
+            tune=lambda t, q: nudge(flex(q, LeftLowerArm=(shake(t, 0.055, 4), 0, shake(t, 0.055, 3))), spine=(shake(t, 0.055, 2), 0, 0)))
 
     # Beaten open: the door flies aside and takes him along.
-    dazed = told(f, change(f.rest, hips=(0.0, -0.045, -0.030), turn=(8, 8, 0), spine=(0, 16, 0), look=(0, 18, 0), shoulders=(-8, -8), shaft=weapon((-0.310, 0.350, 0.080), (-0.20, -0.55, 0.81), (0, -0.81, -0.55), pole=(-0.6, 0.0, -0.9)), left=door((0.315, 0.390, 0.110), (0.92, 0.12, 0.30), (0.20, 0.95, 0.30), pole=(0.7, -0.1, -0.9)),
-                           **planted((0.140, 0.050), (-0.130, -0.030), (32, -32), 0.2)))
+    dazed = arms(change(f.rest, hips=(0.0, -0.045, -0.030), turn=(8, 8, 0), spine=(0, 16, 0), look=(0, 18, 0), shoulders=(-6, -8), **planted((0.140, 0.050), (-0.130, -0.030), (32, -32), 0.2)),
+                 dict(swing=4, out=15, turn=10, bend=30, along=(-0.14, -0.42, 0.90)), door((0.85, 0.08, 0.50), (0.16, 0.98, 0.10), swing=6, out=26, turn=24, bend=62))
     lx, lz, rx, rz = 0.115, 0.115, -0.125, -0.085
-    open_wide = told(f, change(hidden, hips=(0.020, -0.050, -0.075), turn=(38, -8, 8), spine=(34, -22, 8), look=(24, -14, 12), shoulders=(14, 14), left=door((0.500, 0.600, -0.020), (0.90, 0.15, -0.40), (0.35, 0.90, 0.2), pole=(0.3, -0.7, -0.6)), shaft=weapon((-0.330, 0.800, 0.260), (-0.45, 0.85, 0.25), (0.3, 0.0, 0.95), pole=(-0.8, -0.6, 0.0)),
-                                  left_foot=dict(pitch=-16)))
-    reel = told(f, change(open_wide, hips=(-0.020, -0.070, -0.120), turn=(10, -4, -6), spine=(4, -10, -10), look=(-10, -16, -16), left=door((0.430, 0.440, 0.020), (0.95, 0.1, 0.1), (0.1, 0.95, 0.35), pole=(0.6, -0.5, -0.7)), shaft=weapon((-0.420, 0.620, 0.020), (-0.75, 0.60, 0.10), (0.1, 0.0, 1), pole=(-0.6, -0.6, -0.5)), left_foot=dict(at=(0.140, -0.02), pitch=0, yaw=30), right_foot=dict(at=(-0.130, -0.15))))
-    sag = told(f, change(reel, hips=(0.022, -0.080, -0.085), turn=(14, 12, 7), spine=(4, 22, 9), look=(12, 24, 16), left=dazed["left"], shaft=dazed["shaft"]))
+    open_wide = arms(change(hidden, hips=(0.020, -0.050, -0.075), turn=(38, -8, 8), spine=(30, -20, 8), look=(24, -14, 12), shoulders=(10, 10), left_foot=dict(pitch=-16)),
+                     dict(swing=34, out=46, turn=-14, bend=70, along=(-0.30, 0.93, 0.20)), door((0.75, 0.15, 0.40), (0.25, 0.95, 0.05), swing=34, out=68, turn=6, bend=28))
+    reel = arms(change(open_wide, hips=(-0.020, -0.070, -0.120), turn=(10, -4, -6), spine=(4, -10, -10), look=(-10, -16, -16), left_foot=dict(at=(0.140, -0.02), pitch=0, yaw=30), right_foot=dict(at=(-0.130, -0.15))),
+                dict(swing=4, out=46, turn=-4, bend=50, along=(-0.45, 0.60, 0.66)), door((0.90, 0.1, 0.35), (0.12, 0.97, 0.15), swing=14, out=50, turn=8, bend=34))
+    sag = arms(change(reel, hips=(0.022, -0.080, -0.085), turn=(14, 12, 7), spine=(4, 22, 9), look=(12, 24, 16)), dict(swing=12, out=18, turn=12, bend=24, along=(-0.14, -0.25, 0.95)), door((0.85, 0.08, 0.50), (0.16, 0.98, 0.10), swing=16, out=28, turn=26, bend=52))
     f.flail("GuardBroken", [(0, hidden), (0.08, open_wide, "snap"), (0.20, nudge(open_wide, hips=(0.004, -0.008, -0.012), look=(6, 0, 6)), "flow"), (0.42, reel, "flow"), (0.76, sag, "flow"), (1.2, dazed)], hips=0, spine=0, look=-0.02, tune=lambda t, q: nudge(q, spine=(shake(t, 0.08, 4), 0, 0)),
             steps=[("right_foot", 0.10, 0.30, (rx, rz), (-0.130, -0.15), -40, -34, 0.04), ("left_foot", 0.28, 0.48, (lx, lz), (0.140, -0.02), 14, 30, 0.04), ("right_foot", 0.62, 0.84, (-0.130, -0.15), (-0.130, -0.030), -34, -32, 0.03), ("left_foot", 0.88, 1.06, (0.140, -0.02), (0.140, 0.050), 30, 32, 0.025)])
 
     # Three knocks on the door, and a roar over its rim.
     lx, lz, rx, rz = 0.120, 0.125, -0.120, -0.095
-    drum = told(f, change(ready, hips=(0.0, -0.050, -0.030), turn=(-6, 12, 0), spine=(-8, 20, 0), look=(0, 0, 0), left=door((0.085, 0.440, 0.360), (-0.35, 0, 1), (0.04, 1, 0)), shaft=weapon((-0.300, 0.640, 0.330), (-0.30, 0.75, 0.60), (0.8, 0.45, -0.2), pole=(-0.9, -0.6, 0.1))))
-    knock = told(f, change(drum, hips=(0.004, -0.066, -0.026), spine=(2, 24, 0), look=(0, 6, 4), left=door((0.085, 0.430, 0.340), (-0.35, 0, 1), (0.04, 1, 0)), shaft=weapon((-0.185, 0.560, 0.470), (0.80, 0.42, 0.10), (0.1, 0.2, -1), pole=(-0.8, -0.8, 0.2))))
-    roar = told(f, change(ready, hips=(0.0, -0.020, 0.010), turn=(-4, -2, 0), spine=(0, -10, 0), look=(0, -20, 0), shoulders=(14, 16), left=door((0.300, 0.560, 0.260), (0.75, 0.0, 0.66), (0.15, 1, 0), pole=(0.8, -0.8, -0.3)), shaft=weapon((-0.400, 0.880, 0.120), (-0.55, 0.82, 0.10), (0.2, 0, 1), pole=(-0.7, -0.7, -0.2))))
+    front = door((-0.10, 0, 1), swing=30, out=20, turn=60, bend=80)
+    drum = arms(change(ready, hips=(0.0, -0.050, -0.030), turn=(-6, 12, 0), spine=(-8, 18, 0), look=(0, 0, 0)), dict(swing=58, out=26, turn=18, bend=84, along=(-0.20, 0.92, 0.34)), front)
+    knock = arms(change(drum, hips=(0.004, -0.066, -0.026), spine=(2, 22, 0), look=(0, 6, 4)), dict(swing=60, out=14, turn=36, bend=54, along=(0.36, 0.72, 0.60)), {**front, "swing": 26})
+    roar = arms(change(ready, hips=(0.0, -0.020, 0.010), turn=(-4, -2, 0), spine=(0, -10, 0), look=(0, -20, 0), shoulders=(10, 12)), dict(swing=24, out=60, turn=-26, bend=68, along=(-0.32, 0.94, 0.08)), door((0.72, 0.0, 0.70), (0.10, 1, 0), swing=28, out=46, turn=20, bend=66))
     f.flail("Taunt", [(0, ready), (0.27, drum, "flow"), (0.45, knock, "snap"), (0.585, drum, "flow"), (0.72, knock, "snap"), (0.855, drum, "flow"), (0.99, knock, "snap"), (1.12, change(drum, hips=(0, -0.070, -0.04), spine=(-4, 30, 0), look=(0, 14, 0)), "flow"), (1.32, roar, "snap"), (1.72, nudge(roar, look=(0, -4, 0)), "hold"), (2.0, ready)], hips=0, spine=0.02, look=0.0,
             tune=lambda t, q: nudge(q, look=(8 * bump(t, 1.25, 1.8, 0.15) * wave(t, 0.26667), 0, 5 * bump(t, 1.25, 1.8, 0.15) * wave(t, 0.26667, 0.2)), spine=(0, sum(shake(t, k, 3) for k in (0.45, 0.72, 0.99)), 0)))
 
-    startled = told(f, change(nudge(stand, hips=(0.0, 0.026, -0.030)), spine=(6, 2, 0), look=(26, -12, 12), shoulders=(20, 16), left=door((0.120, 0.460, 0.310), (0.42, -0.06, 0.9), (0.10, 1, -0.06)), left_foot=dict(pitch=12), right_foot=dict(pitch=12)))
-    squint = told(f, change(ready, hips=(0.012, -0.050, 0.005), turn=(-6, 18, 3), spine=(-2, 30, 6), look=(0, 0, 20), shaft=weapon((-0.300, 0.420, 0.140), (-0.30, -0.30, 0.90), (0, 0.9, 0.3), pole=(-0.7, 0.0, -0.8))))
+    startled = arms(change(nudge(stand, hips=(0.0, 0.026, -0.030)), spine=(6, 2, 0), look=(26, -12, 12), shoulders=(16, 14), left_foot=dict(pitch=12), right_foot=dict(pitch=12)), dict(swing=14, out=28, turn=4, bend=58, along=(-0.22, 0.30, 0.92)), door((0.42, 0.02, 0.9), (0.06, 1, 0), swing=22, out=24, turn=46, bend=80))
+    squint = arms(change(ready, hips=(0.012, -0.050, 0.005), turn=(-6, 18, 3), spine=(-2, 28, 6), look=(0, 0, 20)), dict(swing=6, out=20, turn=10, bend=46, along=(-0.16, 0.05, 0.98)), door((0.24, 0.0, 1), swing=32, out=20, turn=52, bend=78))
     f.flail("Alert", [(0, stand), (0.15, startled, "snap"), (0.30, nudge(startled, hips=(0, -0.035, 0.0), look=(-10, 0, 0)), "flow"), (0.58, squint, "flow"), (0.74, nudge(squint, look=(0, 0, -5)), "hold"), (1.0, ready)], hips=0.02, spine=0, look=0.03, steps=[("left_foot", 0.34, 0.54, (0.130, 0.055), (lx, lz), 30, 12, 0.04), ("right_foot", 0.72, 0.92, (-0.115, -0.050), (rx, rz), -30, -44, 0.035)])
 
-    # The chop: up on the toes, the cleaver far behind the helmet, then down over the rim of the door.
-    heave = told(f, change(ready, hips=(-0.012, -0.010, -0.060), turn=(-26, -4, -4), spine=(-22, -14, -6), look=(2, 2, -4), shoulders=(4, 26), shaft=weapon((-0.215, 1.060, -0.080), (0.05, 0.35, -0.94), (0.0, 0.94, 0.35), pole=(-0.95, 0.0, 0.2)), left=door((0.060, 0.480, 0.300), (0.10, -0.12, 1), (0.05, 1, 0.12)), left_foot=dict(pitch=0, lift=0.045), right_foot=dict(pitch=4, yaw=-54)))
-    over = told(f, change(ready, hips=(0.0, -0.045, 0.030), turn=(-4, 12, 0), spine=(-2, 14, 0), look=(0, 8, 0), shoulders=(0, 16), shaft=weapon((-0.170, 1.000, 0.330), (0.0, 0.75, 0.66), (0.0, -0.66, 0.75), pole=(-0.9, -0.3, 0.2)), left=door((0.060, 0.400, 0.330), (0.10, -0.05, 1), (0.05, 1, 0.05)), left_foot=dict(at=(0.120, 0.180)), right_foot=dict(pitch=26, yaw=-32)))
-    chop = told(f, change(over, hips=(0.004, -0.095, 0.085), turn=(12, 26, 2), spine=(14, 26, 3), look=(0, 14, 2), shoulders=(-4, 4), shaft=weapon((-0.110, 0.690, 0.600), (0.05, -0.10, 1.0), (0.0, -1.0, -0.10), pole=(-0.9, -0.5, 0.2)), left=door((0.120, 0.330, 0.310), (0.25, 0.12, 1), (0.10, 1, -0.10)), right_foot=dict(pitch=44, yaw=-18)))
-    low = told(f, change(chop, hips=(0.012, -0.125, 0.085), turn=(20, 30, 4), spine=(18, 32, 5), look=(2, 18, 6), shaft=weapon((-0.135, 0.440, 0.560), (0.15, -0.66, 0.74), (0.0, -0.74, -0.66), pole=(-0.95, -0.2, 0.1)), left=door((0.190, 0.330, 0.270), (0.50, 0.10, 0.9), (0.10, 1, -0.10))))
-    f.flail("Attack1", [(0, ready), (0.34, heave, "flow"), (0.64, nudge(heave, hips=(-0.004, 0.006, -0.012), spine=(-3, -4, 0)), "hold"), (0.755, over, "snap"), (0.85, chop, "flow"), (0.96, low, "flow"), (1.12, nudge(low, hips=(-0.006, 0.010, -0.014), look=(0, -8, -4)), "flow"), (1.4, ready)], hips=0.05, spine=0.03, look=0.02,
+    # The chop: up on the toes, the cleaver far behind the helmet, then down past the rim of the door, which he swings out of the way.
+    aside = lambda swing=22, out=34, bend=74, looks=(0.55, 0.0, 0.85): door(looks, (0.05, 1, 0), swing=swing, out=out, turn=34, bend=bend)
+    heave = arms(change(ready, hips=(-0.012, -0.010, -0.060), turn=(-26, -4, -4), spine=(-20, -14, -6), look=(2, 2, -4), shoulders=(4, 16), left_foot=dict(pitch=0, lift=0.045), right_foot=dict(pitch=4, yaw=-54)), dict(swing=138, out=20, turn=4, bend=84, along=(0.0, 0.20, -0.98)), door((0.18, 0.02, 1), swing=44, out=20, turn=48, bend=74))
+    over = arms(change(ready, hips=(0.0, -0.045, 0.030), turn=(-4, 12, 0), spine=(-2, 14, 0), look=(0, 8, 0), shoulders=(0, 12), left_foot=dict(at=(0.120, 0.180)), right_foot=dict(pitch=26, yaw=-32)), dict(swing=118, out=8, turn=6, bend=52, along=(-0.06, 0.95, -0.05)), aside(28, 28, 76, (0.4, 0.0, 0.9)))
+    chop = arms(change(over, hips=(0.004, -0.095, 0.085), turn=(12, 26, 2), spine=(14, 24, 3), look=(0, 14, 2), shoulders=(-2, 4), right_foot=dict(pitch=44, yaw=-18)), dict(swing=74, out=6, turn=10, bend=20, along=(-0.06, 0.40, 0.91)), aside(34, 34, 92))
+    low = arms(change(chop, hips=(0.012, -0.125, 0.085), turn=(20, 30, 4), spine=(18, 30, 5), look=(2, 18, 6)), dict(swing=46, out=8, turn=14, bend=22, along=(-0.05, 0.10, 0.99)), aside(26, 38, 92))
+    haul = arms(change(ready, hips=(0.004, -0.090, 0.030), turn=(2, 20, 2), spine=(4, 24, 2), look=(0, 8, 4)), dict(swing=14, out=20, turn=14, bend=72, along=(-0.14, 0.62, 0.77)), aside(24, 28, 78, (0.4, 0.0, 0.9)))
+    f.flail("Attack1", [(0, ready), (0.34, heave, "flow"), (0.64, nudge(heave, hips=(-0.004, 0.006, -0.012), spine=(-3, -4, 0)), "hold"), (0.755, over, "snap"), (0.85, chop, "flow"), (0.94, low, "flow"), (1.06, nudge(low, hips=(-0.006, 0.010, -0.014), look=(0, -8, -4)), "flow"), (1.23, haul, "flow"), (1.4, ready)], hips=0.05, spine=0.03, look=0.02,
             tune=lambda t, q: nudge(flex(q, RightUpperArm=(0, 0, 2.5 * bump(t, 0.3, 0.66) * wave(t, 0.13333))), spine=(0, shake(t, 0.86, 3), 0)),
             steps=[("left_foot", 0.12, 0.34, (lx, lz), (lx, lz - 0.02), 12, 12, 0.0), ("left_foot", 0.58, 0.80, (lx, lz - 0.02), (0.120, 0.180), 12, 12, 0.05), ("left_foot", 1.16, 1.34, (0.120, 0.180), (lx, lz), 12, 12, 0.03)])
 
     # The bash: he leans back behind the door, and then the whole weight goes into it.
-    gather = told(f, change(ready, hips=(-0.006, -0.110, -0.085), turn=(24, 8, 0), spine=(24, 14, 0), look=(0, 6, 4), shoulders=(10, 4), left=door((0.110, 0.440, 0.165), (0.30, -0.05, 1), (0.0, 1, 0.05), pole=(0.9, -0.4, -0.6)), shaft=weapon((-0.330, 0.500, 0.100), (-0.55, 0.40, 0.70), (0.1, -0.8, 0.6), pole=(-0.8, -0.3, -0.6)), left_foot=dict(lift=0.04, pitch=0), right_foot=dict(yaw=-50)))
-    slam = told(f, change(ready, hips=(0.004, -0.095, 0.115), turn=(-12, 20, 0), spine=(-16, 18, 0), look=(0, 0, 4), shoulders=(4, 4), left=door((0.040, 0.500, 0.640), (0.0, 0.08, 1), (0.0, 1, -0.08), pole=(0.9, -0.5, 0.1)), shaft=weapon((-0.420, 0.480, -0.100), (-0.70, -0.10, -0.70), (-0.6, 0.5, 0.5), pole=(-0.6, 0.0, -0.8)), left_foot=dict(at=(0.115, 0.250), pitch=0), right_foot=dict(at=(rx, rz + 0.06), pitch=40, yaw=-24)))
+    gather = arms(change(ready, hips=(-0.006, -0.110, -0.085), turn=(24, 8, 0), spine=(22, 12, 0), look=(0, 6, 4), shoulders=(8, 4), left_foot=dict(lift=0.04, pitch=0), right_foot=dict(yaw=-50)), dict(swing=-26, out=34, turn=0, bend=88, along=(-0.24, 0.92, 0.30)), door((-0.40, -0.03, 1), swing=8, out=26, turn=56, bend=100))
+    slam = arms(change(ready, hips=(0.004, -0.095, 0.115), turn=(-12, 20, 0), spine=(-14, 16, 0), look=(0, 0, 4), shoulders=(4, 4), left_foot=dict(at=(0.115, 0.250), pitch=0), right_foot=dict(at=(rx, rz + 0.06), pitch=40, yaw=-24)), dict(swing=-34, out=30, turn=6, bend=44, along=(-0.24, 0.10, 0.96)), door((0.30, 0.05, 1), (0.0, 1, -0.05), swing=74, out=8, turn=62, bend=50))
     f.flail("Attack2", [(0, ready), (0.30, gather, "flow"), (0.50, nudge(gather, hips=(0, -0.008, -0.012), spine=(3, 3, 0)), "hold"), (0.70, slam, "snap"), (0.80, nudge(slam, hips=(0, -0.008, 0.010), spine=(-2, 5, 0)), "flow"), (0.98, nudge(slam, hips=(0, 0.004, -0.012), spine=(0, -6, 0)), "flow"), (1.3, ready)], hips=0.045, spine=0.02, look=0.02,
             tune=lambda t, q: nudge(flex(q, LeftLowerArm=(shake(t, 0.70, 4), 0, 0)), spine=(0, shake(t, 0.70, 4), 0)),
             steps=[("left_foot", 0.46, 0.69, (lx, lz), (0.115, 0.250), 12, 10, 0.05), ("right_foot", 0.60, 0.82, (rx, rz), (rx, rz + 0.06), -44, -24, 0.0), ("left_foot", 1.0, 1.18, (0.115, 0.250), (lx, lz), 10, 12, 0.035), ("right_foot", 1.10, 1.28, (rx, rz + 0.06), (rx, rz), -24, -44, 0.03)])
 
-    brawls.hits(f, ready, force=0.8)
+    brawls.hits(f, ready, force=0.8, arms=dict(HitA=arms.at(dict(swing=30, out=48, turn=-12, bend=84, along=(-0.28, 0.94, 0.18)), door((0.10, 0.06, 1), (0.10, 1, -0.05), swing=30, out=16, turn=60, bend=92)),
+                                               HitB=arms.at(dict(swing=42, out=26, turn=10, bend=98, along=(-0.14, 0.97, 0.10)), door((0.50, 0.04, 0.85), (0.02, 1, 0), swing=38, out=36, turn=34, bend=74))))
     brawls.reels(f, dazed, size=0.9, more=lambda t, q: nudge(q, left=(0, 0, -0.014 * wave(t, 1.0, 0.12))))
 
     # He falls like a tree, and the door falls on him.
-    flat = lambda x, z, way, edge, pole: weapon((x, 0.026, z), way, edge, pole=pole)
-    brawls.fall_back(f, ready, length=1.4, flung=held(weapon((-0.360, 0.900, 0.060), (-0.6, 0.75, 0.2), (0.3, 0.0, 0.95), pole=(-0.7, -0.6, 0.0)), door((0.180, 0.640, 0.330), (0.30, 0.45, 0.85), (0.1, 0.9, -0.45))),
-                     falling=held(weapon((-0.420, 0.660, -0.140), (-0.75, 0.6, -0.1), (0.2, 0.2, 0.95), pole=(-0.6, -0.5, -0.4)), door((0.120, 0.700, 0.190), (0.15, 0.70, 0.70), (0.1, 0.70, -0.70))),
-                     lying=held(flat(-0.520, -0.760, (-0.85, 0.02, -0.5), (0.5, 0, -0.85), (-0.4, 0.15, 0.9)), door((0.010, 0.205, -0.440), (0.10, 1, 0.10), (0.05, 0.09, -1), pole=(1, 0.2, 0.2))))
-    brawls.spin_down(f, ready, tip=95, wheeling=held(weapon((-0.480, 0.700, 0.080), (-0.9, 0.2, 0.3), (0.3, 0, 0.95)), door((0.480, 0.620, 0.080), (0.85, 0.1, 0.5), (0.1, 1, 0), pole=(0.4, -0.6, -0.6))),
-                     falling=held(weapon((0.330, 0.700, -0.330), (0.5, 0.75, -0.4), (0, 0.4, -0.9)), door((-0.420, 0.560, -0.360), (-0.6, 0.4, -0.7), (-0.3, 0.85, 0.3), pole=(-0.6, -0.6, 0.2))),
-                     lying=held(flat(0.470, -0.840, (0.55, 0.02, -0.83), (0.83, 0, 0.55), (0.9, 0.3, 0.5)), door((-0.640, 0.045, -0.620), (0, 1, 0), (0.10, 0, -1), pole=(-0.3, 0.6, 0.6))))
-    brawls.kneel_down(f, ready, slack=held(weapon((-0.270, 0.150, 0.080), (-0.25, -0.35, 0.90), (0, 0.9, 0.35), pole=(-0.6, 0.1, -0.8)), door((0.020, 0.335, 0.300), (0, -0.05, 1), (0, 1, 0.05), pole=(0.9, -0.3, -0.3))),
-                      swaying=held(weapon((-0.280, 0.160, 0.030), (-0.30, -0.25, 0.92), (0, 0.92, 0.3), pole=(-0.6, 0.1, -0.8)), door((0.020, 0.335, 0.270), (0, 0.06, 1), (0, 1, -0.06), pole=(0.9, -0.3, -0.3))), height=0.036, z=0.04, tip=97,
-                      lying=held(flat(-0.500, 0.440, (-0.55, 0.02, 0.83), (-0.83, 0, -0.55), (-0.6, 0.3, -0.8)), door((-0.020, 0.062, 0.240), (0, -1, 0), (0, 0, 1), pole=(1, 0.5, -0.2))))
+    flat = lambda x, z, way, edge, pole: {**weapon((x, 0.026, z), way, edge, pole=pole), "right_roll": None}
+    brawls.fall_back(f, ready, length=1.4, flung=arms.at(dict(swing=62, out=44, turn=-8, bend=58, along=(-0.32, 0.90, 0.15)), door((0.25, 0.15, 1), (0.1, 0.98, -0.15), swing=62, out=22, turn=44, bend=66), "chest"),
+                     falling=arms.at(dict(swing=78, out=54, turn=-10, bend=44, along=(-0.45, 0.85, 0.20)), door((0.10, 0.10, 1), (0.05, 1, -0.10), swing=58, out=14, turn=56, bend=78), "chest"),
+                     lying=dict(slant=20, shaft=flat(-0.480, -0.720, (-0.85, 0.02, -0.5), (0.5, 0, -0.85), (-0.4, 0.15, 0.9)), left=laid((0.010, 0.205, -0.470), (0.10, 1, 0.10), (0.05, 0.09, -1), (1, 0.2, 0.2))))
+    brawls.spin_down(f, ready, tip=95, wheeling=arms.at(dict(swing=30, out=60, turn=4, bend=40, along=(-0.60, 0.75, 0.25)), door((0.75, 0.05, 0.60), (0.08, 1, 0), swing=26, out=58, turn=12, bend=44)),
+                     falling=arms.at(dict(swing=66, out=30, turn=14, bend=52, along=(-0.15, 0.88, 0.45)), door((0.60, 0.05, 0.80), (0.10, 1, 0), swing=44, out=44, turn=26, bend=58)),
+                     lying=dict(slant=20, shaft=flat(0.450, -0.820, (0.55, 0.02, -0.83), (0.83, 0, 0.55), (0.9, 0.3, 0.5)), left=laid((-0.560, 0.045, -0.660), (0, 1, 0), (0.10, 0, -1), (-0.3, 0.6, 0.6))))
+    limp = dict(swing=4, out=22, turn=8, bend=58, along=(-0.20, 0.55, 0.81))
+    brawls.kneel_down(f, ready, slack=arms.at(limp, door((0.05, -0.03, 1), swing=42, out=10, turn=58, bend=84)), swaying=arms.at({**limp, "swing": -2}, door((0.05, 0.05, 1), (0, 1, -0.05), swing=36, out=10, turn=58, bend=88)), height=0.036, z=0.04, tip=97,
+                      lying=dict(slant=20, shaft=flat(-0.460, 0.440, (-0.55, 0.02, 0.83), (-0.83, 0, -0.55), (-0.6, 0.3, -0.8)), left=laid((-0.020, 0.062, 0.240), (0, -1, 0), (0, 0, 1), (1, 0.5, -0.2))))
     p.clips = f.clips

@@ -133,7 +133,7 @@ def respace(actor, pose, side, on, **more):
     upper, lower = I[f"{side}UpperArm"], I[f"{side}LowerArm"]
     middle = (spots[upper] + spots[hand]) / 2
     elbow = spots[lower] - middle
-    goal = {**{k: v for k, v in full[side.lower()].items() if k in ("grip", "point", "thumb_grip", "lead")}, **shares}
+    goal = {**{k: v for k, v in full.get(side.lower(), {}).items() if k in ("grip", "point", "thumb_grip", "lead")}, **shares}
     goal.update(at=tuple(at / actor.tall), thumb=tuple(around.T @ D[hand] @ ahead), fingers=tuple(around.T @ D[hand] @ np.array([s, 0, 0.0])), pole=tuple(around.T @ unit(elbow)), on=on)
     return {**goal, **more}
 

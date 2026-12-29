@@ -225,98 +225,103 @@ def acts(p, libraries):
     """All elbows and patience: he lets the hook circle, tilts his head and waits for a gap."""
     import brawls
     from act import breathe, change
-    from brawls import planted, told, weapon
+    from brawls import planted, weapon
     from fights import Fighter, flex, gait, nudge, shake
     from gestures import bump
+    from limbs import Limbs, mixed
     from moves import wave
 
     f = Fighter(p, libraries, 0.1)
-    fist = lambda at, knuckles, thumb, pole=(0.7, -0.5, -0.4), grip=1.0, on="world": dict(at=at, fingers=knuckles, thumb=thumb, pole=pole, grip=grip, on=on)
-    held = lambda shaft, left: dict(shaft=shaft, left=left)
-    circle_of = lambda t, long, size, phase=0.0: (size * math.cos(2 * math.pi * (t / long + phase)), 0.0, size * math.sin(2 * math.pi * (t / long + phase)))
-    stand = told(f, change(f.rest, hips=(-0.010, -0.040, -0.035), turn=(-10, 13, -2), spine=(4, 28, 3), look=(-2, 4, -8), shoulders=(4, 6), shaft=weapon((-0.215, 0.480, 0.150), (0.15, 0.45, 0.88), (0, -0.88, 0.45), pole=(-0.7, 0.0, -0.8)),
-                           left=fist((0.165, 0.505, 0.180), (-0.35, -0.30, 0.88), (-0.55, 0.80, 0.05), (0.8, -0.2, -0.7)), **planted((0.075, 0.075), (-0.085, -0.045), (18, -30))))
+    arms = Limbs(f)
+    # The fist lets the chain run over the knuckles: what hangs from it only turns with the wrist.
+    dangling = dict(swing=6, out=17, turn=20, bend=42, along=(-0.05, 0.35, 0.94))
+    spare = dict(swing=10, out=16, turn=34, bend=62, palm=30, flex=10, grip=1.0)
+    stand = arms(change(f.rest, hips=(-0.010, -0.040, -0.035), turn=(-10, 13, -2), spine=(4, 24, 3), look=(-2, 4, -8), shoulders=(2, 4), **planted((0.075, 0.075), (-0.085, -0.045), (18, -30))), dangling, spare)
 
     def waiting(t, q):
         q = breathe(q, t, 2.5, 1.6)
         jerk = lambda at, long=0.6: bump(t, at, at + long, 0.12)
         tilt = jerk(0.9, 1.1) - jerk(2.6, 0.9)
         test = bump(t, 3.4, 4.8, 0.25)
-        x, _, z = circle_of(t, 0.83333, 0.010)
-        q = nudge(q, hips=(0.008 * wave(t, 5.0), 0.003 * wave(t, 2.5), 0), turn=(2 * wave(t, 5.0, 0.1), 0, 1.5 * wave(t, 5.0)), spine=(-3 * test, 4 * test, 0), look=(16 * tilt - 22 * test, -5 * abs(tilt) + 14 * test, -24 * tilt - 8 * test), shaft=(x, 0.004 * wave(t, 2.5, 0.2), z))
-        # He holds the spare hook up to his eyes and tries its point.
-        q["left"] = {**q["left"], "at": tuple(np.asarray(q["left"]["at"]) + np.array([-0.050, 0.115, 0.035]) * test + (0, 0.004 * wave(t, 0.25) * test, 0))}
-        return q
+        q = nudge(q, hips=(0.008 * wave(t, 5.0), 0.003 * wave(t, 2.5), 0), turn=(2 * wave(t, 5.0, 0.1), 0, 1.5 * wave(t, 5.0)), spine=(-3 * test, 4 * test, 0), look=(16 * tilt - 10 * test, -5 * abs(tilt) + 12 * test, -24 * tilt - 8 * test))
+        # The wrist keeps the hook circling. Now and then he holds the spare one up to his eyes and tries its point.
+        x, y = wave(t, 0.83333), wave(t, 0.83333, 0.25)
+        near = mixed(spare, dict(swing=34, out=12, turn=36, bend=112, palm=10, flex=6, grip=1.0), test)
+        return arms(q, {**dangling, "swing": 6 + 1.5 * x, "bend": 42 + 3 * y, "along": (-0.05 + 0.12 * x, 0.35 + 0.08 * y, 0.94)}, {**near, "bend": near["bend"] + 2 * wave(t, 0.25) * test})
     f.loop("Idle", 5.0, stand, tune=waiting)
 
-    ready = told(f, change(f.rest, hips=(0.0, -0.070, -0.035), turn=(-30, 14, 0), spine=(-10, 22, -3), look=(2, 2, -6), shoulders=(8, 12), shaft=weapon((-0.330, 0.700, 0.030), (0.25, 0.85, 0.45), (0.2, -0.45, 0.85), pole=(-0.7, -0.6, -0.4)),
-                           left=fist((0.190, 0.640, 0.330), (-0.10, 0.10, 1.0), (-0.75, 0.65, 0.0), (0.8, -0.6, 0.0)), **planted((0.090, 0.130), (-0.090, -0.110), (6, -58), 0.35)))
+    reached = dict(swing=52, out=20, turn=20, bend=58, palm=20, flex=4, grip=1.0)
+    whirling = dict(swing=24, out=40, turn=-8, bend=104, along=(0.15, 0.95, -0.05))
+    ready = arms(change(f.rest, hips=(0.0, -0.070, -0.035), turn=(-30, 14, 0), spine=(-10, 18, -3), look=(2, 2, -6), shoulders=(4, 8), **planted((0.090, 0.130), (-0.090, -0.110), (6, -58), 0.35)), whirling, reached)
 
     def twirling(t, q):
         a = wave(t, 1.6)
-        x, _, z = circle_of(t, 0.4, 0.028)
-        return nudge(q, hips=(0.012 * a, 0.007 * wave(t, 1.6, 0.1, 2), 0), turn=(3 * a, 0, 1.5 * a), spine=(-3 * a, 1.5 * wave(t, 1.6, 0.1, 2), 0), look=(2 * a, 0, 7 * wave(t, 1.6, -0.1)), shaft=(x, 0.005 * wave(t, 0.4, 0.1), z), left=(0.005 * wave(t, 1.6, 0.2), 0.010 * wave(t, 1.6, 0.1, 2), 0.012 * wave(t, 1.6, 0.3)))
+        x, y = wave(t, 0.4), wave(t, 0.4, 0.25)
+        q = nudge(q, hips=(0.012 * a, 0.007 * wave(t, 1.6, 0.1, 2), 0), turn=(3 * a, 0, 1.5 * a), spine=(-3 * a, 1.5 * wave(t, 1.6, 0.1, 2), 0), look=(2 * a, 0, 7 * wave(t, 1.6, -0.1)))
+        return arms(q, {**whirling, "swing": 24 + 3 * y, "turn": -8 + 6 * x, "bend": 104 + 5 * y, "along": (0.15 + 0.22 * x, 0.95, -0.05 + 0.16 * y)}, {**reached, "swing": 52 + 2 * wave(t, 1.6, 0.2), "bend": 58 + 4 * wave(t, 1.6, 0.1, 2)})
     f.loop("Ready", 1.6, ready, tune=twirling)
 
-    stalk = dict(knees=0.03, hips=(0, -0.022, 0), turn=(0, 8, 0), spine=(0, 20, 0), look=(0, 3, 0), shoulders=(6, 6), shaft=dict(at=(-0.235, 0.545, 0.105), along=(0.10, 0.35, 0.93), edge=(0, -0.93, 0.35), on="chest", right_pole=(-0.8, -0.1, -0.7)),
-                 left=fist((0.180, 0.610, 0.190), (-0.35, 0.10, 0.93), (-0.70, 0.70, 0.0), (0.8, -0.4, -0.5), on="chest"))
+    stalk = dict(knees=0.03, hips=(0, -0.022, 0), turn=(0, 8, 0), spine=(0, 12, 0), look=(0, 3, 0), shoulders=(2, 2))
     crane = lambda long, size, phase: lambda t, q: nudge(q, look=(0, 0, size * wave(t, long, phase)), hips=(0, 0, 0))
-    f.loop("Walk", 1.16667, stalk, base="Walk_Loop", base_time=lambda t: t * 1.33333 / 1.16667, tune=gait(1.16667, 5, 9, 3, 0.004, bob=0.012, line=0.7, right=0.05, left=0.05, more=crane(1.16667, 7, 0.1)))
-    flee = change(stalk, knees=0.05, hips=(0, -0.012, 0), turn=(0, 4, 0), spine=(0, 8, 0), look=(0, 2, 0), shaft=dict(at=(-0.250, 0.830, 0.060), along=(0.15, 0.35, 0.92), edge=(0.0, -0.92, 0.35), right_pole=(-0.45, -0.8, -0.4)), left=fist((0.200, 0.640, 0.160), (-0.30, 0.45, 0.84), (-0.60, 0.70, -0.4), (0.8, -0.4, -0.5), on="chest"))
-    f.loop("Run", 0.7, flee, base="Jog_Fwd_Loop", base_time=lambda t: t * 0.93333 / 0.7, tune=gait(0.7, 6, 11, 3, 0.004, bob=0.008, phase=0.37, line=0.9, right=0.05, left=0.09, more=crane(0.7, 6, 0.1)))
+    arms.march("Walk", 1.16667, ("Walk_Loop", 1.33333), stalk, right=lambda a, t: {**dangling, "swing": 5 + 14 * a, "bend": 40 + 8 * a}, left=lambda a, t: {**spare, "swing": 8 + 18 * a, "turn": 26, "bend": 52 + 10 * a},
+               gait=gait(1.16667, 5, 9, 3, 0.004, bob=0.012, line=0.7, right=0, left=0, more=crane(1.16667, 7, 0.1)), frame="half")
+    flee = change(stalk, knees=0.05, hips=(0, -0.012, 0), turn=(0, 2, 0), spine=(0, -4, 0), look=(0, 2, 0))
+    arms.march("Run", 0.7, ("Jog_Fwd_Loop", 0.93333), flee, right=lambda a, t: dict(swing=2 + 22 * a, out=26, turn=2, bend=92 + 8 * a, along=(0.05, 0.95, 0.20)), left=lambda a, t: {**spare, "swing": -4 + 36 * a, "turn": 20, "bend": 82 + 10 * a},
+               gait=gait(0.7, 6, 10, 3, 0.004, bob=0.008, phase=0.37, line=0.9, right=0, left=0, more=crane(0.7, 6, 0.1)), phase=0.37, frame="half")
 
     # The hook goes round over his head while he howls through the iron.
-    crouch = change(ready, hips=(0, -0.115, -0.030), turn=(-16, 22, 0), spine=(-6, 36, 0), look=(0, 20, 0))
-    crouch = told(f, change(crouch, shaft=weapon((-0.240, 0.420, 0.190), (0.2, 0.5, 0.85), (0, -0.85, 0.5), pole=(-0.8, 0.0, -0.6)), left=fist((0.170, 0.440, 0.240), (-0.3, -0.1, 0.95), (-0.7, 0.7, 0.0))))
-    howl = told(f, change(f.rest, hips=(0, -0.012, 0.005), turn=(-8, -4, 0), spine=(0, -13, 0), look=(0, -24, 0), shoulders=(14, 24), shaft=weapon((-0.170, 1.090, 0.060), (0.25, 0.90, 0.35), (0.2, -0.35, 0.9), pole=(-0.9, 0.0, 0.1)),
-                          left=fist((0.300, 0.700, 0.100), (0.55, 0.55, 0.60), (-0.6, 0.75, 0.0), (0.6, -0.6, -0.5)), **planted((0.100, 0.100), (-0.105, -0.050), (18, -36), 0.3)))
+    crouch = arms(change(ready, hips=(0, -0.115, -0.030), turn=(-16, 22, 0), spine=(-6, 32, 0), look=(0, 20, 0)), dict(swing=18, out=26, turn=14, bend=82, along=(-0.05, 0.75, 0.66)), {**reached, "swing": 36, "turn": 34, "bend": 92})
+    howl = arms(change(f.rest, hips=(0, -0.012, 0.005), turn=(-8, -4, 0), spine=(0, -13, 0), look=(0, -24, 0), shoulders=(10, 16), **planted((0.100, 0.100), (-0.105, -0.050), (18, -36), 0.3)),
+                dict(swing=148, out=26, turn=-4, bend=44, along=(0.10, 0.92, -0.35)), dict(swing=30, out=46, turn=-14, bend=78, palm=0, flex=10, grip=1.0))
 
     def howling(t, q):
         a = bump(t, 0.45, 1.45, 0.12)
-        q = flex(q, RightUpperArm=(0, 9 * a * wave(t, 0.33333), 9 * a * wave(t, 0.33333, 0.25)), RightLowerArm=(8 * a * wave(t, 0.33333, 0.1), 0, 8 * a * wave(t, 0.33333, 0.35)), LeftUpperArm=(5 * a * wave(t, 0.2), 0, 3 * a * wave(t, 0.2, 0.3)))
+        q = flex(q, RightUpperArm=(0, 6 * a * wave(t, 0.33333), 6 * a * wave(t, 0.33333, 0.25)), RightLowerArm=(8 * a * wave(t, 0.33333, 0.1), 0, 8 * a * wave(t, 0.33333, 0.35)), LeftUpperArm=(5 * a * wave(t, 0.2), 0, 3 * a * wave(t, 0.2, 0.3)))
         return nudge(q, hips=(0.004 * a * wave(t, 0.33333), 0.004 * a * wave(t, 0.33333, 0.25), 0), spine=(3 * a * wave(t, 0.33333), 0, 3 * a * wave(t, 0.33333, 0.2)), look=(12 * a * wave(t, 0.26667), 3 * a * wave(t, 0.13333), 9 * a * wave(t, 0.26667, 0.2)))
     lx, lz, rx, rz = 0.090, 0.130, -0.090, -0.110
     f.flail("Taunt", [(0, ready), (0.28, crouch, "flow"), (0.55, howl, "snap"), (1.05, nudge(howl, look=(0, -4, 0)), "flow"), (1.42, howl, "hold"), (1.8, ready)], hips=0.03, spine=0.02, look=0.0, tune=howling,
             steps=[("right_foot", 0.26, 0.50, (rx, rz), (-0.105, -0.050), -58, -36, 0.04), ("left_foot", 1.40, 1.58, (0.100, 0.100), (lx, lz), 18, 6, 0.03), ("right_foot", 1.50, 1.72, (-0.105, -0.050), (rx, rz), -36, -58, 0.035)])
 
-    start = told(f, change(nudge(stand, hips=(0.0, 0.040, -0.020)), spine=(0, 4, 0), look=(30, -8, -22), shoulders=(24, 24), left=fist((0.215, 0.640, 0.130), (0.1, 0.35, 0.93), (-0.7, 0.7, 0.0)), left_foot=dict(pitch=14, lift=0.012), right_foot=dict(pitch=14, lift=0.012)))
-    peer = told(f, change(nudge(stand, hips=(0.0, -0.015, 0.045)), turn=(-14, 20, 0), spine=(4, 40, 0), look=(0, -6, 26), shoulders=(6, 6), left=fist((0.180, 0.520, 0.300), (-0.2, 0.0, 1), (-0.7, 0.7, 0.0))))
+    start = arms(change(nudge(stand, hips=(0.0, 0.040, -0.020)), spine=(0, 4, 0), look=(30, -8, -22), shoulders=(18, 18), left_foot=dict(pitch=14, lift=0.012), right_foot=dict(pitch=14, lift=0.012)), dict(swing=16, out=28, turn=8, bend=74, along=(-0.05, 0.70, 0.71)), {**spare, "swing": 26, "out": 24, "bend": 88})
+    peer = arms(change(nudge(stand, hips=(0.0, -0.015, 0.045)), turn=(-14, 20, 0), spine=(4, 34, 0), look=(0, -6, 26), shoulders=(6, 6)), {**dangling, "swing": 14, "bend": 54}, {**reached, "swing": 42, "bend": 62})
     f.flail("Alert", [(0, stand), (0.13, start, "snap"), (0.28, change(start, hips=(0.0, -0.035, -0.045), left_foot=dict(pitch=0, lift=0), right_foot=dict(pitch=0, lift=0)), "flow"), (0.52, peer, "flow"), (0.68, nudge(peer, look=(0, 0, -44)), "snap"), (1.0, ready)], hips=0.02, spine=0, look=0.03, steps=[("right_foot", 0.62, 0.80, (-0.085, -0.045), (rx, rz), -30, -58, 0.04), ("left_foot", 0.78, 0.95, (0.075, 0.075), (lx, lz), 18, 6, 0.04)])
 
     # The throw: the hook sings twice around over the hood, goes far back, and flies.
-    whirl = told(f, change(ready, hips=(-0.012, -0.030, -0.060), turn=(-46, 0, -3), spine=(-14, -6, -6), look=(2, -2, -6), shoulders=(8, 26), shaft=weapon((-0.200, 1.060, -0.020), (0.20, 0.92, 0.30), (0.2, -0.3, 0.9), pole=(-0.95, 0.0, 0.0)), left=fist((0.200, 0.780, 0.300), (0.1, 0.25, 0.96), (-0.75, 0.65, 0.0), (0.8, -0.6, 0.0)), left_foot=dict(pitch=0), right_foot=dict(yaw=-70)))
-    back = told(f, change(whirl, hips=(-0.020, -0.055, -0.095), turn=(-62, -8, -6), spine=(-26, -14, -10), look=(4, 0, -10), shaft=weapon((-0.330, 0.850, -0.270), (-0.10, 0.80, -0.55), (-0.3, 0.5, 0.8), pole=(-0.8, -0.3, 0.3)), left=fist((0.140, 0.820, 0.330), (0.0, 0.3, 0.95), (-0.75, 0.65, 0.0), (0.8, -0.6, 0.0)), left_foot=dict(lift=0.10, pitch=-10)))
-    fling = told(f, change(ready, hips=(0.0, -0.060, 0.055), turn=(4, 14, 0), spine=(12, 12, 3), look=(2, 4, 0), shoulders=(0, 14), shaft=weapon((-0.080, 0.850, 0.500), (0.30, 0.55, 0.78), (0.2, -0.8, 0.5), pole=(-0.8, -0.6, 0.2)), left=fist((0.260, 0.560, -0.060), (0.45, -0.35, 0.55), (-0.4, 0.75, 0.3), (0.4, -0.4, -0.9)), left_foot=dict(at=(0.100, 0.260), yaw=0, pitch=0, lift=0), right_foot=dict(pitch=36, yaw=-36)))
-    after = told(f, change(fling, hips=(0.008, -0.085, 0.095), turn=(24, 24, 4), spine=(24, 26, 6), look=(4, 10, 4), shaft=weapon((0.020, 0.640, 0.560), (0.55, 0.10, 0.80), (0.1, -1.0, 0.1), pole=(-0.8, -0.6, 0.3)), left=fist((0.290, 0.560, -0.160), (0.55, -0.35, 0.0), (0.1, 0.75, 0.5), (0.3, -0.3, -0.9)), right_foot=dict(pitch=52, yaw=-20)))
-    tug = told(f, change(ready, hips=(0.0, -0.085, 0.015), turn=(-20, 10, 0), spine=(-14, 10, 0), look=(0, 6, 0), shaft=weapon((-0.270, 0.620, 0.120), (0.30, 0.70, 0.65), (0.2, -0.6, 0.7), pole=(-0.8, -0.4, -0.6)), left_foot=dict(at=(0.100, 0.260), yaw=0), right_foot=dict(pitch=10, yaw=-50)))
+    whirl = arms(change(ready, hips=(-0.012, -0.030, -0.060), turn=(-46, 0, -3), spine=(-14, -6, -6), look=(2, -2, -6), shoulders=(6, 16), left_foot=dict(pitch=0), right_foot=dict(yaw=-70)), dict(swing=118, out=42, turn=-6, bend=66, along=(0.10, 0.85, -0.50)), dict(swing=78, out=22, turn=14, bend=30, palm=40, flex=4, grip=1.0))
+    back = arms(change(whirl, hips=(-0.020, -0.055, -0.095), turn=(-62, -8, -6), spine=(-24, -14, -8), look=(4, 0, -10), left_foot=dict(lift=0.10, pitch=-10)), dict(swing=58, out=68, turn=-52, bend=84, along=(0.05, 0.55, -0.83)), dict(swing=88, out=18, turn=14, bend=22, palm=45, flex=4, grip=1.0))
+    fling = arms(change(ready, hips=(0.0, -0.060, 0.055), turn=(4, 14, 0), spine=(12, 12, 3), look=(2, 4, 0), shoulders=(0, 10), left_foot=dict(at=(0.100, 0.260), yaw=0, pitch=0, lift=0), right_foot=dict(pitch=36, yaw=-36)), dict(swing=96, out=12, turn=14, bend=20, along=(0.05, 0.95, 0.25)), dict(swing=10, out=38, turn=18, bend=74, palm=20, flex=8, grip=1.0))
+    after = arms(change(fling, hips=(0.008, -0.085, 0.095), turn=(24, 24, 4), spine=(24, 24, 6), look=(4, 10, 4), right_foot=dict(pitch=52, yaw=-20)), dict(swing=48, out=-6, turn=34, bend=26, along=(0.10, 0.20, 0.97)), dict(swing=-26, out=34, turn=10, bend=62, palm=15, flex=8, grip=1.0))
+    tug = arms(change(ready, hips=(0.0, -0.085, 0.015), turn=(-20, 10, 0), spine=(-14, 10, 0), look=(0, 6, 0), left_foot=dict(at=(0.100, 0.260), yaw=0), right_foot=dict(pitch=10, yaw=-50)), dict(swing=-14, out=30, turn=14, bend=96, along=(0.05, 0.70, 0.70)), dict(swing=44, out=20, turn=24, bend=56, palm=20, flex=4, grip=1.0))
 
     def lasso(t, q):
         a = bump(t, 0.14, 0.72, 0.25)
         turn = 0.24
-        return nudge(flex(q, RightUpperArm=(0, 11 * a * wave(t, turn), 11 * a * wave(t, turn, 0.25)), RightLowerArm=(9 * a * wave(t, turn, 0.1), 0, 9 * a * wave(t, turn, 0.35))), hips=(0.004 * a * wave(t, turn), 0, 0.004 * a * wave(t, turn, 0.25)), spine=(3 * a * wave(t, turn), 0, 2 * a * wave(t, turn, 0.2)))
+        return nudge(flex(q, RightUpperArm=(0, 8 * a * wave(t, turn), 8 * a * wave(t, turn, 0.25)), RightLowerArm=(9 * a * wave(t, turn, 0.1), 0, 9 * a * wave(t, turn, 0.35))), hips=(0.004 * a * wave(t, turn), 0, 0.004 * a * wave(t, turn, 0.25)), spine=(3 * a * wave(t, turn), 0, 2 * a * wave(t, turn, 0.2)))
     f.flail("Attack1", [(0, ready), (0.24, whirl, "flow"), (0.56, nudge(whirl, hips=(0, 0.008, -0.008)), "flow"), (0.76, back, "flow"), (0.95, fling, "snap"), (1.06, after, "flow"), (1.20, nudge(after, hips=(0, 0.004, -0.008)), "flow"), (1.36, tug, "flow"), (1.6, ready)], hips=0.05, spine=0.03, look=0.02, tune=lasso,
             steps=[("left_foot", 0.60, 0.92, (lx, lz), (0.100, 0.260), 6, 0, 0.0), ("left_foot", 1.36, 1.54, (0.100, 0.260), (lx, lz), 0, 6, 0.03)])
 
     # The stab is not what he is good at.
-    cock = told(f, change(ready, hips=(0.012, -0.075, -0.065), turn=(30, 6, 3), spine=(24, 6, 4), look=(0, 2, 8), shoulders=(18, 10), shaft=weapon((-0.190, 0.700, 0.260), (0.35, 0.90, 0.10), (0.5, -0.2, 0.85), pole=(-0.8, -0.5, 0.0)), left=fist((0.330, 0.640, -0.090), (-0.25, 0.10, 0.96), (-0.75, 0.62, -0.2), (0.7, 0.2, -0.7)), left_foot=dict(pitch=0), right_foot=dict(lift=0.05, pitch=6)))
-    poke = told(f, change(ready, hips=(0.010, -0.080, 0.085), turn=(-34, 22, -4), spine=(-30, 26, -6), look=(2, 0, -16), shoulders=(6, 16), shaft=weapon((-0.420, 0.760, -0.060), (-0.35, 0.90, 0.20), (0.2, 0, 1), pole=(-0.5, -0.7, -0.5)), left=fist((0.045, 0.600, 0.640), (0.0, -0.05, 1.0), (-0.75, 0.65, 0.0), (0.8, -0.6, 0.0)), left_foot=dict(at=(0.095, 0.200), pitch=0, yaw=10), right_foot=dict(at=(-0.070, -0.110), pitch=52, yaw=-28)))
-    wobble = told(f, change(poke, hips=(0.022, -0.070, 0.095), turn=(-28, 26, 6), spine=(-20, 30, 8), look=(6, 8, 14), shaft=weapon((-0.400, 0.900, 0.080), (-0.5, 0.85, 0.1), (0.3, 0, 0.95), pole=(-0.5, -0.7, -0.3)), left=fist((0.200, 0.560, 0.520), (0.35, -0.25, 0.9), (-0.7, 0.6, 0.2), (0.8, -0.5, 0.0)), right_foot=dict(at=(-0.110, -0.130), lift=0.110, pitch=34, yaw=-20)))
+    cock = arms(change(ready, hips=(0.012, -0.075, -0.065), turn=(30, 6, 3), spine=(24, 6, 4), look=(0, 2, 8), shoulders=(12, 6), left_foot=dict(pitch=0), right_foot=dict(lift=0.05, pitch=6)), dict(swing=48, out=14, turn=14, bend=84, along=(-0.05, 0.85, 0.52)), dict(swing=-40, out=28, turn=12, bend=100, palm=30, flex=0, grip=1.0))
+    poke = arms(change(ready, hips=(0.010, -0.080, 0.085), turn=(-34, 22, -4), spine=(-28, 24, -6), look=(2, 0, -16), shoulders=(6, 8), left_foot=dict(at=(0.095, 0.200), pitch=0, yaw=10), right_foot=dict(at=(-0.070, -0.110), pitch=52, yaw=-28)), dict(swing=-16, out=36, turn=0, bend=80, along=(-0.10, 0.80, 0.59)), dict(swing=80, out=34, turn=12, bend=12, palm=55, flex=0, grip=1.0))
+    wobble = arms(change(poke, hips=(0.022, -0.070, 0.095), turn=(-28, 26, 6), spine=(-20, 28, 8), look=(6, 8, 14), right_foot=dict(at=(-0.110, -0.130), lift=0.110, pitch=34, yaw=-20)), dict(swing=36, out=66, turn=-22, bend=48, along=(-0.20, 0.85, 0.48)), dict(swing=58, out=46, turn=6, bend=34, palm=60, flex=6, grip=1.0))
     f.flail("Attack2", [(0, ready), (0.24, cock, "flow"), (0.40, nudge(cock, hips=(0.002, 0.004, -0.010)), "hold"), (0.60, poke, "snap"), (0.72, wobble, "flow"), (0.88, nudge(wobble, hips=(-0.026, -0.006, -0.020), spine=(0, -10, -12), look=(-4, -4, -22)), "flow"), (1.2, ready)], hips=0.03, spine=0.02, look=0.02,
             tune=lambda t, q: nudge(q, spine=(shake(t, 0.60, 3), 0, 0)), steps=[("left_foot", 0.38, 0.58, (lx, lz), (0.095, 0.200), 6, 10, 0.045), ("left_foot", 1.0, 1.16, (0.095, 0.200), (lx, lz), 10, 6, 0.03)])
 
-    brawls.hits(f, ready, force=1.15)
-    dazed = told(f, change(f.rest, hips=(0.0, -0.050, -0.030), turn=(-6, 8, 0), spine=(0, 18, 0), look=(0, 16, 0), shoulders=(-8, -8), shaft=weapon((-0.225, 0.385, 0.090), (0.15, 0.10, 0.98), (0, -1, 0.1), pole=(-0.5, 0.0, -0.9)), left=fist((0.200, 0.435, 0.080), (0.05, -0.98, 0.15), (-0.4, 0.0, 0.9), (0.5, 0.0, -0.9)),
-                           **planted((0.095, 0.055), (-0.095, -0.035), (24, -28), 0.15)))
+    brawls.hits(f, ready, force=1.15, arms=dict(HitA=arms.at(dict(swing=34, out=50, turn=-10, bend=80, along=(-0.05, 0.85, 0.52)), dict(swing=62, out=24, turn=32, bend=94, palm=30, flex=0, grip=1.0)),
+                                                HitB=arms.at(dict(swing=50, out=24, turn=16, bend=98, along=(0.10, 0.92, -0.15)), dict(swing=36, out=52, turn=-4, bend=66, palm=20, flex=0, grip=1.0))))
+    dazed = arms(change(f.rest, hips=(0.0, -0.050, -0.030), turn=(-6, 8, 0), spine=(0, 18, 0), look=(0, 16, 0), shoulders=(-8, -8), **planted((0.095, 0.055), (-0.095, -0.035), (24, -28), 0.15)),
+                 dict(swing=8, out=13, turn=14, bend=16, along=(-0.05, 0.05, 1.0)), dict(swing=10, out=14, turn=22, bend=18, palm=35, flex=12, grip=1.0))
     brawls.reels(f, dazed, size=1.15)
 
-    flat = lambda x, z, way, edge, pole: weapon((x, 0.022, z), way, edge, pole=pole)
-    brawls.fall_back(f, ready, flung=held(weapon((-0.330, 0.930, 0.100), (-0.3, 0.9, 0.3), (0.3, 0, 0.95), pole=(-0.7, -0.6, 0.0)), fist((0.230, 0.930, 0.200), (0.35, 0.85, 0.4), (-0.6, 0.3, 0.7), (0.6, -0.6, 0.1))),
-                     falling=held(weapon((-0.360, 0.830, -0.120), (-0.5, 0.75, 0.4), (0.3, -0.3, 0.9), pole=(-0.6, -0.6, -0.2)), fist((0.270, 0.840, 0.020), (0.45, 0.80, 0.35), (-0.6, 0.2, 0.75), (0.6, -0.6, 0.0))),
-                     lying=held(flat(-0.420, -0.880, (0.5, 0.05, 0.85), (-0.85, 0, 0.5), (-0.4, 0.15, 0.9)), fist((0.400, 0.030, -0.480), (0.85, 0.02, 0.5), (0.5, 0.1, -0.85), (0.3, 0.1, -0.9))))
-    brawls.spin_down(f, ready, wheeling=held(weapon((-0.420, 0.740, 0.060), (-0.2, 0.75, 0.6), (-0.3, -0.6, 0.7)), fist((0.380, 0.740, 0.050), (0.9, 0.3, 0.1), (0.1, 0.2, 0.95), (0.4, -0.6, -0.6))),
-                     falling=held(weapon((0.260, 0.760, -0.320), (0.2, 0.75, -0.6), (0.3, -0.6, -0.7), pole=(0.7, -0.6, 0.2)), fist((-0.240, 0.780, -0.330), (-0.3, 0.5, -0.8), (0.6, 0.6, 0.2), (-0.7, -0.6, 0.2))),
-                     lying=held(flat(0.330, -0.930, (-0.85, 0.05, -0.5), (0.5, 0, -0.85), (0.9, 0.3, 0.5)), fist((-0.300, 0.028, -0.900), (-0.25, -0.02, -0.97), (0.95, 0, -0.25), (-0.9, 0.3, 0.5))))
-    brawls.kneel_down(f, ready, length=2.0, side=-1, look=(58, 82, 0), slack=held(weapon((-0.200, 0.200, 0.060), (0.2, 0.15, 0.97), (0, -1, 0.15), pole=(-0.6, 0.1, -0.8)), fist((0.185, 0.225, 0.050), (0.05, -0.97, 0.2), (-0.5, 0.1, 0.85), (0.6, 0.1, -0.8))),
-                      swaying=held(weapon((-0.210, 0.215, 0.010), (0.2, 0.10, 0.97), (0, -1, 0.1), pole=(-0.6, 0.1, -0.8)), fist((0.195, 0.240, 0.000), (0.1, -0.97, 0.1), (-0.5, 0.1, 0.85), (0.6, 0.1, -0.8))),
-                      lying=held(flat(-0.260, 0.010, (0.85, 0.05, 0.4), (-0.4, 0, 0.85), (-0.9, 0.3, 0.3)), fist((0.300, 0.028, 0.480), (0.55, -0.02, 0.83), (-0.83, 0, 0.5), (0.8, 0.3, -0.6))))
+    flat = lambda x, z, way, edge, pole: {**weapon((x, 0.022, z), way, edge, pole=pole), "right_roll": None}
+    closed = lambda at, knuckles, thumb, pole: dict(at=at, fingers=knuckles, thumb=thumb, pole=pole, grip=1.0, on="world")
+    brawls.fall_back(f, ready, flung=arms.at(dict(swing=64, out=42, turn=-6, bend=56, along=(-0.10, 0.90, 0.42)), dict(swing=76, out=32, turn=6, bend=44, palm=30, flex=-6, grip=1.0), "chest"),
+                     falling=arms.at(dict(swing=82, out=54, turn=-10, bend=40, along=(-0.20, 0.85, 0.48)), dict(swing=96, out=44, turn=0, bend=30, palm=30, flex=-6, grip=1.0), "chest"),
+                     lying=dict(slant=20, shaft=flat(-0.420, -0.820, (0.5, 0.05, 0.85), (-0.85, 0, 0.5), (-0.4, 0.15, 0.9)), left=closed((0.400, 0.030, -0.480), (0.85, 0.02, 0.5), (0.5, 0.1, -0.85), (0.3, 0.1, -0.9))))
+    brawls.spin_down(f, ready, wheeling=arms.at(dict(swing=30, out=62, turn=4, bend=38, along=(-0.20, 0.80, 0.56)), dict(swing=16, out=60, turn=2, bend=42, palm=30, flex=0, grip=1.0)),
+                     falling=arms.at(dict(swing=74, out=28, turn=14, bend=46, along=(-0.05, 0.85, 0.52)), dict(swing=78, out=24, turn=14, bend=42, palm=60, flex=-10, grip=1.0)),
+                     lying=dict(slant=20, shaft=flat(0.330, -0.900, (-0.85, 0.05, -0.5), (0.5, 0, -0.85), (0.9, 0.3, 0.5)), left=closed((-0.300, 0.028, -0.880), (-0.25, -0.02, -0.97), (0.95, 0, -0.25), (-0.9, 0.3, 0.5))))
+    limp = lambda s: arms.at(dict(swing=6 + s, out=16, turn=12, bend=26, along=(-0.05, 0.25, 0.97)), dict(swing=6 + s, out=16, turn=20, bend=22, palm=35, flex=12, grip=1.0))
+    brawls.kneel_down(f, ready, length=2.0, side=-1, look=(58, 82, 0), slack=limp(3), swaying=limp(-5),
+                      lying=dict(slant=20, shaft=flat(-0.260, 0.010, (0.85, 0.05, 0.4), (-0.4, 0, 0.85), (-0.9, 0.3, 0.3)), left=closed((0.300, 0.028, 0.440), (0.55, -0.02, 0.83), (-0.83, 0, 0.5), (0.8, 0.3, -0.6))))
     p.clips = f.clips

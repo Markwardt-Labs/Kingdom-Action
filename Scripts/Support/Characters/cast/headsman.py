@@ -85,8 +85,8 @@ def axe():
     pieces.append(surface.lathe([(0.0, -0.31), (0.03, -0.30), (0.04, -0.27), (0.03, -0.24), (0.0, -0.235)], 8, material="iron", color=b.iron))
     pieces.append(surface.lathe([(0.0, 0.80), (0.03, 0.80), (0.033, 1.02), (0.024, 1.06), (0.0, 1.15)], 8, material="iron", color=b.iron, wear=0.9))
     blade = [(0.022, 0.99), (0.10, 1.015), (0.20, 1.09), (0.285, 1.13), (0.345, 1.02), (0.365, 0.88), (0.34, 0.74), (0.27, 0.61), (0.19, 0.55), (0.165, 0.66), (0.11, 0.76), (0.022, 0.81)]
-    pieces.append(g.turned(surface.blade(blade, 0.03, 0.05, material="iron", color="#77706a", wear=0.95)))
-    pieces.append(g.turned(surface.blade([(-0.022, 0.95), (-0.09, 0.945), (-0.19, 0.89), (-0.09, 0.855), (-0.022, 0.85)], 0.03, 0.02, material="rust", color=b.rust, wear=0.85)))
+    pieces.append(b.edged(surface.blade(blade, 0.03, 0.05, material="iron", color="#77706a", wear=0.95)))
+    pieces.append(b.edged(surface.blade([(-0.022, 0.95), (-0.09, 0.945), (-0.19, 0.89), (-0.09, 0.855), (-0.022, 0.85)], 0.03, 0.02, material="rust", color=b.rust, wear=0.85)))
     for y in (0.80, 0.99):
         pieces.append(surface.lathe([(0.03, y - 0.018), (0.042, y - 0.012), (0.042, y + 0.012), (0.03, y + 0.018)], 10, material="rust", color=b.rust, wear=0.8))
     return pieces
@@ -166,82 +166,100 @@ beats = {"Attack1": 0.9, "Attack2": 0.8, "Taunt": 0.6, "HitA": 0.07, "HitB": 0.0
 
 
 def acts(p, libraries):
-    """In no hurry at all: every stroke is wound up where it can be seen, and nothing stops it once it falls."""
+    """In no hurry at all: every stroke is wound up where it can be seen, and nothing stops it once it falls. He carries the axe in one hand and fights with both."""
     import brawls
     from act import breathe, change
-    from brawls import planted, told, weapon
+    from brawls import planted, weapon
     from fights import Fighter, gait, nudge, shake
     from gestures import bump
+    from limbs import Limbs
     from moves import wave
 
     f = Fighter(p, libraries, 0.5)
-    claw = lambda at, fingers, thumb, pole=(0.7, -0.5, -0.4), grip=0.9, on="world": dict(at=at, fingers=fingers, thumb=thumb, pole=pole, grip=grip, on=on)
+    arms = Limbs(f)
+    # Where the left hand holds the haft, in meters from the right one: below it to strike, above it to carry and to ward.
+    low, high = -0.175, 0.40
 
-    # The head of the axe rests low at his side.
-    stand = told(f, change(f.rest, hips=(0.0, -0.025, -0.015), turn=(8, 0, 0), spine=(-3, 8, 0), look=(0, 6, 0), shoulders=(2, 0),
-                           shaft=weapon((-0.245, 0.420, 0.075), (-0.20, -0.62, 0.76), (0, -0.78, -0.62), pole=(-0.8, 0.0, -0.8)), left=claw((0.215, 0.430, 0.060), (0.1, -1.0, 0.15), (-0.3, 0.1, 0.95), (0.7, 0.0, -0.8)),
-                           **planted((0.135, 0.040), (-0.135, -0.030), (20, -20))))
-    f.loop("Idle", 3.6, stand, tune=lambda t, q: nudge(breathe(q, t, 1.8, 2.4), look=(8 * wave(t, 3.6), 0, 0), hips=(0.006 * wave(t, 3.6), 0, 0)))
+    def both(pose, right, far=low, pole=(0.7, -0.7, -0.2), frame="level"):
+        """Both hands on the haft."""
+        return {**arms.grasp(arms(pose, right, dict(swing=35, out=10, turn=50, bend=70, grip=1.0), frame), far, pole=pole), "far": far, "share": 1.0, "elbow": pole}
 
-    ready = told(f, change(f.rest, hips=(0.0, -0.075, -0.030), turn=(-12, 6, 0), spine=(-6, 14, 0), look=(0, 4, 0), shoulders=(6, 8),
-                           shaft=weapon((-0.255, 0.640, 0.150), (-0.28, 0.90, -0.33), (0.1, 0.35, 0.93), pole=(-0.9, -0.5, -0.2)), left=claw((0.235, 0.555, 0.250), (0.0, 0.0, 1.0), (-0.6, 0.8, 0.0), (0.8, -0.6, 0.0)),
-                           **planted((0.135, 0.125), (-0.140, -0.110), (16, -40), 0.45)))
-    f.loop("Ready", 2.2, ready, tune=lambda t, q: nudge(breathe(q, t, 1.1, 2.0), hips=(0.010 * wave(t, 2.2), 0.006 * wave(t, 1.1), 0), shaft=(0, 0.010 * wave(t, 2.2, 0.2), 0.012 * wave(t, 2.2))))
+    def alone(pose, right, left, frame="level"):
+        """The axe in the right hand alone."""
+        return {**arms(pose, right, left, frame), "far": low, "share": 0.0, "elbow": (0.7, -0.7, -0.2)}
 
-    # He does not hurry, and the floor knows it.
-    heavy = dict(knees=0.03, hips=(0, -0.025, 0), turn=(0, 4, 0), spine=(0, 12, 0), look=(0, 2, 0), shoulders=(4, 2), shaft=dict(at=(-0.265, 0.500, 0.050), along=(-0.30, -0.35, 0.89), edge=(0, -0.93, -0.35), on="chest", right_pole=(-0.8, 0.0, -0.8)),
-                 left=claw((0.240, 0.480, 0.070), (0.1, -0.9, 0.4), (-0.3, 0.3, 0.9), (0.8, 0.0, -0.7), 0.9, "chest"))
+    def clasped(more=None):
+        """Keeps the left hand on the haft however the right one moves it."""
+        def run(t, q):
+            q = more(t, q) if more else q
+            return arms.grasp(q, q["far"], q["share"], q["elbow"])
+        return run
+
+    # The head of the axe rests low at his side, and the other hand hangs half closed.
+    hanging = dict(swing=2, out=16, turn=28, bend=20, palm=20, flex=12, grip=0.55)
+    stand = alone(change(f.rest, hips=(0.0, -0.025, -0.015), turn=(8, 0, 0), spine=(-3, 8, 0), look=(0, 6, 0), shoulders=(0, -2), **planted((0.120, 0.040), (-0.120, -0.030), (20, -20))),
+                  dict(swing=0, out=17, turn=8, bend=16, along=(-0.20, -0.36, 0.91)), hanging)
+
+    def looming(t, q):
+        # The weight goes from foot to foot; the shoulders heave with every breath.
+        a = wave(t, 3.6)
+        q = nudge(breathe(q, t, 1.8, 2.4), look=(9 * wave(t, 3.6, -0.06), 0, 2 * a), hips=(0.010 * a, -0.002 * wave(t, 3.6, 0, 2), 0), turn=(0, 0, 1.5 * a), spine=(0, 0, -1.5 * a))
+        return nudge(q, shaft=(0, 0.003 * wave(t, 1.8), 0.006 * wave(t, 3.6, 0.2)), left=(0, 0.003 * wave(t, 1.8), 0.006 * wave(t, 3.6, 0.3)))
+    f.loop("Idle", 3.6, stand, tune=looming)
+
+    footing = planted((0.125, 0.125), (-0.130, -0.110), (16, -46), 0.4)
+    ready = both(change(f.rest, hips=(0.0, -0.075, -0.030), turn=(-24, 6, 0), spine=(-8, 12, 0), look=(0, 4, 0), shoulders=(4, 6), **footing), dict(swing=14, out=20, turn=38, bend=96, along=(-0.42, 0.88, -0.10)))
+    f.loop("Ready", 2.2, ready, tune=clasped(lambda t, q: nudge(breathe(q, t, 1.1, 2.0), hips=(0.012 * wave(t, 2.2), 0.006 * wave(t, 1.1), 0), turn=(2 * wave(t, 2.2, 0.1), 0, 1.5 * wave(t, 2.2)), shaft=(0.004 * wave(t, 2.2, 0.1), 0.008 * wave(t, 1.1, 0.2), 0.008 * wave(t, 2.2)))))
+
+    # He does not hurry, and the floor knows it: the free arm swings like a bell, the axe hardly at all. When he does run, the axe lies across him in both hands.
     sway = lambda long, size: lambda t, q: nudge(q, look=(0, 0, -size * wave(t, long, 0.1)))
-    f.loop("Walk", 1.3, heavy, base="Walk_Loop", base_time=lambda t: t * 1.33333 / 1.3, tune=gait(1.3, 8, 9, 6, 0.020, bob=0.012, line=1.6, right=0.06, left=0.08, more=sway(1.3, 6)))
-    charge = change(heavy, knees=0.05, spine=(0, 20, 0), shaft=dict(at=(-0.300, 0.600, -0.030), along=(-0.45, 0.45, -0.77), edge=(-0.3, 0.9, 0.3), right_pole=(-0.8, 0.0, -0.7)))
-    f.loop("Run", 0.8, charge, base="Jog_Fwd_Loop", base_time=lambda t: t * 0.93333 / 0.8, tune=gait(0.8, 6, 10, 5, 0.012, bob=0.012, phase=0.37, line=1.4, right=0.06, left=0.09, more=sway(0.8, 5)))
+    heavy = dict(knees=0.03, hips=(0, -0.025, 0), turn=(0, 2, 0), spine=(0, 2, 0), look=(0, 2, 0), shoulders=(0, -2))
+    arms.march("Walk", 1.3, ("Walk_Loop", 1.33333), heavy, right=lambda a, t: dict(swing=2 + 11 * a, out=16, turn=8, bend=20 + 5 * a, along=(-0.16, -0.27 + 0.05 * a, 0.95)), left=lambda a, t: dict(swing=4 + 22 * a, out=15, turn=26, bend=30 + 13 * a, palm=15, flex=10, grip=0.6),
+               gait=gait(1.3, 8, 9, 5, 0.018, bob=0.012, line=1.5, right=0, left=0, more=sway(1.3, 5)))
+    charge = dict(knees=0.05, hips=(0, -0.030, 0), turn=(0, 0, 0), spine=(0, -11, 0), look=(0, 2, 0), shoulders=(2, 4))
+    arms.march("Run", 0.8, ("Jog_Fwd_Loop", 0.93333), charge, right=lambda a, t: dict(swing=-6 + 7 * a, out=20, turn=36, bend=78 + 5 * a, along=(0.62, 0.74, 0.26)), gait=gait(0.8, 6, 6, 4, 0.012, bob=0.012, phase=0.37, line=1.4, right=0, left=0, more=sway(0.8, 4)), phase=0.37, frame="world", hold=(high, (0.8, -0.8, 0.0)))
 
     # The haft across him, to take a sword on it.
-    guard = told(f, change(ready, hips=(0.0, -0.100, -0.050), turn=(16, 4, 0), spine=(4, 8, 0), look=(0, 8, 0), shoulders=(8, 10),
-                           shaft=weapon((-0.170, 0.650, 0.290), (0.80, 0.55, 0.20), (0.0, -0.34, 0.94), pole=(-0.9, -0.6, 0.0)), left=claw((0.200, 0.720, 0.285), (-0.2, 0.3, 0.93), (-0.75, -0.55, -0.35), (0.9, -0.6, 0.0))))
-    f.loop("Guard", 2.0, guard, tune=lambda t, q: breathe(q, t, 1.0, 1.4))
-    jolt = nudge(guard, hips=(0.0, -0.016, -0.040), turn=(4, -6, 0), spine=(3, -10, 0), look=(0, -8, 4), left=(0.010, 0.014, -0.045), shaft=(-0.010, 0.018, -0.045))
-    f.flail("GuardHit", [(0, guard), (0.055, jolt, "snap"), (0.14, nudge(jolt, hips=(0, -0.006, -0.004)), "flow"), (0.36, guard)], hips=0, spine=0, look=-0.01, tune=lambda t, q: nudge(q, spine=(shake(t, 0.055, 2.5), 0, 0)))
+    guard = both(change(ready, hips=(0.0, -0.095, -0.045), turn=(-8, 2, 0), spine=(-2, 8, 0), look=(0, 8, 0), shoulders=(8, 10)), dict(swing=14, out=30, turn=20, bend=92, along=(0.92, 0.36, 0.16)), high + 0.20, (0.9, -0.8, -0.2))
+    f.loop("Guard", 2.0, guard, tune=clasped(lambda t, q: breathe(q, t, 1.0, 1.4)))
+    jolt = nudge(guard, hips=(0.0, -0.016, -0.045), turn=(3, -7, 0), spine=(3, -10, 0), look=(0, -8, 4), shaft=(-0.006, 0.010, -0.050))
+    f.flail("GuardHit", [(0, guard), (0.055, jolt, "snap"), (0.14, nudge(jolt, hips=(0, -0.006, -0.004)), "flow"), (0.36, guard)], hips=0, spine=0, look=-0.01, tune=clasped(lambda t, q: nudge(q, spine=(shake(t, 0.055, 2.5), 0, 0))))
 
-    # A roar, the axe held out and the chest to the sky.
-    roar = told(f, change(ready, hips=(0.0, -0.030, 0.010), turn=(0, -4, 0), spine=(0, -16, 0), look=(0, -28, 0), shoulders=(14, 18),
-                          shaft=weapon((-0.420, 0.800, 0.060), (-0.70, 0.71, 0.0), (0.0, 0.0, 1.0), pole=(-0.6, -0.8, -0.2)), left=claw((0.390, 0.640, 0.090), (0.8, 0.2, 0.55), (-0.4, 0.9, 0.0), (0.5, -0.7, -0.5), 0.3)))
-    f.flail("Taunt", [(0, ready), (0.30, nudge(ready, hips=(0, -0.055, -0.015), spine=(0, 22, 0), look=(0, 14, 0)), "flow"), (0.60, roar, "snap"), (1.25, nudge(roar, look=(0, -3, 0)), "hold"), (1.8, ready)], hips=0.03, spine=0.02, look=0.0,
-            tune=lambda t, q: nudge(q, look=(6 * bump(t, 0.6, 1.3, 0.12) * wave(t, 0.23), 0, 5 * bump(t, 0.6, 1.3, 0.12) * wave(t, 0.23, 0.2))))
+    # A roar: he gathers himself around the axe, then throws both arms wide and the chest to the sky.
+    gather = both(nudge(ready, hips=(0, -0.055, -0.015), turn=(10, 0, 0), spine=(4, 22, 0), look=(0, 14, 0)), dict(swing=30, out=14, turn=48, bend=100, along=(-0.50, 0.85, 0.10)))
+    roar = alone(change(ready, hips=(0.0, -0.030, 0.010), turn=(-4, -4, 0), spine=(0, -16, 0), look=(0, -26, 0), shoulders=(12, 14)), dict(swing=20, out=62, turn=-28, bend=62, along=(-0.42, 0.90, 0.05)), dict(swing=18, out=56, turn=-22, bend=58, palm=-40, flex=22, grip=0.55))
+    f.flail("Taunt", [(0, ready), (0.30, gather, "flow"), (0.60, roar, "snap"), (1.25, nudge(roar, look=(0, -3, 0)), "hold"), (1.8, ready)], hips=0.03, spine=0.02, look=0.0,
+            tune=clasped(lambda t, q: nudge(q, look=(6 * bump(t, 0.6, 1.3, 0.12) * wave(t, 0.23), 0, 5 * bump(t, 0.6, 1.3, 0.12) * wave(t, 0.23, 0.2)), spine=(0, 1.5 * bump(t, 0.6, 1.3, 0.12) * wave(t, 0.2), 0))))
 
-    lx, lz, rx, rz = 0.135, 0.125, -0.140, -0.110
-    # The headsman's stroke: the axe far up and back, a long look, and down.
-    high = told(f, change(ready, hips=(-0.010, -0.010, -0.055), turn=(-22, -6, -3), spine=(-16, -18, -5), look=(2, 6, -3), shoulders=(6, 26),
-                          shaft=weapon((-0.190, 1.060, -0.070), (0.05, 0.45, -0.89), (0.0, 0.89, 0.45), pole=(-0.95, 0.0, 0.2)), left=claw((0.130, 1.010, -0.010), (-0.5, 0.6, -0.6), (0.3, -0.3, -0.9), (0.9, -0.1, 0.2))))
-    over = told(f, change(ready, hips=(0.0, -0.040, 0.035), turn=(-4, 8, 0), spine=(-2, 12, 0), look=(0, 10, 0), shoulders=(0, 16),
-                          shaft=weapon((-0.150, 1.000, 0.300), (0.0, 0.80, 0.60), (0.0, -0.60, 0.80), pole=(-0.9, -0.3, 0.2)), left=claw((0.090, 0.950, 0.300), (-0.4, 0.4, 0.8), (-0.1, 0.9, -0.4), (0.9, -0.4, 0.0))))
-    cleft = told(f, change(over, hips=(0.004, -0.150, 0.095), turn=(10, 24, 2), spine=(14, 36, 3), look=(0, 12, 0), shoulders=(-4, 4),
-                           shaft=weapon((-0.060, 0.470, 0.470), (0.04, -0.45, 0.89), (0.0, -0.89, -0.45), pole=(-0.9, -0.5, 0.2)), left=claw((0.090, 0.480, 0.390), (-0.5, -0.4, 0.75), (-0.1, -0.5, 0.85), (0.9, -0.4, -0.2))))
-    f.flail("Attack1", [(0, ready), (0.40, high, "flow"), (0.70, nudge(high, hips=(-0.004, 0.006, -0.012), spine=(-3, -5, 0)), "hold"), (0.82, over, "snap"), (0.90, cleft, "flow"), (1.15, nudge(cleft, hips=(0, -0.012, 0.0), spine=(0, 4, 0)), "flow"), (1.30, nudge(cleft, hips=(-0.004, 0.02, -0.02), spine=(0, -8, 0)), "flow"), (1.7, ready)],
-            hips=0.05, spine=0.03, look=0.02, tune=lambda t, q: nudge(q, spine=(0, shake(t, 0.91, 4), 0)),
-            steps=[("left_foot", 0.60, 0.86, (lx, lz), (0.130, 0.200), 16, 12, 0.06), ("left_foot", 1.32, 1.58, (0.130, 0.200), (lx, lz), 12, 16, 0.04)])
+    lx, lz, rx, rz = 0.125, 0.125, -0.130, -0.110
+    # The headsman's stroke: the axe goes up past the shoulder and hangs behind the helm, a long look, and down.
+    hoist = both(change(ready, hips=(-0.006, -0.055, -0.045), turn=(-20, 0, -2), spine=(-10, 0, -3), look=(2, 4, -2), shoulders=(8, 14)), dict(swing=72, out=18, turn=24, bend=98, along=(-0.25, 0.90, -0.35)))
+    lofty = both(change(ready, hips=(-0.010, -0.012, -0.055), turn=(-16, -6, -2), spine=(-6, -18, -3), look=(2, 6, -2), shoulders=(16, 20), left_foot=dict(pitch=0)), dict(swing=140, out=12, turn=16, bend=78, along=(-0.05, -0.05, -1.0)), pole=(0.6, 0.4, 0.8))
+    over = both(change(ready, hips=(0.0, -0.040, 0.035), turn=(-6, 8, 0), spine=(-2, 10, 0), look=(0, 10, 0), shoulders=(12, 14)), dict(swing=122, out=2, turn=14, bend=46, along=(-0.10, 0.88, -0.10)), pole=(0.8, -0.2, 0.5))
+    cleft = both(change(ready, hips=(0.004, -0.150, 0.095), turn=(4, 24, 2), spine=(6, 34, 2), look=(0, 12, 0), shoulders=(2, 4)), dict(swing=62, out=2, turn=30, bend=22, along=(-0.06, 0.42, 0.90)), pole=(0.7, -0.6, 0.0))
+    sunk = both(change(cleft, hips=(0.004, -0.166, 0.095), turn=(6, 26, 2), spine=(8, 38, 2)), dict(swing=34, out=3, turn=40, bend=14, along=(-0.02, 0.05, 0.99)), pole=(0.7, -0.6, -0.1))
+    heave = both(change(cleft, hips=(-0.004, -0.115, 0.045), turn=(-8, 16, 0), spine=(0, 24, 0), look=(0, 6, 0)), dict(swing=18, out=12, turn=42, bend=66, along=(-0.14, 0.45, 0.88)))
+    f.flail("Attack1", [(0, ready), (0.22, hoist, "flow"), (0.44, lofty, "flow"), (0.70, nudge(lofty, hips=(-0.004, 0.006, -0.012), spine=(-2, -5, 0)), "hold"), (0.82, over, "snap"), (0.90, cleft, "flow"), (0.99, sunk, "flow"), (1.20, nudge(sunk, hips=(0, 0.006, -0.006)), "flow"), (1.42, heave, "flow"), (1.7, ready)],
+            hips=0.05, spine=0.03, look=0.02, tune=clasped(lambda t, q: nudge(q, spine=(0, shake(t, 0.91, 4), 0))),
+            steps=[("left_foot", 0.60, 0.86, (lx, lz), (0.120, 0.200), 16, 12, 0.06), ("left_foot", 1.38, 1.62, (0.120, 0.200), (lx, lz), 12, 16, 0.04)])
 
     # The felling stroke, from far behind him all the way round.
-    coil = told(f, change(ready, hips=(-0.030, -0.110, -0.060), turn=(-48, 8, -4), spine=(-36, 14, -5), look=(4, 4, -10), shoulders=(4, 14),
-                          shaft=weapon((-0.350, 0.620, -0.200), (-0.66, 0.20, -0.72), (-0.72, 0.0, 0.66), pole=(-0.8, -0.3, 0.3)), left=claw((0.120, 0.600, 0.260), (-0.45, 0.1, 0.9), (0.1, 0.95, 0.0), (0.9, -0.5, 0.0), 0.3)))
-    wide = told(f, change(ready, hips=(0.0, -0.100, 0.035), turn=(4, 14, 0), spine=(8, 14, 0), look=(0, 4, 0),
-                          shaft=weapon((-0.330, 0.620, 0.190), (-0.80, 0.0, 0.60), (0.60, 0.0, 0.80), pole=(-0.8, -0.5, -0.2)), left=claw((0.300, 0.620, 0.050), (0.7, 0.2, 0.6), (-0.3, 0.9, 0.0), (0.6, -0.6, -0.6), 0.3)))
-    struck = told(f, change(wide, hips=(0.012, -0.115, 0.075), turn=(32, 18, 4), spine=(28, 16, 5), look=(2, 8, 4),
-                            shaft=weapon((-0.040, 0.610, 0.420), (0.05, 0.0, 1.0), (1.0, 0.0, -0.05), pole=(-0.7, -0.8, 0.0)), left=claw((0.350, 0.610, -0.090), (0.9, 0.1, -0.2), (0.1, 0.9, 0.3), (0.3, -0.6, -0.8), 0.35)))
-    past = told(f, change(struck, hips=(0.030, -0.110, 0.070), turn=(56, 18, 8), spine=(42, 16, 8), look=(16, 10, 10),
-                          shaft=weapon((0.230, 0.600, 0.280), (0.85, 0.05, 0.45), (0.45, 0.0, -0.89), pole=(-0.4, -1, 0.3)), left=claw((0.290, 0.580, -0.220), (0.6, -0.1, -0.7), (0.4, 0.8, 0.3), (0.2, -0.4, -1), 0.4)))
-    f.flail("Attack2", [(0, ready), (0.36, coil, "flow"), (0.62, nudge(coil, turn=(-6, 0, 0), shaft=(-0.004, 0.010, -0.012)), "hold"), (0.73, wide, "snap"), (0.80, struck, "flow"), (0.95, past, "flow"), (1.15, nudge(past, hips=(-0.006, 0.006, -0.012)), "flow"), (1.55, ready)],
-            hips=0.05, spine=0.03, look=0.02, tune=lambda t, q: nudge(q, spine=(shake(t, 0.80, 2), 0, 0)),
-            steps=[("left_foot", 0.56, 0.78, (lx, lz), (0.125, 0.190), 16, 10, 0.055), ("left_foot", 1.18, 1.42, (0.125, 0.190), (lx, lz), 10, 16, 0.035)])
+    coil = both(change(ready, hips=(-0.030, -0.105, -0.060), turn=(-46, 6, -4), spine=(-30, 10, -4), look=(4, 4, -8), shoulders=(8, 12)), dict(swing=24, out=46, turn=20, bend=86, along=(-0.40, 0.45, -0.80)), pole=(0.8, -0.5, 0.3))
+    wide = both(change(ready, hips=(0.0, -0.100, 0.030), turn=(-4, 12, 0), spine=(-4, 14, 0), look=(0, 4, 0), shoulders=(4, 6)), dict(swing=48, out=36, turn=26, bend=46, along=(-0.88, 0.05, 0.46)), pole=(0.8, -0.6, 0.2))
+    struck = both(change(wide, hips=(0.012, -0.115, 0.070), turn=(26, 16, 3), spine=(20, 16, 4), look=(2, 8, 4)), dict(swing=62, out=12, turn=44, bend=20, along=(-0.38, -0.05, 0.92)), pole=(0.7, -0.7, -0.2))
+    past = both(change(struck, hips=(0.028, -0.110, 0.066), turn=(50, 16, 6), spine=(34, 14, 6), look=(16, 10, 8)), dict(swing=66, out=-14, turn=62, bend=52, along=(0.62, 0.15, 0.77)), pole=(0.6, -0.7, -0.6))
+    home = both(change(ready, hips=(0.008, -0.090, 0.010), turn=(6, 10, 2), spine=(8, 14, 2), look=(6, 8, 2)), dict(swing=34, out=8, turn=46, bend=92, along=(0.05, 0.93, 0.36)))
+    f.flail("Attack2", [(0, ready), (0.36, coil, "flow"), (0.62, nudge(coil, turn=(-6, 0, 0)), "hold"), (0.73, wide, "snap"), (0.80, struck, "flow"), (0.93, past, "flow"), (1.08, nudge(past, turn=(4, 0, 0), hips=(-0.004, 0.004, -0.008)), "flow"), (1.32, home, "flow"), (1.55, ready)],
+            hips=0.05, spine=0.03, look=0.02, tune=clasped(lambda t, q: nudge(q, spine=(shake(t, 0.80, 2), 0, 0))),
+            steps=[("left_foot", 0.56, 0.78, (lx, lz), (0.115, 0.190), 16, 10, 0.055), ("left_foot", 1.18, 1.42, (0.115, 0.190), (lx, lz), 10, 16, 0.035)])
 
-    brawls.hits(f, ready, force=0.6)
-    dazed = told(f, change(f.rest, hips=(0.0, -0.060, -0.030), turn=(4, 6, 0), spine=(0, 14, 0), look=(0, 14, 0), shoulders=(-6, -6),
-                           shaft=weapon((-0.290, 0.430, 0.070), (-0.25, -0.80, 0.55), (0, -0.55, -0.80), pole=(-0.6, 0.0, -0.9)), left=claw((0.290, 0.400, 0.080), (0.25, -0.95, 0.1), (-0.4, 0.0, 0.9), (0.6, 0.0, -0.9), 0.22),
-                           **planted((0.140, 0.050), (-0.140, -0.030), (30, -30), 0.2)))
+    brawls.hits(f, ready, force=0.6, tune=clasped())
+    dazed = alone(change(f.rest, hips=(0.0, -0.060, -0.030), turn=(4, 6, 0), spine=(0, 14, 0), look=(0, 14, 0), shoulders=(-6, -6), **planted((0.130, 0.050), (-0.130, -0.030), (30, -30), 0.2)),
+                  dict(swing=6, out=15, turn=10, bend=18, along=(-0.16, -0.20, 0.96)), dict(swing=8, out=15, turn=26, bend=18, palm=30, flex=15, grip=0.3))
     brawls.reels(f, dazed, size=0.7)
-    flat = lambda x, z, way, edge, pole: weapon((x, 0.03, z), way, edge, pole=pole)
-    held = lambda shaft, left: dict(shaft=shaft, left=left)
-    brawls.fall_back(f, ready, length=1.4, flung=held(weapon((-0.330, 0.880, 0.120), (-0.6, 0.75, -0.2), (0.3, 0.0, 0.95)), claw((0.330, 0.800, 0.200), (0.5, 0.6, 0.6), (-0.6, 0.6, 0.0), grip=0.2)),
-                     falling=held(weapon((-0.350, 0.700, -0.080), (-0.7, 0.7, 0.0), (0.3, 0.1, 0.9)), claw((0.320, 0.700, 0.100), (0.5, 0.7, 0.5), (-0.6, 0.6, 0.0), grip=0.2)),
-                     lying=held(flat(-0.480, -0.700, (-0.85, 0.02, -0.5), (0.5, 0, -0.85), (-0.4, 0.15, 0.9)), claw((0.460, 0.040, -0.460), (0.85, 0.02, 0.5), (0.5, 0.1, -0.85), (0.3, 0.1, -0.9), 0.35)))
+    flat = lambda x, z, way, edge, pole: {**weapon((x, 0.03, z), way, edge, pole=pole), "right_roll": None}
+    claw = lambda at, fingers, thumb, pole, grip: dict(at=at, fingers=fingers, thumb=thumb, pole=pole, grip=grip, on="world")
+    brawls.fall_back(f, {**ready, "share": 0.0}, length=1.4, flung=arms.at(dict(swing=66, out=34, turn=0, bend=62, along=(-0.35, 0.90, 0.10)), dict(swing=72, out=30, turn=10, bend=48, palm=30, grip=0.2), "chest"),
+                     falling=arms.at(dict(swing=84, out=48, turn=-10, bend=48, along=(-0.60, 0.80, 0.20)), dict(swing=92, out=42, turn=0, bend=36, palm=30, grip=0.15), "chest"),
+                     lying=dict(slant=20, shaft=flat(-0.400, -0.760, (-0.85, 0.02, -0.5), (0.5, 0, -0.85), (-0.4, 0.15, 0.9)), left=claw((0.400, 0.040, -0.560), (0.85, 0.02, 0.5), (0.5, 0.1, -0.85), (0.3, 0.1, -0.9), 0.35)))
     p.clips = f.clips

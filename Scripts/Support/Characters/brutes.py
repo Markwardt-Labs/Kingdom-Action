@@ -22,7 +22,7 @@ iron = "#5f5650"
 def body(source, aim, name, shape, look, **more):
     """A body of the dark army. The details given are added to those that all of them share."""
     details = {
-        "arms/measure-upperarm-length": 1.5, "arms/measure-lowerarm-length": 1.7, "arms/lowerarm-muscle": 1.0, "hands/hand-scale": 0.8, "hands/hand-fingers-diameter": 0.9,
+        "arms/measure-upperarm-length": 0.8, "arms/measure-lowerarm-length": 0.9, "arms/lowerarm-muscle": 1.0, "hands/hand-scale": 0.8, "hands/hand-fingers-diameter": 0.9,
         "legs/measure-upperleg-height": -1.2, "legs/measure-lowerleg-height": -1.0, "neck/measure-neck-circ": 0.9, "neck/neck-scale-vert": -0.6,
         "chin/chin-prognathism": 1.7, "chin/chin-prominent": 1.0, "chin/chin-width": 1.4, "chin/chin-jaw-drop": 1.0, "chin/chin-bones": 0.6, "head/head-square": 0.6, "forehead/forehead-trans": -0.6, "forehead/forehead-scale-vert": -0.6,
         "eyebrows/eyebrows-trans": -1.2, "eyebrows/eyebrows-angle": -1.4, "cheek/cheek-bones": 0.9, "cheek/cheek-inner": -0.5, "nose/nose-width2": 0.9, "nose/nose-width3": 0.8, "nose/nose-scale-vert": -0.5, "nose/nose-point": 0.4, "nose/nose-hump": 0.3, "nose/nose-flaring": 0.8,
@@ -238,6 +238,11 @@ def spike(length=0.05, radius=0.014, sides=6, **looks):
     piece = g.stand(surface.lathe([(radius * 1.25, 0), (radius, length * 0.1), (radius * 0.62, length * 0.5), (0.0004, length)], sides, **{**dict(material="iron", color=iron, wear=0.9), **looks}))
     piece.sharp = math.radians(25)
     return piece
+
+
+def edged(piece):
+    """From drawn in X and Y to an edge that looks where the knuckles do."""
+    return piece.moved(np.array([[0, 0, -1.0], [0, 1.0, 0], [1.0, 0, 0]]))
 
 
 def cargo_hook(reach=0.46, belly=0.13, thick=0.02, shank=0.16, color=rust, barb=True):

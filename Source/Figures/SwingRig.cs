@@ -97,6 +97,8 @@ internal sealed class SwingRig
         int head = skeleton.FindBone("Head");
         SpringBoneCollisionSphere3D skull = new() { Name = "Skull", BoneName = "Head", Radius = 0.1f * tall / 1.6f, PositionOffset = skeleton.GetBoneGlobalRest(head).Basis.Inverse() * new Vector3(0, 0.1f, 0.015f) };
         swing.AddChild(skull);
+        // Without a bone it stays below the feet, so that whatever hangs from a fallen body lies on the ground.
+        swing.AddChild(new SpringBoneCollisionPlane3D() { Name = "Floor" });
         return swing;
     }
 

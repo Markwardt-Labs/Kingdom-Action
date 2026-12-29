@@ -36,6 +36,8 @@ Long hair that is to lie heavy, as the champion's, is made by `falls.py`: every 
 
 The grip of a sword lies aslant in the fist, since a blade held straight across the hand bends the wrist whenever it hangs or points. A pose names that angle (`slant`): most when the blade hangs, least when it is raised.
 
+The soldiers of the Chain have arms far longer than a person's, so places for their hands, thought out for human arms, would push the elbows out to the shoulders. `limbs.py` tells their arms and the Headsman's by the joints instead: how far the upper arm swings, stands off and rolls, and how far the elbow bends. What is held is given the direction it should point in, and the wrist follows only as far as a real one turns. A second hand on a haft is then laid onto it, wherever the first one carries it.
+
 A hand that rests on the body is not placed by numbers alone. `Fighter.touching` brings it closer from outside until it meets cloth, skin or hair, and closes the fingers until they lie there too. Such a hand is told from the hips or the head, so that it stays where it touches while the chest breathes.
 
 `press` in `fitting.py` pushes a garment below whatever is worn over it, and `rigid` keeps armor from bending with the arms. The top of a cloak is `still`: it stays on the armor below it and only the rest swings.
@@ -46,7 +48,7 @@ Skin, hair and eyes are painted in the middle tones named by `Palette.PaintedSki
 
 ## Hair and cloth
 
-`SwingRig` hangs all chains into one spring simulator with capsules along the limbs, as thick as the clothes of that character make them (`LegGirth`, `TrunkGirth`). It works in world space, so running makes hair stream by itself. Who runs on the spot in the hall gets a headwind instead, which cloth follows far less than hair, so that skirts stay where they belong; a cloak follows it more, or the legs would kick through. After an actor is put somewhere else the springs are reset, or they would whip across the room.
+`SwingRig` hangs all chains into one spring simulator with capsules along the limbs, as thick as the clothes of that character make them (`LegGirth`, `TrunkGirth`). A plane at the feet keeps what hangs from a fallen body on the ground. It works in world space, so running makes hair stream by itself. Who runs on the spot in the hall gets a headwind instead, which cloth follows far less than hair, so that skirts stay where they belong; a cloak follows it more, or the legs would kick through. After an actor is put somewhere else the springs are reset, or they would whip across the room.
 
 Somebody with `HasFlowingHair` has softer springs, a slow breeze of their own so that the hair lives while they stand, and gentler strand shading, since the coarse strand picture makes a great mane look like straw. Their hair has to keep to the head: its chains begin below the chin, and the breeze stays slight, since a stronger one holds the whole mane out to one side.
 
