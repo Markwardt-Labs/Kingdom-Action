@@ -54,6 +54,9 @@ internal interface ISettingsStore
     /// <summary>How bright the picture is, where one is as it was painted.</summary>
     float Brightness { get; set; }
 
+    /// <summary>Whether the tools of a developer are offered, such as going straight to any part of the story.</summary>
+    bool IsDeveloper { get; set; }
+
     /// <summary>Puts everything back to how it came, except for the keys.</summary>
     void Restore();
 
@@ -88,6 +91,7 @@ internal sealed class SettingsStore : ISettingsStore
         Effect = Choice(file, "picture_effects", Effect);
         FieldOfView = Within(file, "field_of_view", FieldOfView, 45, 80);
         Brightness = Within(file, "brightness", Brightness, 0.7f, 1.5f);
+        IsDeveloper = Flag(file, "developer_mode", IsDeveloper);
     }
 
     private readonly string path = "user://settings.cfg";
@@ -145,6 +149,9 @@ internal sealed class SettingsStore : ISettingsStore
     public float Brightness { get; set; }
 
     /// <inheritdoc />
+    public bool IsDeveloper { get; set; }
+
+    /// <inheritdoc />
     public void Restore()
         => new UsualSettings().Lay(this);
 
@@ -169,6 +176,7 @@ internal sealed class SettingsStore : ISettingsStore
         file.SetValue(section, "picture_effects", (int)Effect);
         file.SetValue(section, "field_of_view", FieldOfView);
         file.SetValue(section, "brightness", Brightness);
+        file.SetValue(section, "developer_mode", IsDeveloper);
         file.Save(path);
     }
 

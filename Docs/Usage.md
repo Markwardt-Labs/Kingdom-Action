@@ -50,6 +50,10 @@ Everything but looking and pausing can be put on other keys and buttons in the s
 - Jump at an edge and he holds on to it. Falling into the depths costs a little health and leads back to the last safe ledge.
 - Health is not regained in a fight. The game saves at every safe point, and falling leads back to the last of them.
 
+## Developer mode
+
+Switched on under *Game* in the settings, it adds **Skip to Part** to the pause menu, which leads to every safe point of the story, forward or back. Scenes seen before play again there. So that the player's progress is not lost, the campaign is not saved from the first skip on, until it is opened again from the main menu.
+
 ## Launch options
 
 Options of the game come after `--`:

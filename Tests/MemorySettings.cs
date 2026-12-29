@@ -62,6 +62,9 @@ internal sealed class MemorySettings : ISettingsStore
     public float Brightness { get; set; }
 
     /// <inheritdoc />
+    public bool IsDeveloper { get; set; }
+
+    /// <inheritdoc />
     public void Restore()
         => new UsualSettings().Lay(this);
 

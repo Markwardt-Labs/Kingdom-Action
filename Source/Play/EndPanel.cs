@@ -6,9 +6,10 @@ internal sealed partial class EndPanel : Control
     /// <summary>Builds the panel.</summary>
     /// <param name="kit">Everything the screens share.</param>
     /// <param name="campaign">The campaign.</param>
+    /// <param name="isKept">Whether the campaign is being saved.</param>
     /// <param name="stayed">What to do when the player stays at the camp.</param>
     /// <param name="left">What to do when the player goes back to the main menu.</param>
-    public EndPanel(GameKit kit, Campaign campaign, Action stayed, Action left)
+    public EndPanel(GameKit kit, Campaign campaign, bool isKept, Action stayed, Action left)
     {
         Theme = kit.Ui.Theme;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -34,7 +35,8 @@ internal sealed partial class EndPanel : Control
         list.AddChild(new Control { CustomMinimumSize = new Vector2(0, 8) });
         string falls = campaign.Falls switch { 0 => "Never fell", 1 => "Fell once", 2 => "Fell twice", _ => $"Fell {campaign.Falls} times" };
         list.AddChild(kit.Bench.Text($"{new SpanText().Long(campaign.Seconds)}     {falls}     {kit.Levels[campaign.Difficulty].Name}", 24, kit.Ui.Gold, true));
-        list.AddChild(kit.Bench.Passage("This is as far as the story goes for now. Your campaign is saved, and will go on from this fire.", 560, 22));
+        string kept = isKept ? "Your campaign is saved, and will go on from this fire." : "Nothing is being saved now, so your campaign stays as it is.";
+        list.AddChild(kit.Bench.Passage($"This is as far as the story goes for now. {kept}", 560, 22));
         list.AddChild(new Control { CustomMinimumSize = new Vector2(0, 14) });
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 18);

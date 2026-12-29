@@ -23,5 +23,6 @@ internal sealed class UsualSettings
         settings.Effect = Detail.High;
         settings.FieldOfView = 58;
         settings.Brightness = 1;
+        settings.IsDeveloper = false;
     }
 }

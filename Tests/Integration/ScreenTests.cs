@@ -20,7 +20,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
             (Open(new TitleScreen(house.Kit)), "Full"),
             (Open(new LoadingScreen(house.Kit.Bench, () => 0, "Waiting")), "TitleSword"),
             (Open(new CreditsPanel(house.Kit, () => { })), "Title"),
-            (Open(new PausePanel(house.Kit, house.At(StoryPoint.Doors), () => { }, () => { }, () => { })), "Icon"),
+            (Open(new PausePanel(house.Kit, house.At(StoryPoint.Doors), true, () => { }, () => { }, _ => { }, () => { })), "Icon"),
             (Open(new DeathPanel(house.Kit, () => { }, () => { })), "Icon")
         ];
 
@@ -170,6 +170,35 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         (await house.Until(TestScene, () => game.Session != first, 10)).ShouldBeTrue();
         game.Session.World.Hero.Health.ShouldBe(100);
         house.Campaigns.Read(2)!.Falls.ShouldBe(1);
+        TestScene.RemoveChild(game);
+        game.QueueFree();
+        veil.QueueFree();
+    }
+
+    /// <summary>Only in developer mode, which can be switched on while the game is paused, can the player skip to a part of the story, and the campaign stays as it was then.</summary>
+    [Test]
+    public async Task SkipsToAPartOfTheStory()
+    {
+        Veil veil = Open(new Veil());
+        house.Campaigns.Write(2, house.At(StoryPoint.Carvings));
+        GameScreen game = new(house.Kit, veil, 2, house.At(StoryPoint.Carvings), new ScriptedPilot());
+        TestScene.AddChild(game);
+        veil.Open(0.1f);
+        await house.Until(TestScene, () => game.Session.World.Clock.Now > 0.3 && !veil.IsClosing, 20);
+        game.Pause();
+        PausePanel menu = game.Menu.ShouldBeOfType<PausePanel>();
+        Should.Throw<InvalidOperationException>(() => menu.Choose("Skip to Part"));
+        menu.Choose("Settings");
+        house.Settings.IsDeveloper = true;
+        menu.Panel.ShouldBeOfType<SettingsPanel>().FindChildren("*", nameof(Button), true, false).OfType<Button>().First(plate => plate.Text == "Back").EmitSignal(BaseButton.SignalName.Pressed);
+        menu.Choose("Skip to Part");
+        Session first = game.Session;
+        menu.Panel.ShouldBeOfType<SkipPanel>().Choose(StoryPoint.Dawn);
+        (await house.Until(TestScene, () => game.Session != first && game.Session.Beat is not null, 20)).ShouldBeTrue();
+        game.Session.Beat.ShouldNotBeNull().Point.ShouldBe(StoryPoint.Dawn);
+        game.Campaign.Point.ShouldBe(StoryPoint.Dawn);
+        TestScene.GetTree().Paused.ShouldBeFalse();
+        house.Campaigns.Read(2)!.Point.ShouldBe(StoryPoint.Carvings);
         TestScene.RemoveChild(game);
         game.QueueFree();
         veil.QueueFree();

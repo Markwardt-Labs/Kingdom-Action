@@ -160,6 +160,7 @@ internal sealed partial class SettingsPanel : SheetPanel
         Slider("Camera shake", 0, 1, settings.CameraShake, Percent, value => settings.CameraShake = value);
         Pick("Words appear", ["Slowly", "Normally", "Quickly", "At once"], (int)settings.TextPace, index => settings.TextPace = (TextPace)index);
         Toggle("Show hints", settings.HasHints, value => settings.HasHints = value);
+        Toggle("Developer mode (story skipping)", settings.IsDeveloper, value => settings.IsDeveloper = value);
     }
 
     private void Picture()

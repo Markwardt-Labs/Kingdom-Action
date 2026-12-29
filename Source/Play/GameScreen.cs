@@ -24,7 +24,7 @@ internal sealed partial class GameScreen : Node
 
     private readonly GameKit kit;
     private readonly Veil veil;
-    private readonly int? slot;
+    private int? slot;
     private readonly PlayerPilot player;
     private readonly IPilot pilot;
     private readonly HashSet<string> seen = [];
@@ -52,7 +52,7 @@ internal sealed partial class GameScreen : Node
             kit.Sounds.Play(Noise.UiOpen);
             GetTree().Paused = true;
             Session.World.IsStill = true;
-            Show(new PausePanel(kit, Campaign, Resume, Restart, Leave));
+            Show(new PausePanel(kit, Campaign, slot is not null, Resume, Restart, Skip, Leave));
         }
     }
 
@@ -69,8 +69,24 @@ internal sealed partial class GameScreen : Node
 
     /// <summary>Begins again at the last safe point.</summary>
     public void Restart()
+        => Retry(() => { });
+
+    /// <summary>Goes straight to a part of the story, as a developer does. Nothing is saved from then on, so that the campaign stays as it was.</summary>
+    /// <param name="point">The safe point the part begins with.</param>
+    public void Skip(StoryPoint point)
+        => Retry(() =>
+        {
+            Keep();
+            slot = null;
+            seen.Clear(); // Whoever goes to a part wants to see its scenes, also those seen before.
+            kit.Sounds.Play(null, 0.5f); // Not every part begins with music of its own.
+            Campaign = Campaign with { Point = point };
+        });
+
+    private void Retry(Action first)
         => veil.Close(() =>
         {
+            first();
             Hide();
             GetTree().Paused = false;
             Session.Close();
@@ -161,7 +177,7 @@ internal sealed partial class GameScreen : Node
             kit.Campaigns.Write(place, Campaign);
         }
 
-        if (isNew)
+        if (isNew && slot is not null)
         {
             Session.Overlay.Notes.Save();
         }
@@ -173,15 +189,11 @@ internal sealed partial class GameScreen : Node
         deadFor = 0;
         kit.Sounds.Play(null, 1);
         kit.Sounds.Sting(Tune.Death);
-
-        if (slot is { } place)
-        {
-            kit.Campaigns.Write(place, Campaign with { Saved = DateTimeOffset.Now });
-        }
+        Keep();
     }
 
     private void End()
-        => Show(new EndPanel(kit, Campaign, () =>
+        => Show(new EndPanel(kit, Campaign, slot is not null, () =>
         {
             Hide();
             player.Clear();
@@ -191,13 +203,16 @@ internal sealed partial class GameScreen : Node
     private void Leave()
     {
         Session.World.IsStill = true;
+        Keep();
+        Left?.Invoke();
+    }
 
+    private void Keep()
+    {
         if (slot is { } place)
         {
             kit.Campaigns.Write(place, Campaign with { Saved = DateTimeOffset.Now });
         }
-
-        Left?.Invoke();
     }
 
     private void Show(Control next)

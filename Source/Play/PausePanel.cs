@@ -6,10 +6,12 @@ internal sealed partial class PausePanel : Control
     /// <summary>Builds the panel.</summary>
     /// <param name="kit">Everything the screens share.</param>
     /// <param name="campaign">The campaign.</param>
+    /// <param name="isKept">Whether the campaign is being saved.</param>
     /// <param name="resumed">What to do when the player goes on.</param>
     /// <param name="restarted">What to do when the player wants to begin again at the last safe point.</param>
+    /// <param name="skipped">What to do when a developer wants to go to another part of the story.</param>
     /// <param name="left">What to do when the player wants to go back to the main menu.</param>
-    public PausePanel(GameKit kit, Campaign campaign, Action resumed, Action restarted, Action left)
+    public PausePanel(GameKit kit, Campaign campaign, bool isKept, Action resumed, Action restarted, Action<StoryPoint> skipped, Action left)
     {
         this.kit = kit;
         this.resumed = resumed;
@@ -25,21 +27,25 @@ internal sealed partial class PausePanel : Control
         AddChild(front);
         front.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterLeft);
         front.OffsetLeft = 70;
-        front.OffsetTop = -250;
+        front.OffsetTop = -280;
         front.AddThemeConstantOverride("separation", 2);
         HBoxContainer top = new();
         top.AddThemeConstantOverride("separation", 18);
         top.AddChild(kit.Bench.Emblem("Icon", 100));
         top.AddChild(kit.Bench.Heading("Paused", 74));
         front.AddChild(top);
-        front.AddChild(kit.Bench.Text($"{campaign.Name}, {kit.Places[campaign.Point]}, {new SpanText().Long(campaign.Seconds)}", 23, kit.Ui.Ash));
+        front.AddChild(kit.Bench.Text($"{campaign.Name}, {kit.Places[campaign.Point]}, {new SpanText().Long(campaign.Seconds)}{(isKept ? "" : ", not saved")}", 23, kit.Ui.Ash));
         front.AddChild(new Control { CustomMinimumSize = new Vector2(0, 26) });
+        string leaving = isKept ? "Leave the game? You go on from the last safe point the next time." : "Leave the game? Nothing is being saved now, so your campaign stays as it is.";
+        skip = kit.Bench.Line("Skip to Part", () => Open(new SkipPanel(kit, campaign.Point, skipped, Close)));
+        skip.Visible = kit.Settings.IsDeveloper;
         lines =
         [
             kit.Bench.Line("Resume", resumed),
             kit.Bench.Line("Restart from Safe Point", () => Open(new AskPanel(kit, "Restart", "Go back to the last safe point? Nothing you have found is lost.", "Restart", restarted, Close))),
+            skip,
             kit.Bench.Line("Settings", () => Open(new SettingsPanel(kit, Close))),
-            kit.Bench.Line("Main Menu", () => Open(new AskPanel(kit, "Main Menu", "Leave the game? You go on from the last safe point the next time.", "Leave", left, Close)))
+            kit.Bench.Line("Main Menu", () => Open(new AskPanel(kit, "Main Menu", leaving, "Leave", left, Close)))
         ];
         lines.ForEach(line => front.AddChild(line));
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -49,13 +55,17 @@ internal sealed partial class PausePanel : Control
     private readonly Action resumed;
     private readonly VBoxContainer front;
     private readonly List<MenuLine> lines;
+    private readonly MenuLine skip;
     private Control? panel;
     private MenuLine? before;
+
+    /// <summary>The panel that is open, or null.</summary>
+    public Control? Panel => panel;
 
     /// <summary>Chooses a line of the menu.</summary>
     /// <param name="text">What it says.</param>
     public void Choose(string text)
-        => lines.First(line => line.Text == text).EmitSignal(BaseButton.SignalName.Pressed);
+        => lines.First(line => line.Text == text && line.Visible).EmitSignal(BaseButton.SignalName.Pressed);
 
     /// <inheritdoc />
     public override void _Ready()
@@ -85,6 +95,7 @@ internal sealed partial class PausePanel : Control
         panel?.QueueFree();
         panel = null;
         front.Visible = true;
+        skip.Visible = kit.Settings.IsDeveloper; // It may have just been switched in the settings.
         (before ?? lines[0]).GrabFocus();
         kit.Sounds.Play(Noise.UiClose);
     }
