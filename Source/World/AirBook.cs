@@ -77,6 +77,32 @@ internal sealed class AirBook
     /// <summary>The hall in which everybody can be looked at.</summary>
     public Air Heroes { get; } = new() { Ambient = new Color(0.44f, 0.46f, 0.66f), AmbientEnergy = 0.62f, Haze = new Color(0.05f, 0.05f, 0.1f), HazeDensity = 0.012f, Dust = 0.012f, DustColor = new Color(0.52f, 0.52f, 0.55f), Echo = 0.4f };
 
+    /// <summary>The land around the capital on a morning of peace. Its sky and its haze are painted by the shaders of the capital.</summary>
+    public Air Peace { get; } = new()
+    {
+        Ambient = new Color(0.60f, 0.70f, 0.95f),
+        AmbientEnergy = 0.75f,
+        Sun = new Color(1, 0.83f, 0.60f),
+        SunEnergy = 2.9f,
+        SunPlace = new Vector2(24, -65),
+        ShadowReach = 620,
+        Echo = 0,
+        Sound = Noise.WindLoop
+    };
+
+    /// <summary>The same land under the smoke of the siege.</summary>
+    public Air Siege { get; } = new()
+    {
+        Ambient = new Color(0.42f, 0.42f, 0.58f),
+        AmbientEnergy = 0.4f,
+        Sun = new Color(1, 0.50f, 0.22f),
+        SunEnergy = 0.75f,
+        SunPlace = new Vector2(24, -65),
+        ShadowReach = 620,
+        Echo = 0,
+        Sound = Noise.FoeHorde
+    };
+
     /// <summary>Gets the air of a part of the temple.</summary>
     /// <param name="area">The part.</param>
     /// <param name="state">The state the temple is in.</param>

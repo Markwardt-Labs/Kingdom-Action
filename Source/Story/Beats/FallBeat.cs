@@ -50,47 +50,42 @@ internal sealed class FallBeat : IBeat
         return wood + (((stage.Dressing.Camp.Hearth - wood) with { Y = 0 }).Normalized() * 0.65f);
     }
 
+    // The city itself, seen from the hills across the river: first in peace, then, from the very place the eye has come to, under siege.
     private async Task Tell(Stage stage)
     {
+        World world = stage.World;
         stage.Open("fall");
         stage.Overlay.Bars.Settle();
         stage.Kit.Sounds.Play(Tune.Dawn, 0.5f);
 
-        // Both pictures show the city from the same place, so the second takes over exactly where the eye has come to in the first.
-        Vector3 far = new(0.5f, 0.35f, 1.02f);
-        Vector3 near = new(0.55f, 0.25f, 1.2f);
-        await Show(stage, "Peace", far, near,
-            "This is Valdrenn. Home. For as long as anybody's grandmother can remember, and her grandmother before her, there has been peace here.",
-            "Farmers quarreled over fences. The king opened the harvest fair. The gates of Highcrown stood open, day and night, for hundreds of years.");
-        stage.Kit.Sounds.Play(Tune.Fall, 0.2f);
-        await Show(stage, "Siege", near, new Vector3(0.45f, 0.45f, 1.04f),
-            "Then the four Overlords came out of the lands beyond our borders, each with an army of monsters behind, and a Chain King to lead them all.",
-            "That was nine years ago. The frontier went first, then the farms, then the towns. Every army we sent out came back smaller, if it came back.",
-            "Now they are at the walls of Highcrown. When the city goes, there will not be much of a kingdom left to save.");
-        await stage.Darken(1.2f);
-        stage.Overlay.Pictures.Leave();
-    }
-
-    private async Task Show(Stage stage, string picture, Vector3 from, Vector3 to, params string[] texts)
-    {
-        TextFlow flow = new(stage.Kit.Ui.Bold, 32, 1180);
-        float[] seconds = [.. texts.Select(text => 3 + (text.Length * 0.05f))];
-
-        for (int index = 0; index < texts.Length && !stage.IsSkipping; index++)
+        if (!stage.IsSkipping)
         {
-            if (index == 0)
-            {
-                Texture2D image = ResourceLoader.Load<Texture2D>($"res://Assets/Story/{picture}.jpg");
-                stage.Overlay.Pictures.Show(new Picture(image, flow.Break(texts[index]), from, to) { Span = seconds.Sum() }, seconds[index]);
-            }
-            else
-            {
-                stage.Overlay.Pictures.Speak(flow.Break(texts[index]), seconds[index]);
-            }
+            Capital capital = world.Add(new Capital(stage.Kit.Scenery));
+            world.Elsewhere = world.Airs.Peace;
+            world.Refresh();
+            View(stage, new Vector3(-80, 78, 470), new Vector3(6, 44, 0), new Vector3(-34, 50, 325), new Vector3(12, 40, 0), 22);
+            await stage.Narrate("This is Valdrenn. Home. For as long as anybody's grandmother can remember, and her grandmother before her, there has been peace here.");
+            await stage.Narrate("Farmers quarreled over fences. The king opened the harvest fair. The gates of Highcrown stood open, day and night, for hundreds of years.");
 
-            await stage.Until(() => stage.Overlay.Pictures.IsOver);
+            stage.Kit.Sounds.Play(Tune.Fall, 0.2f);
+            capital.IsBesieged = true;
+            world.Elsewhere = world.Airs.Siege;
+            world.Refresh();
+            View(stage, new Vector3(-34, 50, 325), new Vector3(12, 40, 0), new Vector3(-22, 54, 345), new Vector3(12, 42, 0), 11);
+            await stage.Narrate("Then the four Overlords came out of the lands beyond our borders, each with an army of monsters behind, and a Chain King to lead them all.");
+            View(stage, new Vector3(262, 40, 196), new Vector3(20, 36, 10), new Vector3(226, 38, 226), new Vector3(20, 38, 10), 11);
+            await stage.Narrate("That was nine years ago. The frontier went first, then the farms, then the towns. Every army we sent out came back smaller, if it came back.");
+            View(stage, new Vector3(-86, 40, 270), new Vector3(20, 40, 0), new Vector3(-120, 84, 430), new Vector3(14, 44, 0), 12);
+            await stage.Narrate("Now they are at the walls of Highcrown. When the city goes, there will not be much of a kingdom left to save.");
+            await stage.Darken(1.2f);
+            world.Remove(capital);
+            world.Elsewhere = null;
+            world.Refresh();
         }
     }
+
+    private void View(Stage stage, Vector3 from, Vector3 at, Vector3 to, Vector3 end, float seconds)
+        => stage.Film(new Shot(Capital.Site + from, Capital.Site + at) { To = Capital.Site + to, AtEnd = Capital.Site + end, Seconds = seconds, Fov = 36 });
 
     private async Task Muster(Stage stage)
     {

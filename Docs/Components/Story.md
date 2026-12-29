@@ -16,7 +16,7 @@ Scenes are named. One that has been seen in this sitting is skipped by itself, w
 
 ## Narration
 
-What the soldier tells stands outside the world: under a painting of the opening as its captions (`PicturePanel.Speak` puts several under one painting while the eye keeps moving), and in the lower bar of a scene (`Stage.Narrate`).
+What the soldier tells stands outside the world, in the lower bar of a scene (`Stage.Narrate`). The opening is such a scene too: it is played at the `Capital`, while the squad already sits around its fire in the same world. Its siege begins exactly where the eye has come to in peace, so that the cut shows the same place.
 
 ## Walking with the squad
 

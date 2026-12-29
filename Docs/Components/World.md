@@ -16,6 +16,12 @@ Whatever moves by itself is an `IFixture` and is stepped by the world. What can 
 
 Fires are the light of nearly every room. Only the few nearest cast shadows, more of them with a higher setting, and the change fades so that it is not seen. A shadow of a lamp that shines in all directions draws the room again for each of its sides, and would cost more than everything else together.
 
+## The capital
+
+`Capital` is Highcrown seen from far away, a stand-in with little detail until the real city is built. One of its units is four meters, and it lies so far from the temple that neither is seen from the other. While it is shown, `World.Elsewhere` says which air there is instead of that of the hero's area. It comes in two states: what stands only in peace or only under siege hangs under its own node, and everything else changes by the `war` value of its materials.
+
+Everything that stands there more than once is one `MultiMesh` for each kind, filled from sets of points in the model. All motion, from sails to the marching army, is made by the shaders (`Shaders/Capital*`) and needs no work for each thing. They also paint the sky and the haze, so that the river can mirror them, and take the light of the fires from a map of the ground in place of real lamps. Soldiers are drawn larger than they would be, or nobody would see them.
+
 ## The camera
 
 `ChaseCamera` pulls a ball from the hero's heart to where it wants to be and stops it before walls. If that brings it too close, it tries both shoulders before it gives in. In a fight it leans toward the enemy, on stairs it looks along them, and it comes around by itself when the player does not steer it. Scenes take it over with `Film` and give it back in a blend, or in a cut if their last picture shows him from the front.

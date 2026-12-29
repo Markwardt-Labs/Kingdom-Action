@@ -1,0 +1,123 @@
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+uid="uid://cnmk18a75atgq"
+path="res://.godot/imported/Highcrown.glb-aff4625c95e19810a1157982a10a4e21.scn"
+
+[deps]
+
+source_file="res://Assets/Capital/Highcrown.glb"
+dest_files=["res://.godot/imported/Highcrown.glb-aff4625c95e19810a1157982a10a4e21.scn"]
+
+[params]
+
+nodes/root_type=""
+nodes/root_name=""
+nodes/root_script=null
+mesh_library/use_node_names_as_mesh_names=false
+array_mesh/deduplicate_surfaces=true
+nodes/apply_root_scale=true
+nodes/root_scale=1.0
+nodes/import_as_skeleton_bones=false
+nodes/use_name_suffixes=true
+nodes/use_node_type_suffixes=true
+meshes/ensure_tangents=false
+meshes/generate_lods=false
+meshes/create_shadow_meshes=false
+meshes/light_baking=1
+meshes/lightmap_texel_size=0.2
+meshes/force_disable_compression=true
+skins/use_named_skins=true
+animation/import=true
+animation/fps=30
+animation/trimming=false
+animation/remove_immutable_tracks=true
+animation/import_rest_as_RESET=false
+import_script/path=""
+materials/extract=0
+materials/extract_format=0
+materials/extract_path=""
+_subresources={
+"materials": {
+"Bird": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Bird.tres",
+"use_external/path": "res://Assets/Capital/Materials/Bird.tres"
+},
+"Blaze": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Blaze.tres",
+"use_external/path": "res://Assets/Capital/Materials/Blaze.tres"
+},
+"Flag": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Flag.tres",
+"use_external/path": "res://Assets/Capital/Materials/Flag.tres"
+},
+"Giant": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Giant.tres",
+"use_external/path": "res://Assets/Capital/Materials/Giant.tres"
+},
+"Growth": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Growth.tres",
+"use_external/path": "res://Assets/Capital/Materials/Growth.tres"
+},
+"Heaven": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Heaven.tres",
+"use_external/path": "res://Assets/Capital/Materials/Heaven.tres"
+},
+"Host": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Host.tres",
+"use_external/path": "res://Assets/Capital/Materials/Host.tres"
+},
+"Land": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Land.tres",
+"use_external/path": "res://Assets/Capital/Materials/Land.tres"
+},
+"Sails": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Sails.tres",
+"use_external/path": "res://Assets/Capital/Materials/Sails.tres"
+},
+"Shot": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Shot.tres",
+"use_external/path": "res://Assets/Capital/Materials/Shot.tres"
+},
+"Smoke": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Smoke.tres",
+"use_external/path": "res://Assets/Capital/Materials/Smoke.tres"
+},
+"Torch": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Torch.tres",
+"use_external/path": "res://Assets/Capital/Materials/Torch.tres"
+},
+"Town": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Town.tres",
+"use_external/path": "res://Assets/Capital/Materials/Town.tres"
+},
+"Vessel": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Vessel.tres",
+"use_external/path": "res://Assets/Capital/Materials/Vessel.tres"
+},
+"Water": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Capital/Materials/Water.tres",
+"use_external/path": "res://Assets/Capital/Materials/Water.tres"
+}
+}
+}
+gltf/naming_version=2
+gltf/embedded_image_handling=1
+gltf/texture_map_mode=1

@@ -49,7 +49,6 @@ internal sealed partial class Atmosphere : Node3D
         {
             ShadowEnabled = true,
             ShadowBlur = 1.4f,
-            DirectionalShadowMaxDistance = 70,
             DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,
             LightAngularDistance = 0.6f
         };
@@ -168,6 +167,7 @@ internal sealed partial class Atmosphere : Node3D
         Environment.TonemapExposure = Mathf.Lerp(from.Exposure, Air.Exposure, at) * Glare;
         Sun.LightColor = from.Sun.Lerp(Air.Sun, at);
         Sun.LightEnergy = Mathf.Lerp(from.SunEnergy, Air.SunEnergy, at) * (1 + (bolt * 3));
+        Sun.DirectionalShadowMaxDistance = Air.ShadowReach;
         Sun.Visible = Sun.LightEnergy > 0.01f;
         Sun.RotationDegrees = new Vector3(-Air.SunPlace.X, Air.SunPlace.Y, 0);
 

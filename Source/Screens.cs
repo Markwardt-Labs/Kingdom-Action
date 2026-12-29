@@ -72,7 +72,7 @@ internal sealed partial class Screens : Node
     /// <param name="campaign">The campaign.</param>
     /// <param name="pilot">Whoever decides what the hero does, or null for the player.</param>
     public void Play(int? slot, Campaign campaign, IPilot? pilot = null)
-        => Go(storyCast, [.. Enum.GetValues<VaultArea>().Select(Kit.Scenery.PathOf), .. props.Select(Kit.Scenery.PathOf), TitleScene.VistaPath], Kit.Places[campaign.Point], () =>
+        => Go(storyCast, [.. Enum.GetValues<VaultArea>().Select(Kit.Scenery.PathOf), .. props.Select(Kit.Scenery.PathOf), TitleScene.VistaPath, .. campaign.Point == StoryPoint.Fall ? [Capital.ModelPath] : Array.Empty<string>()], Kit.Places[campaign.Point], () =>
         {
             GameScreen game = new(Kit, Veil, slot, campaign, pilot);
             game.Left += ShowTitle;

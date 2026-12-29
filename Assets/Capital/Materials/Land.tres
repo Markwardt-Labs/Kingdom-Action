@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/CapitalLand.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://Assets/Capital/Land.png" id="2"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Mountain.jpg" id="3"]
+[ext_resource type="Texture2D" path="res://Assets/Vault/Textures/Noise.png" id="4"]
+[ext_resource type="Texture2D" path="res://Assets/Capital/War.png" id="5"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/land_texture = ExtResource("2")
+shader_parameter/rock_texture = ExtResource("3")
+shader_parameter/noise_texture = ExtResource("4")
+shader_parameter/war_map = ExtResource("5")

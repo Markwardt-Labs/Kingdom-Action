@@ -53,6 +53,40 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
+    /// <summary>The story opens on the capital itself, first in peace and then under siege, each in its own air, and nothing of it is left once the squad is seen.</summary>
+    [Test]
+    public async Task OpensOnTheCapital()
+    {
+        ErrorWatch watch = new();
+        OS.AddLogger(watch);
+        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Fall), [], veil);
+        TestScene.AddChild(session);
+        World world = session.World;
+        (await house.Until(TestScene, () => world.Clock.Now > 0.6, 20)).ShouldBeTrue();
+        Capital capital = world.GetChildren().OfType<Capital>().Single();
+        MultiMeshInstance3D[] things = [.. capital.FindChildren("*", nameof(MultiMeshInstance3D), true, false).OfType<MultiMeshInstance3D>()];
+        capital.IsBesieged.ShouldBeFalse();
+        world.Sky.Air.ShouldBe(world.Airs.Peace);
+        world.Camera.GlobalPosition.DistanceTo(Capital.Site).ShouldBeLessThan(1000);
+        things.Where(thing => thing.Name.ToString().StartsWith("House", StringComparison.Ordinal)).Sum(thing => thing.Multimesh.InstanceCount).ShouldBeGreaterThan(1000);
+        things.Count(thing => thing.Name == "Sheep" && thing.IsVisibleInTree()).ShouldBe(1);
+        things.Any(thing => thing.Name == "Blaze" && thing.IsVisibleInTree()).ShouldBeFalse();
+        (await house.Until(TestScene, () => capital.IsBesieged, 60)).ShouldBeTrue();
+        world.Sky.Air.ShouldBe(world.Airs.Siege);
+        things.Any(thing => thing.Name == "Sheep" && thing.IsVisibleInTree()).ShouldBeFalse();
+        things.Count(thing => thing.Name == "Blaze" && thing.IsVisibleInTree()).ShouldBe(1);
+        session.Stage.Leave();
+        (await house.Until(TestScene, () => !GodotObject.IsInstanceValid(capital), 20)).ShouldBeTrue();
+        world.Elsewhere.ShouldBeNull();
+        world.Sky.Air.ShouldBe(world.Airs.Storm);
+        session.Stage.IsScene.ShouldBeTrue();
+        OS.RemoveLogger(watch);
+        watch.Found.ShouldBeEmpty();
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
     /// <summary>Whoever falls into a pit is back above it a moment later, a little hurt, even though the pit has a floor to stand on.</summary>
     [Test]
     public async Task ComesBackFromThePits()

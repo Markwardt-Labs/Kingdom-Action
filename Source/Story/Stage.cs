@@ -267,7 +267,6 @@ internal sealed class Stage
                 Overlay.Bars.Remind();
                 Overlay.Bars.Hasten();
                 Overlay.Bubbles.Hasten();
-                Overlay.Pictures.Hasten();
             }
 
             if (held >= 1)

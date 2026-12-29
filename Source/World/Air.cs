@@ -51,6 +51,9 @@ internal sealed record Air
     /// <summary>Where it stands: how high and from which side, in degrees.</summary>
     public Vector2 SunPlace { get; init; }
 
+    /// <summary>How far from the eye it still throws shadows.</summary>
+    public float ShadowReach { get; init; } = 70;
+
     /// <summary>The brightness of the whole picture.</summary>
     public float Exposure { get; init; } = 1;
 

@@ -25,7 +25,7 @@ internal sealed partial class World : Node3D
         AddChild(Shell);
         Shell.Enter(state);
         AddChild(Effects);
-        Sky = new Atmosphere(kit.Graphics, kit.Sounds, airs.Of(VaultArea.Outside, state));
+        Sky = new Atmosphere(kit.Graphics, kit.Sounds, Airs.Of(VaultArea.Outside, state));
         AddChild(Sky);
         Hero = new Hero(this, pilot, look, isChampion);
         AddChild(Hero);
@@ -35,7 +35,6 @@ internal sealed partial class World : Node3D
     }
 
     private readonly IPilot pilot;
-    private readonly AirBook airs = new();
     private readonly List<Foe> foes = [];
     private readonly List<Comrade> comrades = [];
     private readonly List<IFixture> fixtures = [];
@@ -80,6 +79,9 @@ internal sealed partial class World : Node3D
     /// <summary>The temple.</summary>
     public VaultShell Shell { get; }
 
+    /// <summary>The air of every place.</summary>
+    public AirBook Airs { get; } = new();
+
     /// <summary>The light and the air.</summary>
     public Atmosphere Sky { get; }
 
@@ -109,6 +111,9 @@ internal sealed partial class World : Node3D
 
     /// <summary>The part of the temple whose light is shown, or null for the one the hero is in.</summary>
     public VaultArea? Seen { get; set; }
+
+    /// <summary>The air of a place far from the temple that is shown, or null while the temple is.</summary>
+    public Air? Elsewhere { get; set; }
 
     /// <summary>Whether the world stands still.</summary>
     public bool IsStill { get; set; }
@@ -541,13 +546,20 @@ internal sealed partial class World : Node3D
 
     private void Enlighten(float seconds)
     {
+        if (Elsewhere is { } air)
+        {
+            area = null;
+            Sky.Become(air, 0);
+            return;
+        }
+
         VaultArea now = Seen ?? Shell.AreaOf(Hero.GlobalPosition);
 
         if (now != area)
         {
             area = now;
             Shell.Show(now);
-            Sky.Become(airs.Of(now, Shell.State), seconds);
+            Sky.Become(Airs.Of(now, Shell.State), seconds);
         }
     }
 }

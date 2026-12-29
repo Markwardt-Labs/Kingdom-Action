@@ -19,9 +19,8 @@ internal sealed partial class Overlay : CanvasLayer
         Hints = new HintPanel(kit, world);
         Bars = new BarsPanel(kit);
         Notes = new NotePanel(kit);
-        Pictures = new PicturePanel(kit);
 
-        foreach (Control panel in new Control[] { Pictures, Hurt, Foes, Health, Bars, Hints, Notes, Bubbles })
+        foreach (Control panel in new Control[] { Hurt, Foes, Health, Bars, Hints, Notes, Bubbles })
         {
             AddChild(panel);
             panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -51,9 +50,6 @@ internal sealed partial class Overlay : CanvasLayer
     /// <summary>Names of places, and that the game was saved.</summary>
     public NotePanel Notes { get; }
 
-    /// <summary>The painted pictures.</summary>
-    public PicturePanel Pictures { get; }
-
     /// <inheritdoc />
     public override void _Process(double delta)
     {
@@ -68,8 +64,6 @@ internal sealed partial class Overlay : CanvasLayer
         Hints.IsOn = !isScene;
         Notes.IsOn = !isScene;
         Foes.Visible = !isScene;
-        Pictures.Bars = Bars.Tall;
-        Pictures.Advance(delta);
         Bars.Advance(delta);
         Bubbles.Bars = Bars.Tall;
         Bubbles.Advance(delta);
