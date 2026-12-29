@@ -5,8 +5,9 @@ internal sealed partial class VaultShell : Node3D
 {
     /// <summary>Puts the parts up.</summary>
     /// <param name="scenery">The models.</param>
+    /// <param name="graphics">How the player wants the picture.</param>
     /// <param name="areas">Which parts.</param>
-    public VaultShell(ISceneryStore scenery, IEnumerable<VaultArea> areas)
+    public VaultShell(ISceneryStore scenery, IGraphics graphics, IEnumerable<VaultArea> areas)
     {
         Name = "Vault";
 
@@ -20,6 +21,13 @@ internal sealed partial class VaultShell : Node3D
             AddChild(model);
             parts.Add(area, model);
 
+            if (Meadow.IsIn(model))
+            {
+                Meadow meadow = new(model, graphics);
+                model.AddChild(meadow);
+                meadows.Add(meadow);
+            }
+
             foreach (Node3D mark in model.FindChildren("*", nameof(Node3D), true, false).OfType<Node3D>().Where(node => node.GetType() == typeof(Node3D) && node.GetParent() is { } parent && parent != model && parent.GetParent() == model))
             {
                 string state = mark.GetParent().Name;
@@ -29,6 +37,7 @@ internal sealed partial class VaultShell : Node3D
     }
 
     private readonly Dictionary<VaultArea, Node3D> parts = [];
+    private readonly List<Meadow> meadows = [];
     private readonly List<VaultMark> marks = [];
     private readonly Dictionary<VaultArea, VaultState> states = [];
     private readonly Dictionary<VaultArea, VaultArea[]> near = new()
@@ -110,6 +119,16 @@ internal sealed partial class VaultShell : Node3D
         foreach ((VaultArea each, Node3D part) in parts)
         {
             part.Visible = each == area || near[area].Contains(each);
+        }
+    }
+
+    /// <summary>Lets the grass give way to whoever wades through it.</summary>
+    /// <param name="who">Where their feet are, and how wide a gap they make.</param>
+    public void Tread(IEnumerable<Vector4> who)
+    {
+        foreach (Meadow meadow in meadows.Where(meadow => meadow.IsVisibleInTree()))
+        {
+            meadow.Tread(who);
         }
     }
 

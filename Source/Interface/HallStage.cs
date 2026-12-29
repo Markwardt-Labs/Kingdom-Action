@@ -8,7 +8,7 @@ internal sealed partial class HallStage : Node3D
     public HallStage(GameKit kit)
     {
         figures = kit.Figures;
-        VaultShell shell = new(kit.Scenery, [VaultArea.Gatehall]);
+        VaultShell shell = new(kit.Scenery, kit.Graphics, [VaultArea.Gatehall]);
         AddChild(shell);
         shell.Enter(VaultState.Before);
         Fires fires = new(kit.Sounds);

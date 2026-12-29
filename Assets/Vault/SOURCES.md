@@ -3,7 +3,7 @@
 Everything in `Assets/Vault`, `Assets/Props` and `Assets/Sky` and the shaders `Shaders/Level*` was made for this game. No model, texture or picture of anybody else is in it.
 
 - **Geometry** (areas, props, collision, vista): original, written as code in `Scripts/Support/Vault/`. Blender only bakes the occlusion and does the voxel work of the statues.
-- **Pictures**: made with an AI image generator on 2026-12-28 from the prompts below. `textures.py`, `sculpt_sources.py` and `sky.py` turn them into tileable albedo maps, normal and mask maps, heights and panoramas.
+- **Pictures**: made with an AI image generator on 2026-12-28 (`Meadow` and `Plants` on 2026-12-29) from the prompts below. `textures.py`, `sculpt_sources.py` and `sky.py` turn them into tileable albedo maps, normal and mask maps, heights and panoramas.
 - `Noise.png` and `Ripples_n.png`: computed in `textures.py`. `Hewn` and `Rope`: computed in `hewn.py`, the first one out of `Stone.jpg`.
 - The raw pictures are not in the repository. The finished maps are, and so are the heights of the reliefs and statues (`Scripts/Support/Vault/Heights/`), so that every model can be built again without them.
 
@@ -84,9 +84,15 @@ Flat front view of one leaf of a colossal ancient bronze temple door, tall narro
 
 Seamless tileable hand-painted game texture of old gnarled dead tree bark, deep vertical furrows and ridges, grey brown with cold violet shadows and a few warm highlights, bold readable brush strokes, stylized early-2000s fantasy action game, flat view, even lighting, no perspective, no objects, no text
 
-### `Grass`
+### `Meadow`
 
-Hand-painted game texture of three tufts of tall dry mountain grass side by side, separate from each other, yellow-green and straw colored blades growing up from the bottom edge, painterly, stylized early-2000s fantasy action game, front view, isolated on a transparent background, no ground, no shadow, no text
+Seamless tileable hand-painted game texture of a dense short wild mountain meadow seen from straight above, thick tufts of short grass blades lying in many directions, clumps with darker gaps between them, muted olive green with some dry straw colored blades, painterly brush strokes, soft baked shading, stylized early-2000s fantasy action game, flat top-down view, even lighting, no flowers, no ferns, no stones, no perspective, no objects, no text
+
+### `Plants`, put together in `textures.py` from two versions of the first picture and the four plants of the second
+
+Hand-painted game texture of a dense tuft of short wild mountain grass seen exactly from the side, many slender curved blades of different lengths growing up close together from the bottom edge and fanning out at the top, muted olive green with straw colored tips, dark at the roots, bold readable painterly brush strokes, stylized early-2000s fantasy action game, isolated on a transparent background, no seed heads, no flowers, no ground, no soil, no shadow, no text
+
+Hand-painted game texture sheet with four separate plants in a two by two grid with wide empty gaps between them, each seen exactly from the side and growing up from its own bottom: top left a loose tuft of long thin mountain grass that arches over to both sides, straw colored and olive; top right a tuft of dry grass with slender feathery seed plumes; bottom left a small clump of purple heather in bloom; bottom right a small rust and olive colored fern with arching fronds. Painterly, bold readable shapes, stylized early-2000s fantasy action game, isolated on a transparent background, no ground, no soil, no shadow, no text
 
 ### `Leaves`
 

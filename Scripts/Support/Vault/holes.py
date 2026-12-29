@@ -20,7 +20,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from vault_core import VAULT
 
-SKIP = {"Mist", "SkyGlow", "VistaBlaze", "VistaSmoke", "VistaMist", "Grass", "Leaves", "Banner"}
+SKIP = {"Mist", "SkyGlow", "VistaBlaze", "VistaSmoke", "VistaMist", "Leaves", "Banner"}
 BOTH = {"Water", "DeepWater"}
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 RAYS = int(args[1]) if len(args) > 1 else 1500
@@ -51,7 +51,7 @@ def art(path, state):
             continue
         for child in doc["nodes"][top].get("children", []):
             node = doc["nodes"][child]
-            if "mesh" not in node or node["name"].endswith("-colonly"):
+            if "mesh" not in node or node["name"].endswith("-colonly") or node["name"].startswith(("Kind_", "Sown_")):
                 continue
             for p in doc["meshes"][node["mesh"]]["primitives"]:
                 name = doc["materials"][p["material"]]["name"]

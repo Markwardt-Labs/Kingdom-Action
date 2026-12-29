@@ -25,6 +25,7 @@ SET = {
     "Rubble": ("rubble", 2.4, 0.7, 0.95, "joints"),
     "Dirt": ("dirt", 1.8, 0.85, 1.0, "plain"),
     "Moss": ("moss", 2.0, 0.85, 1.0, "plain"),
+    "Meadow": ("meadow", 2.0, 0.85, 1.0, "plain"),
     "Wood": ("wood", 2.0, 0.65, 0.9, "joints"),
     "Iron": ("iron", 2.0, 0.32, 0.62, "plain"),
     "Gold": ("gold", 1.6, 0.24, 0.55, "plain"),
@@ -112,7 +113,7 @@ def save_maps(name, a, strength, low, high, kind, wrap="wrap"):
     l = np.clip((l - np.quantile(l, 0.02)) / (np.quantile(l, 0.98) - np.quantile(l, 0.02)), 0, 1)
     rough = high + (low - high) * ndimage.gaussian_filter(l, 1.0, mode=wrap)
     metal = {"Iron": np.ones_like(l), "Gold": np.ones_like(l), "Bronze": np.ones_like(l)}.get(name, gold_mask(a))
-    if name in ("Bark", "Dirt", "Moss", "Bones", "Wood", "Mountain", "Stone", "Rock"):
+    if name in ("Bark", "Dirt", "Moss", "Meadow", "Bones", "Wood", "Mountain", "Stone", "Rock"):
         metal = np.zeros_like(l)
     rough = rough * (1 - 0.45 * metal * (name not in ("Iron", "Gold", "Bronze")))
     m = np.stack([rough, h, metal], -1)
@@ -150,17 +151,51 @@ def ripples():
 
 
 def cards(raw):
-    """Grass and leaves with an alpha channel, for the foliage cards."""
-    for name, source in (("Grass", "grass"), ("Leaves", "leaves")):
-        path = os.path.join(raw, source + ".png")
-        if os.path.exists(path):
-            Image.open(path).convert("RGBA").resize((1024, 1024), Image.LANCZOS).save(os.path.join(OUT, name + ".png"), optimize=True)
+    """Leaves with an alpha channel, for the foliage cards."""
+    path = os.path.join(raw, "leaves.png")
+    if os.path.exists(path):
+        Image.open(path).convert("RGBA").resize((1024, 1024), Image.LANCZOS).save(os.path.join(OUT, "Leaves.png"), optimize=True)
+
+
+def plants(raw, side=512, margin=10):
+    """Everything that grows on the ground in one picture of three by two cells. Every plant fills its cell and stands on its lower edge."""
+    paths = [os.path.join(raw, name + ".png") for name in ("turf-1", "turf-2", "plants")]
+    if not all(os.path.exists(path) for path in paths):
+        return
+    first, second, sheet = [np.asarray(Image.open(path).convert("RGBA"), np.float32) / 255 for path in paths]
+    h, w = sheet.shape[0] // 2, sheet.shape[1] // 2
+    out = np.zeros((side * 2, side * 3, 4), np.float32)
+    for i, a in enumerate((first, second, sheet[:h, :w], sheet[:h, w:], sheet[h:, :w], sheet[h:, w:])):
+        # Only the plant itself: a neighbor may reach over the line between them.
+        parts, count = ndimage.label(ndimage.binary_dilation(a[..., 3] > 0.2, iterations=3))
+        sizes = ndimage.sum(a[..., 3], parts, np.arange(1, count + 1))
+        keep = np.isin(parts, 1 + np.flatnonzero(sizes > sizes.max() * 0.004))
+        rows, columns = np.flatnonzero((keep & (a[..., 3] > 0.3)).any(1)), np.flatnonzero((keep & (a[..., 3] > 0.3)).any(0))
+        a = np.where(keep[..., None], a, 0)[rows[0]:rows[-1] - 3, columns[0]:columns[-1] + 1]
+        solid = a[..., :3] * a[..., 3:]
+        small = resize(np.concatenate([solid, a[..., 3:]], -1), side - 2 * margin, side - margin)
+        # The color runs on beyond the edge of the plant, so that no dark rim shows where the picture is drawn small.
+        color, weight = small[..., :3], small[..., 3]
+        total, share = color.copy(), weight.copy()
+        for reach in (2, 6, 18, 60):
+            wide = ndimage.gaussian_filter(weight, reach)
+            miss = np.clip(1 - share, 0, 1)
+            total += np.stack([ndimage.gaussian_filter(color[..., c], reach) for c in range(3)], -1) / np.maximum(wide, 1e-4)[..., None] * miss[..., None] * np.clip(wide * 40, 0, 1)[..., None]
+            share += miss * np.clip(wide * 40, 0, 1)
+        cell = np.zeros((side, side, 4), np.float32)
+        cell[margin:, margin:side - margin] = np.concatenate([total / np.maximum(share, 1e-4)[..., None], weight[..., None]], -1)
+        cell[:margin, :, :3] = cell[margin, :, :3]
+        cell[:, :margin, :3], cell[:, side - margin:, :3] = cell[:, margin:margin + 1, :3], cell[:, side - margin - 1:side - margin, :3]
+        y, x = i // 3 * side, i % 3 * side
+        out[y:y + side, x:x + side] = cell
+    Image.fromarray(np.round(np.clip(out, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, "Plants.png"), optimize=True)
 
 
 def main(raw=None, *only):
     os.makedirs(OUT, exist_ok=True)
     if raw:
         cards(raw)
+        plants(raw)
     for name, (source, strength, low, high, kind) in SET.items():
         if only and name not in only:
             continue

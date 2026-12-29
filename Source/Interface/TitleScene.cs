@@ -9,7 +9,7 @@ internal sealed partial class TitleScene : Node3D
     public TitleScene(GameKit kit, HeroLook look)
     {
         sounds = kit.Sounds;
-        VaultShell shell = new(kit.Scenery, [VaultArea.Outside]);
+        VaultShell shell = new(kit.Scenery, kit.Graphics, [VaultArea.Outside]);
         AddChild(shell);
         shell.Enter(VaultState.Before);
 

@@ -22,6 +22,14 @@ What is destroyed before the eyes of the player goes the same way everywhere: th
 
 Fires are the light of nearly every room. Only the few nearest cast shadows, more of them with a higher setting, and the change fades so that it is not seen. A shadow of a lamp that shines in all directions draws the room again for each of its sides, and would cost more than everything else together.
 
+## The meadow
+
+`Meadow` is the grass outside the temple. Thousands of cards baked into the model would weigh more than the rest of the area, so the builder (`Scripts/Support/Vault/sowing.py`) only writes a point for each plant, and the game draws them as multimeshes in tiles.
+
+It is sown in layers: a dense lawn, and over it drifts of arching grass, plumes, heather and ferns, thickest along walls, rocks and trees. One try in each cell of a grid leaves no bare patches. Nothing grows where a ray from above meets stone, and the lawn gets short before it ends at the trodden track, the fire and the slabs. In the forecourt only tufts stand in the joints, and none where one comes up the steps.
+
+Ground and grass take their color from the same function (`LevelGrowth.gdshaderinc`), so the one goes over into the other, and each plant has the baked shade of the ground under it. The wind is the one that moves the leaves. Blades bend away from the feet of whoever stands in them (`VaultShell.Tread`). Lower effects draw fewer plants; since those of a tile come in no order, any share of them covers it evenly.
+
 ## The capital
 
 `Capital` is Highcrown seen from far away, a stand-in with little detail until the real city is built. One of its units is four meters, and it lies so far from the temple that neither is seen from the other. While it is shown, `World.Elsewhere` says which air there is instead of that of the hero's area. It comes in two states: what stands only in peace or only under siege hangs under its own node, and everything else changes by the `war` value of its materials.
@@ -32,4 +40,4 @@ Everything that stands there more than once is one `MultiMesh` for each kind, fi
 
 `ChaseCamera` pulls a ball from the hero's heart to where it wants to be and stops it before walls. If that brings it too close, it tries both shoulders before it gives in. In a fight it leans toward the enemy, on stairs it looks along them, and it comes around by itself when the player does not steer it. Scenes take it over with `Film` and give it back in a blend, or in a cut if their last picture shows him from the front.
 
-What no wall stops can still come between him and the lens. Actors thin out by themselves (`Figure.Thinned`), and swinging blades, twisted trees, torches, braziers and banners dissolve in a dither where they are nearer than their material's `near_fade` (`LevelThin.gdshaderinc`, which `LevelNear.gdshader` puts into the painted level shader). Flames just get fainter.
+What no wall stops can still come between him and the lens. Actors thin out by themselves (`Figure.Thinned`), and swinging blades, twisted trees, torches, braziers, banners and grass dissolve in a dither where they are nearer than their material's `near_fade` (`LevelThin.gdshaderinc`, which `LevelNear.gdshader` puts into the painted level shader). Flames just get fainter.

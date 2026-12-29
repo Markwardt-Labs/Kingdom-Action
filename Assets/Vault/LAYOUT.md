@@ -13,7 +13,8 @@ collision of a state lies under its node.
 - Torch and brazier BODIES are part of the areas. `Torch_*` and `Brazier_*` mark the flame only: add fire, light and sound there. The models
   `Props/Torch.glb` and `Props/Brazier.glb` are for places you make up yourself (their origin: torch at the flame, brazier at the floor).
 - `Props/Chandelier.glb` has empty nodes `Candle_1` to `Candle_12` where its flames belong. They move with it.
-- Water, mist, grass and leaves are part of the areas and move by themselves.
+- Water, mist and leaves are part of the areas and move by themselves.
+- What grows on the ground is not a mesh: `Kind_<plant>` holds a plant once, and every point of a `Sown_<number>_<plant>` is a place for one more of it. `Meadow` in the game draws them.
 - Extra markers that the spec does not have: `Campfire`, `Log_1`, `Log_2` (places of the camp props) `Shaft_*` (openings of the broken vault and
   hoisting holes of the masons, for a spot light straight down with volumetric fog) and `Dawn_1` (behind the opening above the great doors, for the light of the morning that falls down the last run).
 - Props that stand in the way (`DoorGreat`, `DoorWood`, `Portcullis`, `RockPile`, `NameStone_*`, `CrumbleSlab`, `Chandelier`, `Grate`, `Log`, `Brazier`, `Rubble_*`) carry a static body named `<Prop>Body`
@@ -401,7 +402,7 @@ Visible ones, collision not counted. An area is cut into pieces of about 15 m, s
 
 | Area | Always | Before | After |
 | --- | --- | --- | --- |
-| `Outside` | 314,990 | 0 | 5,812 |
+| `Outside` | 312,738 | 0 | 5,812 |
 | `Gatehall` | 105,684 | 0 | 0 |
 | `Carvings` | 300,788 | 0 | 0 |
 | `GreatStair` | 176,397 | 0 | 0 |

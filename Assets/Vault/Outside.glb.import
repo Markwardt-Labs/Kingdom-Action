@@ -41,115 +41,95 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"Bark": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Bark.tres",
-"use_external/path": "res://Assets/Vault/Materials/Bark.tres"
-},
-"Bone": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Bone.tres",
-"use_external/path": "res://Assets/Vault/Materials/Bone.tres"
-},
-"Coal": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Coal.tres",
-"use_external/path": "res://Assets/Vault/Materials/Coal.tres"
-},
-"Flagstones": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Flagstones.tres",
-"use_external/path": "res://Assets/Vault/Materials/Flagstones.tres"
-},
-"Gold": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Gold.tres",
-"use_external/path": "res://Assets/Vault/Materials/Gold.tres"
-},
-"Grass": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Grass.tres",
-"use_external/path": "res://Assets/Vault/Materials/Grass.tres"
-},
-"Ground": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Ground.tres",
-"use_external/path": "res://Assets/Vault/Materials/Ground.tres"
-},
-"Hewn": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Hewn.tres",
-"use_external/path": "res://Assets/Vault/Materials/Hewn.tres"
-},
-"Iron": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Iron.tres",
-"use_external/path": "res://Assets/Vault/Materials/Iron.tres"
-},
-"Leaves": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Leaves.tres",
-"use_external/path": "res://Assets/Vault/Materials/Leaves.tres"
-},
-"MasonBlocks": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/MasonBlocks.tres",
-"use_external/path": "res://Assets/Vault/Materials/MasonBlocks.tres"
-},
-"MasonFloor": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/MasonFloor.tres",
-"use_external/path": "res://Assets/Vault/Materials/MasonFloor.tres"
-},
-"Mountain": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Mountain.tres",
-"use_external/path": "res://Assets/Vault/Materials/Mountain.tres"
-},
 "OuterBlocks": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/OuterBlocks.tres",
 "use_external/path": "res://Assets/Vault/Materials/OuterBlocks.tres"
+},
+"Rubble": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/Rubble.tres"
 },
 "OuterStatue": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/OuterStatue.tres",
 "use_external/path": "res://Assets/Vault/Materials/OuterStatue.tres"
 },
 "OuterStone": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/OuterStone.tres",
 "use_external/path": "res://Assets/Vault/Materials/OuterStone.tres"
-},
-"Rope": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Rope.tres",
-"use_external/path": "res://Assets/Vault/Materials/Rope.tres"
-},
-"Rubble": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Rubble.tres",
-"use_external/path": "res://Assets/Vault/Materials/Rubble.tres"
-},
-"StatueFacade": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/StatueFacade.tres",
-"use_external/path": "res://Assets/Vault/Materials/StatueFacade.tres"
 },
 "Trim": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Trim.tres",
 "use_external/path": "res://Assets/Vault/Materials/Trim.tres"
+},
+"Leaves": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/Leaves.tres"
+},
+"Mountain": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/Mountain.tres"
+},
+"Bark": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/Bark.tres"
+},
+"Ground": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/Ground.tres"
+},
+"Coal": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/Coal.tres"
+},
+"Flagstones": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/Flagstones.tres"
+},
+"Iron": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/Iron.tres"
 },
 "WallBlocks": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/WallBlocks.tres",
 "use_external/path": "res://Assets/Vault/Materials/WallBlocks.tres"
 },
 "Wood": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Wood.tres",
 "use_external/path": "res://Assets/Vault/Materials/Wood.tres"
+},
+"MasonFloor": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/MasonFloor.tres"
+},
+"MasonBlocks": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/MasonBlocks.tres"
+},
+"Hewn": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/Hewn.tres"
+},
+"Bone": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/Bone.tres"
+},
+"Gold": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/Gold.tres"
+},
+"Rope": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/Rope.tres"
+},
+"StatueFacade": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/StatueFacade.tres"
+},
+"Meadow": {
+"use_external/enabled": true,
+"use_external/path": "res://Assets/Vault/Materials/Meadow.tres"
+}
+}
 }
 }
 }

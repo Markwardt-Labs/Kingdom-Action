@@ -243,6 +243,8 @@ class Area:
         self.parts = []      # (state, material, Mesh, chunked)
         self.solids = {}     # (state, group) -> [Mesh]
         self.markers = []    # (state, name, position, (yaw, pitch, roll))
+        self.kinds = {}      # name -> (material, Mesh)
+        self.sown = []       # (name of the kind, rows: x, y, z, turn, size, rise along x, rise along z, light, chance, height)
 
     def at(self, state):
         return _State(self, state)
@@ -262,6 +264,12 @@ class Area:
                 self.add(material, *m, chunked=chunked)
             elif m is not None and len(m.f):
                 self.parts.append((self.state, material, m, chunked))
+
+    def sow(self, kind, material, mesh, rows):
+        """Many small plants of one kind in one place. The model holds the kind once, and a point for every plant."""
+        self.kinds[kind] = (material, mesh)
+        if len(rows):
+            self.sown.append((kind, np.asarray(rows, float)))
 
     def rename(self, names):
         """Other materials for the whole area: {"WallBlocks": "HallBlocks"}."""
@@ -316,6 +324,14 @@ class Area:
             out.mesh_node(f"{state}_Mesh_{i:03d}", prims, parent=tops[state])
         for (state, group), meshes in sorted(self.solids.items()):
             out.mesh_node(f"{state}_{group}-colonly", [(None, merge(meshes))], parent=tops[state], plain=True)
+        for name, (material, m) in sorted(self.kinds.items()):
+            out.mesh_node(f"Kind_{name}", [(material, m)], parent=tops["Always"])
+        for i, (name, rows) in enumerate(self.sown):
+            attributes = {"POSITION": out._data(rows[:, :3].astype("<f4"), 34962, "VEC3", 5126, limits=True), "TEXCOORD_0": out._data(rows[:, 3:5].astype("<f4"), 34962, "VEC2", 5126),
+                          "TEXCOORD_1": out._data(rows[:, 5:7].astype("<f4"), 34962, "VEC2", 5126),
+                          "COLOR_0": out._data(np.round(np.clip(np.c_[rows[:, 7:10], np.ones(len(rows))], 0, 1) * 255).astype(np.uint8), 34962, "VEC4", 5121, normalized=True)}
+            out.meshes.append({"name": f"Sown_{i:03d}_{name}", "primitives": [{"attributes": attributes, "mode": 0}]})
+            out.node(f"Sown_{i:03d}_{name}", tops["Always"], mesh=len(out.meshes) - 1)
         for state, name, pos, angles in self.markers:
             out.node(name, parent=tops[state], pos=pos, rot=quat(*angles) if any(angles) else None)
         return out.write(path)
@@ -440,6 +456,8 @@ def read_glb(path):
         state = doc["nodes"][top]["name"]
         for child in doc["nodes"][top].get("children", []):
             node = doc["nodes"][child]
+            if node["name"].startswith(("Kind_", "Sown_")):
+                continue
             if "mesh" in node:
                 vs, fs, o = [], [], 0
                 for p in doc["meshes"][node["mesh"]]["primitives"]:

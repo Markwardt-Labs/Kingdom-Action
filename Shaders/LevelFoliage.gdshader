@@ -1,4 +1,4 @@
-// Grass, leaves and twigs on cards. Vertex color B is how freely the point moves in the wind, A the tone of the tuft.
+// Leaves and twigs on cards. Vertex color B is how freely the point moves in the wind, A the tone of the bunch.
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled, depth_prepass_alpha;
 

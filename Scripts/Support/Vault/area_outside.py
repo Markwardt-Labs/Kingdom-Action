@@ -2,6 +2,7 @@
 from vault_rooms import *
 from vault_layout import *
 from vault_sculpt import relief
+import sowing
 import masons_kit
 import masons_way
 
@@ -221,11 +222,26 @@ def away(x, z):
     return np.maximum(np.minimum(np.minimum(dp - PATH_HALF, dc), np.minimum(ds, df)), 0)
 
 
+def clouds(x, z, meters, seed, octaves=2):
+    """Soft chance from about -1 to 1 that changes over so many meters."""
+    x, z = np.asarray(x, float), np.asarray(z, float)
+    return fbm(np.stack([x / meters, x * 0 + seed * 0.37, z / meters], -1).reshape(-1, 3), octaves, seed).reshape(x.shape)
+
+
 def trodden(x, z):
-    """How bare the ground is worn: the middle of the way, the place around the fire."""
+    """How bare the ground is worn: a winding track in the middle of the way and on to the fire, and the place around it."""
     dp, _, _ = along_path(x, z)
-    dc = np.hypot(x - CAMP[0], z - CAMP[2])
-    return np.maximum(smooth(2.7, 1.0, dp), smooth(7.5, 3.0, dc) * 0.9)
+    a, b = np.array(PATH[-1])[[0, 2]], np.array(CAMP)[[0, 2]]
+    t = np.clip(((x - a[0]) * (b - a)[0] + (z - a[1]) * (b - a)[1]) / ((b - a) @ (b - a)), 0, 1)
+    track = np.minimum(dp, np.hypot(x - a[0] - t * (b - a)[0], z - a[1] - t * (b - a)[1])) + 0.55 * clouds(x, z, 2.6, 71)
+    fire = np.hypot(x - CAMP[0], z - CAMP[2]) + 0.8 * clouds(x, z, 2.2, 72)
+    return np.maximum(smooth(1.35, 0.35, track), smooth(4.1, 2.5, fire))
+
+
+def fertile(x, z):
+    """How much grass covers the ground: all of it where nobody treads, but for a few bare patches and what lies far up the slopes."""
+    patch = 0.42 * clouds(x, z, 3.4, 77) + 0.26 * clouds(x, z, 1.1, 78)
+    return np.clip(1.12 - 1.25 * trodden(x, z) + patch - 0.05 * np.maximum(away(x, z) - 4.0, 0), 0, 1)
 
 
 def grid(xs, zs, height, drop=None):
@@ -239,6 +255,7 @@ def grid(xs, zs, height, drop=None):
         c = v[f].mean(1)
         f = f[~drop(c[:, 0], c[:, 2])]
     m = Mesh(v, f, uv=v[:, [0, 2]] / 5.0)
+    m.c[:, 1] = fertile(X, Z).reshape(-1)
     m.c[:, 2] = trodden(X, Z).reshape(-1)
     return drop_unused(m)
 
@@ -257,10 +274,14 @@ def cut_up(m, size=14.0):
     return out
 
 
+# The even grid of the ground one can touch.
+NEAR = np.arange(-44, 34.01, 0.5), np.arange(0, 88.01, 0.5)
+
+
 def ground_art(a):
     inside = lambda x, z: (np.abs(x) < 13.6) & (z < 23.7) | (np.abs(x) < 5.4) & (z > 23.6) & (z < 28.0)
-    near = grid(np.arange(-44, 34.01, 0.5), np.arange(0, 88.01, 0.5), lambda x, z: grown(x, z), inside)
-    a.add("Ground", *cut_up(near))
+    a.near = cut_up(grid(*NEAR, lambda x, z: grown(x, z), inside))
+    a.add("Ground", *a.near)
     # The far slopes, coarse: everything that can be seen beyond the part one can touch.
     hole = lambda x, z: (x > -44) & (x < 34) & (z > 0) & (z < 88)
     far = grid(np.concatenate([np.arange(-122, -44, 3.0), np.arange(-44, 34, 2.0), np.arange(34, 100, 3.0)]),
@@ -548,41 +569,25 @@ def tree(seed, h=7.0):
     return merge(out), tips
 
 
-def cards(points, seed, size, cols=1, flat=False, cross=2, low=0.35):
-    """Alpha cards: standing tufts (crossed, bottom at the point) or, flat, leaves lying on the ground."""
+def strewn(points, seed, size):
+    """Leaves lying on the ground."""
     r = rng(seed)
-    v, uv, c, n = [], [], [], []
+    v, uv, c = [], [], []
     for p in points:
         s = r.uniform(*size)
         g = r.uniform(0, math.pi)
         tone = r.random()
-        for k in range(cross):
-            t = g + k * math.pi / cross
-            d = np.array([math.cos(t), 0, math.sin(t)])
-            if flat:
-                u0, v0, u1, v1 = LEAVES[int(r.integers(0, len(LEAVES)))]
-                e = np.array([-d[2], 0, d[0]]) * s * (v1 - v0) * 1.15
-                f = d * s * (u1 - u0) * 1.15
-                curl = [np.array([0, r.uniform(0, 0.10), 0]) * s for _ in range(4)]
-                q = [p - f - e + curl[0], p + f - e + curl[1], p + f + e + curl[2], p - f + e + curl[3]]
-                u = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
-                b = [0, 0, 0, 0]
-                shade = [1, 1, 1, 1]
-            else:
-                lean = np.array([r.normal(0, 0.14), 0, r.normal(0, 0.14)]) * s
-                w = s * 0.36 * (1 if r.random() < 0.5 else -1)
-                col = int(r.integers(0, cols))
-                q = [p - d * w, p + d * w, p + d * w + [0, s, 0] + lean, p - d * w + [0, s, 0] + lean]
-                u = [(col / cols, 0.985), ((col + 1) / cols, 0.985), ((col + 1) / cols, 0.01), (col / cols, 0.01)]
-                b = [0, 0, 1, 1]
-                shade = [low, low, 1, 1]
-            v += q
-            uv += u
-            c += [(shade[i], 0, b[i], tone) for i in range(4)]
-            n += [(0, 1, 0) if flat else (-d[2], 0.4, d[0])] * 4
+        u0, v0, u1, v1 = LEAVES[int(r.integers(0, len(LEAVES)))]
+        d = np.array([math.cos(g), 0, math.sin(g)])
+        e = np.array([-d[2], 0, d[0]]) * s * (v1 - v0) * 1.15
+        f = d * s * (u1 - u0) * 1.15
+        curl = [np.array([0, r.uniform(0, 0.10), 0]) * s for _ in range(4)]
+        v += [p - f - e + curl[0], p + f - e + curl[1], p + f + e + curl[2], p - f + e + curl[3]]
+        uv += [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+        c += [(1, 0, 0, tone)] * 4
     k = len(v) // 4
     f = (np.arange(k)[:, None, None] * 4 + np.array([[0, 2, 1], [0, 3, 2]])[None]).reshape(-1, 3)
-    return Mesh(np.array(v), f, np.array(n), np.array(uv), np.array(c))
+    return Mesh(np.array(v), f, np.tile([0.0, 1.0, 0.0], (len(v), 1)), np.array(uv), np.array(c))
 
 
 def leafy(points, seed, size=(0.7, 1.2)):
@@ -605,11 +610,95 @@ def leafy(points, seed, size=(0.7, 1.2)):
     return Mesh(np.array(v), f, n, np.array(uv), np.array(c))
 
 
-def by_place(a, material, points, make, size=14.0):
+def tiles(points, size=14.0):
+    """The points of every tile of the land, so that what is not seen is not drawn."""
     points = np.asarray(points)
     keys = np.floor(points[:, [0, 2]] / size).astype(int)
     for k in np.unique(keys, axis=0):
-        a.add(material, make(points[(keys == k).all(1)], int(abs(k[0] * 31 + k[1])) + 5))
+        yield points[(keys == k).all(1)], int(abs(k[0] * 31 + k[1])) + 5
+
+
+def by_place(a, material, points, make):
+    for some, seed in tiles(points):
+        a.add(material, make(some, seed))
+
+
+def meadow(a):
+    """Grass and what stands in it: a dense lawn, drifts of taller growth along the walls and the rocks, and tufts in the joints of the forecourt."""
+    r = rng(301)
+    sheet = sowing.Sheet(*NEAR, lambda x, z: grown(x, z))
+    level = lambda x, z: np.where((np.abs(x) < 14) & (z < 24), 0.0, sheet.read(x, z)[0])
+    stones = sowing.Stones([m for _, material, m, _ in a.parts if material not in ("Ground", "Leaves")], level, (-44, 0), (34, 88))
+    green = fertile(*np.meshgrid(*NEAR))
+    rows = {kind: [] for kind in sowing.KINDS}
+
+    def put(kind, x, y, z, size, east, south, high):
+        rows[kind].append((x, y - 0.02, z, r.uniform(0, 2 * math.pi), size, east, south, 1.0, r.random(), np.clip(high, 0.65, 1.9) / 2))
+
+    def places(cell, seed, least):
+        x, z = sowing.scatter(-43, 33, 0.5, 87, cell, seed)
+        rich = sheet.read(x, z, green)[0]
+        y, east, south = sheet.read(x, z)
+        low = (np.abs(x) < 14.3) & (z < 24.4) | (np.abs(x) < 6.3) & (z < 28.7)
+        use = (rich > least) & (np.hypot(east, south) < 1.25) & (away(x, z) < 12) & ~low
+        x, z = x[use], z[use]
+        dp, _, _ = along_path(x, z)
+        inner = np.maximum(PATH_HALF - dp, CAMP_RADIUS - np.hypot(x - CAMP[0], z - CAMP[2]))
+        return zip(x, y[use], z, rich[use], east[use], south[use], smooth(1.5, 0.3, inner), clouds(x, z, 4.5, 79), clouds(x, z, 6.0, 80))
+
+    # Where little grows it is short, so that the lawn runs out toward the bare ground instead of ending there.
+    for x, y, z, rich, east, south, rim, drift, _ in places(0.19, 302, 0.1):
+        if r.random() > (rich - 0.06) * 1.9 or stones.over(x, y, z):
+            continue
+        beside = stones.around(x, y, z, 0.24)
+        size = (0.45 + 0.55 * smooth(0.15, 0.75, rich)) * r.uniform(0.8, 1.25) * (0.7 if 0 < beside < 0.3 else 1.0)
+        put("Turf", x, y, z, size, east, south, r.uniform(0.75, 1.3) * (1.0 + 0.4 * rim + 0.35 * drift + 0.5 * float(clouds(x, z, 1.3, 82)) + (0.3 if beside > 0.3 else 0)))
+
+    trees = np.array([(x, z) for x, z, *_ in TREES])
+    for x, y, z, rich, east, south, rim, drift, bloom in places(0.46, 303, 0.55):
+        if stones.over(x, y, z):
+            continue
+        beside = stones.around(x, y, z, 0.4) > 0.3
+        if r.random() > rich * (0.02 + 0.42 * rim + 0.5 * max(drift - 0.12, 0) + (0.25 if beside else 0)):
+            continue
+        shade = np.hypot(*(trees - (x, z)).T).min() < 2.6
+        chance = r.random()
+        if shade or beside and drift < 0:
+            kind = "Fern" if chance < 0.42 else "Arch"
+        elif bloom > 0.22:
+            kind = "Heather" if chance < 0.5 else "Arch" if chance < 0.85 else "Plume"
+        else:
+            kind = "Arch" if chance < 0.72 else "Plume" if chance < 0.93 else "Fern"
+        put(kind, x, y, z, r.uniform(0.6, 1.05) * (1 + 0.2 * drift), east * 0.6, south * 0.6, r.uniform(0.8, 1.2))
+
+    # The forecourt: along its walls, around the pillars and the fallen stones, and here and there in the joints.
+    x, z = sowing.scatter(-13.5, 13.5, 0.3, 23.5, 0.17, 304)
+    rim = np.minimum(13.25 - np.abs(x), np.minimum(z - 0.1, np.where(np.abs(x) < 6.3, 9.0, 23.3 - z)))      # nothing where one comes up the steps
+    wild = clouds(x, z, 2.4, 81)
+    for x, z, rim, wild in zip(x, z, rim, wild):
+        beside = stones.around(x, 0.03, z, 0.2) > 0.12 and abs(x) > 4.6
+        chance = 0.95 * math.exp(-max(rim, 0) / 0.36) * (0.75 + wild) + (0.55 * (0.7 + wild) if beside else 0) + (0.10 if wild > 0.36 and abs(x) > 4 else 0)
+        if r.random() > chance or abs(x) < 3.6 and z < 2 or stones.over(x, 0.03, z):
+            continue
+        put("Turf", x, 0.0, z, r.uniform(0.34, 0.75), 0, 0, r.uniform(0.8, 1.5))
+        if r.random() < 0.05:
+            put("Arch" if r.random() < 0.7 else "Fern", x, 0.0, z, r.uniform(0.45, 0.8), 0, 0, 1.0)
+
+    for kind, mesh in sowing.KINDS.items():
+        for some, _ in tiles(np.array(rows[kind])):
+            a.sow(kind, "Meadow", mesh, some)
+    print("  sown:", ", ".join(f"{len(some)} {kind}" for kind, some in rows.items()))
+
+
+def finish(a):
+    """Gives every plant the light of the ground it stands on, once that is baked."""
+    xs, zs = NEAR
+    light = np.ones((len(zs), len(xs)))
+    for m in a.near:
+        light[np.round((m.v[:, 2] - zs[0]) * 2).astype(int), np.round((m.v[:, 0] - xs[0]) * 2).astype(int)] = m.c[:, 0]
+    sheet = sowing.Sheet(xs, zs, lambda x, z: light)
+    for _, rows in a.sown:
+        rows[:, 7] = sheet.read(rows[:, 0], rows[:, 2])[0]
 
 
 # Trees: x, z, height, with leaves or without. They stand at the foot of the rock.
@@ -617,7 +706,7 @@ TREES = [(-14.6, 9.6, 8.0, 1), (-14.7, 20.6, 9.0, 0), (-1.4, 33.6, 7.5, 1), (1.0
 
 
 def growth(a):
-    """Trees, rocks, grass and leaves."""
+    """Trees, rocks and leaves."""
     r = rng(300)
     height = lambda x, z: grown(np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)))
     for i, (x, z, h, leaves) in enumerate(TREES):
@@ -639,23 +728,6 @@ def growth(a):
         m = boulder(s * r.uniform(1, 1.6), s * r.uniform(0.7, 1.2), s, 400 + len(rocks), 18, 24)
         rocks.append(m.rot(r.uniform(0, 360), r.uniform(-15, 15), 0).move(x, float(height(x, z)[0]) + s * 0.02, z))
     a.add("Mountain", rocks)
-    # Grass: thick beside the way, thin in the joints of the forecourt.
-    n = 26000
-    x, z = r.uniform(-40, 26, n), r.uniform(0.5, 84, n)
-    near = away(x, z)
-    bare = trodden(x, z)
-    court = (np.abs(x) < 14) & (z < 24)
-    e = 0.3
-    slope = np.hypot(height(x + e, z) - height(x - e, z), height(x, z + e) - height(x, z - e)) / (2 * e)
-    patch = fbm(np.stack([x / 5.0, x * 0, z / 5.0], -1), 3, 77)
-    chance = np.where(court, 0.0, np.clip(1.15 - bare * 1.6, 0, 1) * np.clip(1.5 - near / 9.0, 0, 1) * np.clip(0.55 + patch * 1.3, 0, 1) * (slope < 1.35))
-    rim = np.minimum(13.3 - np.abs(x), np.minimum(z, 23.3 - z))
-    chance = np.where(court & (rim > 0), 0.30 * np.exp(-rim / 0.7) + 0.012, chance)
-    stairs_ = (np.abs(x) < 6.2) & (z >= 24) & (z < 28.8)
-    keep = (r.random(n) < chance * 0.55) & ~stairs_
-    x, z = x[keep], z[keep]
-    y = np.where((np.abs(x) < 14) & (z < 24), 0.0, height(x, z))
-    by_place(a, "Grass", np.stack([x, y - 0.03, z], 1), lambda p, s: cards(p, s, (0.45, 1.05), 3))
     # Leaves that the storm has blown together: drifts in the corners and under the trees, single ones everywhere.
     spots = [(r.uniform(-13, 13), r.uniform(1, 23), 1.1, 16) for _ in range(26)] + [(r.choice([-1, 1]) * r.uniform(12.2, 13.2), r.uniform(1, 23), 0.55, 26) for _ in range(20)]
     spots += [(r.uniform(6.5, 13) * r.choice([-1, 1]), 23.0, 0.4, 24) for _ in range(6)] + [(r.uniform(-3, 3), r.uniform(24.4, 28), 0.8, 12) for _ in range(6)]
@@ -668,8 +740,8 @@ def growth(a):
     use = in_court | on_steps | ((away(x, z) < 0.05) & ~((np.abs(x) < 14.2) & (z < 28.6)))
     x, z, in_court, on_steps = x[use], z[use], in_court[use], on_steps[use]
     tread = np.floor((z - 24.0) / 4.4 * 9)
-    y = np.where(in_court, 0.022, np.where(on_steps, -(tread + 0.5) * 1.6 / 9 + 0.025, height(x, z) + 0.03)) + r.uniform(0, 0.025, len(x))
-    by_place(a, "Leaves", np.stack([x, y, z], 1), lambda p, s: cards(p, s, (0.60, 1.0), flat=True, cross=1))
+    y = np.where(in_court, 0.022, np.where(on_steps, -(tread + 0.5) * 1.6 / 9 + 0.025, height(x, z) + 0.03 + 0.15 * smooth(0.3, 0.8, fertile(x, z)))) + r.uniform(0, 0.025, len(x))
+    by_place(a, "Leaves", np.stack([x, y, z], 1), lambda p, s: strewn(p, s, (0.60, 1.0)))
 
 
 def ruin(a):
@@ -694,5 +766,6 @@ def build(a):
     way(a)
     camp(a)
     growth(a)
+    meadow(a)
     ruin(a)
     fires(a, lambda p: (0.0, 0.5))

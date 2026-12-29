@@ -31,6 +31,8 @@ def main(args):
                 least = getattr(module, "LEAST", 0.0)
                 for _, _, m, _ in area.parts:
                     m.c[:, 0] = least + (1 - least) * m.c[:, 0]
+            if hasattr(module, "finish"):
+                module.finish(area)
         path = os.path.join(core.VAULT, module.NAME + ".glb")
         size = area.write(path)
         print(f"{module.NAME}: {area.triangles()} triangles, {len(area.markers)} markers, {size / 1e6:.1f} MB")

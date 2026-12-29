@@ -103,7 +103,7 @@ def probes(mesh, ao):
     return (use, back.reshape(-1)), m
 
 
-def bake(area, samples=48, distance=7.0, open_materials=("Water", "DeepWater", "Mist", "SkyGlow", "Grass", "Leaves")):
+def bake(area, samples=48, distance=7.0, open_materials=("Water", "DeepWater", "Mist", "SkyGlow", "Leaves")):
     """Always is shaded by itself, Before and After each by themselves together with Always. Water, mist and foliage keep their own colors."""
     start = time.time()
     solid = lambda s: [m for state, name, m, _ in area.parts if state == s and not name.startswith(open_materials)]

@@ -388,7 +388,7 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
     // Works out where one can walk in the temple, in each of its states, and writes it down for the game.
     private async Task Ways()
     {
-        VaultShell shell = new(screens.Kit.Scenery, Enum.GetValues<VaultArea>());
+        VaultShell shell = new(screens.Kit.Scenery, screens.Kit.Graphics, Enum.GetValues<VaultArea>());
         screens.AddChild(shell);
         WayMap ways = new();
         DirAccess.MakeDirRecursiveAbsolute(Godot.ProjectSettings.GlobalizePath(ways.PathOf("")).GetBaseDir());

@@ -21,7 +21,7 @@ internal sealed partial class World : Node3D
         Ring = new AttackRing(rules.Attackers);
         Fires = new Fires(kit.Sounds);
         Effects = new Effects(Fires);
-        Shell = new VaultShell(kit.Scenery, areas);
+        Shell = new VaultShell(kit.Scenery, kit.Graphics, areas);
         AddChild(Shell);
         AddChild(Ways);
         Shell.Changed += () => Ways.Learn(Shell);
@@ -494,6 +494,8 @@ internal sealed partial class World : Node3D
 
         Enlighten(1.6f);
         Camera.Advance(real);
+        Shell.Tread(Friends.Concat(foes).Where(actor => actor.Visible).OrderBy(actor => actor.GlobalPosition.DistanceSquaredTo(Camera.GlobalPosition))
+            .Select(actor => new Vector4(actor.GlobalPosition.X, actor.GlobalPosition.Y, actor.GlobalPosition.Z, actor.Radius + 0.25f)));
     }
 
     private void Advance(float step)
