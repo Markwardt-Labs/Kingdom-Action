@@ -34,43 +34,92 @@ figure = {
     "neck/neck-scale-vert": 0.2, "neck/neck-scale-horiz": -0.35,
 }
 face = {
-    "head/head-oval": 0.4, "head/head-fat": -0.4, "head/head-invertedtriangular": 0.22, "forehead/forehead-scale-vert": -0.35,
-    "cheek/cheek-volume": -0.18, "cheek/cheek-inner": -0.1, "cheek/cheek-bones": 0.12,
-    "chin/chin-width": -0.38, "chin/chin-height": 0.02, "chin/chin-prominent": 0.15,
-    "eyes/eye-scale": 0.95, "eyes/eye-height2": 0.3, "eyes/eye-corner2": 0.3, "eyebrows/eyebrows-angle": 0.08, "eyebrows/eyebrows-trans": -0.2,
+    "head/head-oval": 0.22, "head/head-fat": -0.18, "head/head-invertedtriangular": 0.2, "head/head-scale-horiz": -0.17, "head/head-scale-vert": -0.05, "head/head-age": -0.5,
+    "forehead/forehead-scale-vert": -0.35, "forehead/forehead-temple": -0.1,
+    "cheek/cheek-volume": 0.1, "cheek/cheek-inner": 0.15, "cheek/cheek-bones": 0.02, "cheek/cheek-trans": -0.06,
+    "chin/chin-width": -0.45, "chin/chin-height": -0.1, "chin/chin-prominent": 0.05, "chin/chin-bones": -0.08, "chin/chin-jaw-drop": -0.12,
+    "eyes/eye-scale": 0.86, "eyes/eye-height2": 0.42, "eyes/eye-height3": 0.08, "eyes/eye-corner2": 0.18, "eyes/eye-trans": 0.06, "eyes/eye-trans-out": 0.1, "eyes/eye-bag": -0.7,
+    "eyebrows/eyebrows-angle": 0.26, "eyebrows/eyebrows-trans": -0.2,
     "nose/nose-scale-horiz": -0.22, "nose/nose-width2": -0.3, "nose/nose-volume": -0.18,
-    "mouth/mouth-lowerlip-volume": 0.32, "mouth/mouth-upperlip-volume": 0.22, "mouth/mouth-cupidsbow": 0.45, "mouth/mouth-scale-horiz": 0.12, "mouth/mouth-scale-depth": -0.35, "mouth/mouth-angles": -0.38,
+    "mouth/mouth-lowerlip-volume": 0.45, "mouth/mouth-upperlip-volume": 0.34, "mouth/mouth-upperlip-height": -0.05, "mouth/mouth-cupidsbow": 0.45,
+    "mouth/mouth-scale-horiz": 0.25, "mouth/mouth-scale-vert": -0.07, "mouth/mouth-scale-depth": -0.35, "mouth/mouth-trans": 0.07, "mouth/mouth-angles": -0.38,
     "ears/ear-scale": -0.5, "ears/ear-wing": -0.8,
 }
 
+# The shape of the face, fitted to reference pictures: vertices of the base mesh and how far each goes (faces.py). The mouth is set for talking.
+# The nose is held where the targets put it: fitted to pictures it came out long, pinched and unreal.
+shape_of_face = dict(reach=0.022, smooth=8,
+                     lower={"raise": [(-0.13, 0), (-0.09, 0.006), (-0.067, 0.0075), (-0.042, 0.0045), (-0.024, 0.0035), (-0.006, 0)],
+                            "narrow": [(-0.11, 0), (-0.075, 0.23), (-0.05, 0.19), (-0.024, 0.085), (0, 0.02), (0.02, 0)]},
+                     mouth={"upper-teeth": (0, -0.0023, 0), "lower-teeth": (0, -0.003, -0.002), "tongue": (0, -0.004, -0.012), "follow": 1.0},
+                     still=(881, 5379, 941, 7644, 944, 7582, 877, 797, 7489, 770, 857, 11979, 5378), moves={
+    "eye_inner": (6847, (0.0008, -0.0003, -0.0012)), "eye_outer": (7962, (0.0032, 0.0018, -0.0004)), "lid_top": (6785, (0.0019, 0, 0)), "lid_bottom": (8009, (0.002, -0.0005, -0.0002)),
+    "bridge": (134, (0, 0, 0)), "nose_tip": (302, (0, 0, 0)), "nose_wing": (7099, (0, 0, 0)), "subnasale": (312, (0, 0, 0)),
+    "mouth_corner": (7249, (0.0021, -0.0007, -0.0003)), "cupid": (7210, (0.0004, -0.0025, -0.0003)), "upper_center": (455, (0, -0.0023, -0.0003)), "stomion": (474, (0, -0.0013, -0.0002)),
+    "lower_bottom": (492, (0, -0.0005, -0.0006)), "chin_bottom": (5225, (0, -0.0024, -0.0007)), "chin_side": (7628, (0.0009, -0.0047, -0.0002)), "jaw_front": (7619, (0.0016, -0.0016, -0.0005)),
+    "jaw_mid": (7457, (0.0029, -0.0002, -0.0004)), "jaw_angle": (11850, (0.0033, -0.0008, -0.0003)), "cheek_low": (11847, (0.0028, -0.0006, 0.0006)), "cheek_side": (11844, (0.0006, -0.0011, 0.0002)),
+    "temple": (7576, (0, -0.0014, -0.0002)), "cheek_front": (11909, (0.0022, -0.0005, 0.0026)), "cheek_hollow": (11906, (0.0028, -0.0006, 0.002)), "nose_side": (11864, (0, 0, 0)),
+    "brow_ridge": (6996, (0.001, 0.0016, -0.0006)), "forehead": (3750, (0, -0.0006, -0.0003)), "forehead_side": (11808, (-0.0006, -0.001, -0.0002)), "chin_front": (5162, (0, -0.0015, -0.0007)),
+    "jaw_under": (7501, (0.0009, -0.0035, -0.0002)),
+})
+
 # What the resting face shows: the brows drawn down, the lids narrowed and the corners of the mouth a little low.
-resolve = {"eyebrows-left-down": 0.3, "eyebrows-right-down": 0.3, "eye-left-slit": 0.12, "eye-right-slit": 0.12, "mouth-compression": 0.2}
+resolve = {"eyebrows-left-down": 0.22, "eyebrows-right-down": 0.22, "eye-left-slit": 0.19, "eye-right-slit": 0.19, "mouth-compression": 0.2}
 
 
 def makeup(skin):
-    """A courtly face: matte, with no more than a breath of color on the cheeks, a winged line at the eyes and a darker edge to the lips."""
+    """A courtly face painted as boldly as the drawings it follows: matte, a heavy winged line and smoked lids around the eyes, and soft color high on the cheeks."""
     u, v, front = skin.u, skin.v, skin.front
-    skin.tint(np.exp(-(((u - 0.85) / 0.55) ** 2 + ((v + 1.15 - 0.35 * (u - 0.95)) / 0.42) ** 2)) * 0.09 * front, "#c84c46")
-    wing, far = curve_distance(u, v, spline([(-0.1, 0.17), (0.3, 0.16), (0.52, 0.2), (0.8, 0.36)], 24))
-    skin.tint((1 - smoothstep(0.02, 0.075, wing + 0.04 * far)) * 0.9 * front, "#20100c")
-    skin.tint(np.exp(-(((u - 0.5) / 0.26) ** 2 + ((v - 0.34 - 0.25 * (u - 0.5)) / 0.13) ** 2)) * 0.45 * front, "#4e2a2a")
+    # u runs out from the middle of the eye (-1 is the middle of the face), v up from it, both in half the distance between the eyes.
+    def soft(cu, cv, ru, rv):
+        return np.exp(-(((u - cu) / ru) ** 2 + ((v - cv) / rv) ** 2)) * front
+
+    def along(points, width):
+        d, t = curve_distance(u, v, spline(points, 24))
+        return np.exp(-(d / width) ** 2) * front, t
+
+    # A young face: no shade under the cheekbones, only light and warmth high on the cheeks, and a little under the lip.
+    # The nose is left as it is modelled, with its creases as deep as anywhere on the body, so that its wings stand off the cheeks.
+    if skin.relief is not None:
+        nose = np.exp(-(((u + 1) / 0.75) ** 4 + ((v + 1.15) / 0.55) ** 4)) * front
+        skin.tint(np.clip(-skin.relief, 0, 1) * 0.33 * nose, "#8a4a30", True)
+    skin.tint(soft(0.25, -0.7, 0.5, 0.26) * 0.14, "#ffd9c4")
+    skin.tint(soft(-1.0, -2.82, 0.34, 0.13) * 0.13, "#86402f")
+    skin.tint(soft(-1.0, -3.2, 0.3, 0.2) * 0.14, "#ffd9c4")
+    skin.tint(soft(0.55, -1.0, 0.6, 0.42) * 0.15, "#d0524e")
+    # Smoked lids: dark at the lashes, thinning towards the brow and drawn out past the corner.
+    lid, _ = along([(-0.28, 0.09), (-0.05, 0.24), (0.3, 0.24), (0.66, 0.3)], 0.15)
+    skin.tint(lid * 0.82, "#3a2026")
+    skin.tint(soft(0.32, 0.36, 0.42, 0.2) * 0.5, "#57303a")
+    skin.tint(soft(0.02, -0.27, 0.45, 0.11) * 0.42, "#4a2a2e")
+    # The lines along the lashes: heavy above, swept up into a wing, and firm below.
+    for points, thin, thick, strength in (([(-0.44, -0.01), (-0.27, 0.11), (0.0, 0.16), (0.27, 0.14), (0.47, 0.05)], 0.026, 0.062, 0.98),
+                                          ([(0.38, 0.05), (0.56, 0.12), (0.72, 0.27)], 0.06, 0.006, 0.98),
+                                          ([(-0.4, -0.04), (-0.15, -0.145), (0.18, -0.16), (0.48, -0.01)], 0.022, 0.05, 0.9)):
+        d, t = curve_distance(u, v, spline(points, 24))
+        half = thin + (thick - thin) * t
+        skin.tint((1 - smoothstep(half * 0.6, half * 1.25, d)) * strength * front, "#140a09")
     lips = skin.mask("lips") * front
-    skin.tint(lips * (1 - lips) * 2.2, "#6e1c26")
+    skin.tint(lips * (1 - lips) * 2.0, "#6e2430")
+    # The upper lip turns away from the light; the fullness of the lower catches it.
+    skin.tint(lips * smoothstep(-2.24, -2.12, v) * 0.3, "#5a1820")
+    skin.tint(soft(-1.0, -2.4, 0.22, 0.075) * lips * 0.45, "#e59a92")
     skin.rough = lerp(skin.rough, 0.72, front * (1 - lips))
 
 
 def make(source, aim):
     p = woman(source, aim, "aurelia",
               dict(muscle=0.57, weight=0.43, height=0.65, cup=1.0, firmness=1.0, details={**figure, **face}),
-              dict(skin="#e0a27a", brow=dict(color="#4a2a14", width=0.135, amount=0.95, grain=0.005, tail=0.3, line=((-0.62, 0.66), (-0.2, 0.77), (0.38, 0.89), (0.86, 0.76))),
-                   lips="#a22c3a", lips_amount=0.94, lips_rough=0.62, blush=0.08, eyeshadow="#6a3c34", eyeshadow_amount=0.6, liner=0.98, lower_liner=0.45, side_teeth=0.2, socket=0.16, face_shine=0.24, layers=[makeup]),
-              eyes="#3c7cb4", head=1.02, tall=1.83, heel=0.085, sole=0.014, mood=resolve)
+              dict(skin="#e0a27a", brow=dict(color="#3b2312", width=0.096, amount=0.98, grain=0.003, tail=0.34, line=((-0.68, 0.64), (-0.22, 0.74), (0.32, 0.82), (0.94, 0.68))),
+                   lips="#a6434a", lips_amount=0.9, lips_rough=0.55, blush=0.07, nose=0.12, eyeshadow="#4e2c2e", eyeshadow_amount=0.42, liner=1.0, lower_liner=0.75, side_teeth=0.2, socket=0.05, face_shine=0.18,
+                   face_cavity=0.4, layers=[makeup]),
+              eyes=dict(iris="#3c7cb4", radius=0.58, sclera="#ddd2cc"), head=1.02, tall=1.83, heel=0.085, sole=0.014, mood=resolve, sculpt=shape_of_face)
     p.own_expressions = {"Wink": {"eye-left-closure": 1.12, "mouth-corner-puller": 0.7}}
     p.eye_bones()
     p.weapon_bones()
     lift_bust(p)
     round_bust(p)
-    fine_lashes(p, 0.8)
+    fine_lashes(p, 1.12)
     bodice(p)
     skirt(p)
     boots(p)

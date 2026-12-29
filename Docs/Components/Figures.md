@@ -18,6 +18,10 @@ A clip that a model lacks is taken from `Assets/Animations/Common.glb`. `CastMem
 
 `JointAt` tells where a joint is at any time of a clip without showing it. The reach of blows and the place of a planted sword come from there.
 
+## Faces
+
+A character's script shapes its head with the base mesh's targets, which cannot reach every proportion. It can add a face of its own (`sculpt`, in `Scripts/Support/Characters/faces.py`): named points of the skin are moved by set distances, a smooth field carries everything between them, the small hollows and ridges of cheeks and chin are planed away, and `lower` shortens and tapers the face below the nose by height. The nose is left as the targets make it, since a fitted or planed nose stops looking real. Expressions go through the same field, so that lids still meet. The same entry places the teeth and tongue, which the base mesh leaves badly for talking: the upper teeth never show and the tongue stays behind when the jaw drops.
+
 ## Colors of the hero
 
 Skin, hair and eyes are painted in the middle tones named by `Palette.PaintedSkin` and `Palette.PaintedIris`, and the shaders carry the difference to the chosen color onto the whole texture. Hair is painted in grey. The brows and stubble are marked in the blue channel of the surface map and follow the hair. The two bodies of the hero use the same three numbers, which is why the colors survive the change.

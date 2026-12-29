@@ -11,6 +11,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 import bake
+import faces
 import glb
 import rig
 import skin
@@ -35,7 +36,7 @@ expressions = {
 class Person:
     """A character being made."""
 
-    def __init__(self, name, source, aim, shape, look, eyes="#6a4a2a", head=1.06, eye_size=0.0, hands=1.0, feet=1.0, heel=0.0, neck=1.0, seed=1, mood=None, sole=0.0, lashes="2", tall=None):
+    def __init__(self, name, source, aim, shape, look, eyes="#6a4a2a", head=1.06, eye_size=0.0, hands=1.0, feet=1.0, heel=0.0, neck=1.0, seed=1, mood=None, sole=0.0, lashes="2", tall=None, sculpt=None):
         self.name, self.source, self.look, self.eyes = name, source, look, eyes
         self.noise, self.lashes = Noise(seed), lashes
         self.random = np.random.default_rng(seed)
@@ -65,6 +66,12 @@ class Person:
             if feet != 1.0:
                 m = h.weight(f"foot_{s}") + h.weight(f"ball_{s}")
                 h.scale_about(h.joint(f"joint-{s}-ankle"), (feet, 1, feet), m)
+        # A face of its own shape. The expressions keep the size of the eyes' distance the head had before.
+        self.sculpted, self.expression_scale = None, self.face_scale
+        if sculpt:
+            field = faces.Face(source, h.v, sculpt)
+            self.sculpted = field, h.v.copy()
+            h.v = faces.planed(source, field.apply(h.v), sculpt["smooth"])
         h.ground()
         if heel:
             self.stand_on_heels(heel)
@@ -534,7 +541,13 @@ class Person:
             d = np.zeros_like(self.h.v)
             for unit_name, share in parts.items():
                 i, delta = self.source.target(f"expression/units/caucasian/{unit_name}")
-                np.add.at(d, i, delta * share * 0.1 * self.face_scale)
+                np.add.at(d, i, delta * share * 0.1 * self.expression_scale)
+            if self.sculpted:
+                # What a face does is carried through the same field as the face itself, so that lids still meet.
+                field, before = self.sculpted
+                moved = np.nonzero(np.abs(d).sum(1) > 0)[0]
+                d[moved] += field.move(before[moved] + d[moved]) - field.move(before[moved])
+                field.follow(d)
             out[name] = d
         return out
 
@@ -660,6 +673,13 @@ class Person:
             colors[i, :3] *= (0.35 + 0.65 * smoothstep(np.percentile(z, 5), np.percentile(z, 80), z))[:, None]
             # Teeth at the sides can lie in the shadow of the cheeks, where they would otherwise glint at the corners of the mouth.
             colors[i, :3] *= lerp(1.0, self.look.get("side_teeth", 1.0), smoothstep(0.006, 0.018, np.abs(h.v[i, 0])))[:, None]
+        if self.sculpted:
+            # The tongue sinks into the dark of the mouth as the teeth do.
+            i = source.vertices_of("helper-tongue")
+            z = h.v[i, 2]
+            colors[i, :3] *= (0.15 + 0.4 * smoothstep(np.percentile(z, 40), np.percentile(z, 98), z))[:, None]
+            # Nothing inside glints: no light reaches there from behind (the alpha of the colors, see CharacterMouth).
+            colors[source.vertices_of("helper-upper-teeth"), 3] = colors[source.vertices_of("helper-lower-teeth"), 3] = colors[i, 3] = 0
         surfaces.append(body_surface(mouth, "Mouth", True, colors, h.normals(mouth)))
         if self.lashes:
             lash = np.concatenate([source.faces_of(f"helper-{s}-eyelashes-{k}") for s in "lr" for k in self.lashes])

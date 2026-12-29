@@ -1,0 +1,109 @@
+"""Gives a head the shape of a given face: control points of the skin are moved, a smooth field carries everything between them, and the small forms are planed away.
+
+Supports build.py and is not run directly. Needs numpy only. A face is a dict: "moves" names vertices of the base mesh and how far each goes in meters
+(those off the middle are mirrored), "still" the vertices that stay, "reach" how far a move is felt, and "smooth" the rounds of planing. "lower" shortens and tapers the face
+below the nose: pairs of a height above the base of the nose and, for "raise", how far that height goes up, for "narrow", the share of its width it loses. An open mouth is set right by "mouth": how far the
+"upper-teeth", "lower-teeth" and "tongue" are shifted, and "follow", the share of the lower teeth's way that the tongue goes with them.
+"""
+import numpy as np
+
+from surface import smoothstep
+
+
+class Face:
+    """The field of one face on one head."""
+
+    def __init__(self, source, v, face):
+        self.source, self.reach = source, face["reach"]
+        self.mouth, self.lower = face.get("mouth", {}), face.get("lower")
+        self.nose = v[312]
+        base = source.vertices
+        body = source.vertices_of("body")
+        centers, moves, eyes = [], [], {"l": [], "r": []}
+        for name, (index, move) in face["moves"].items():
+            sides = [(index, np.array(move, float))]
+            if abs(base[index][0]) > 1e-3:
+                other = int(body[np.argmin(np.linalg.norm(base[body] - base[index] * (-1, 1, 1), axis=1))])
+                sides.append((other, np.array(move, float) * (-1, 1, 1)))
+            for i, m in sides:
+                centers.append(v[i])
+                moves.append(m)
+                if name.startswith(("eye_", "lid_")):
+                    eyes["l" if base[i][0] > 0 else "r"].append(m)
+        for index in face["still"]:
+            centers.append(v[index])
+            moves.append(np.zeros(3))
+        self.centers = np.array(centers)
+        self.weights = np.linalg.solve(self.kernel(self.centers) + np.eye(len(centers)) * 2e-3, np.array(moves))
+        # The joint an eyeball is set around lies deep behind the lids, where the field has faded: it goes as far as they do, but not nearer or farther.
+        self.eyes = {s: np.mean(m, 0) * (1, 1, 0) for s, m in eyes.items() if m}
+
+    def kernel(self, points):
+        return np.exp(-((points[:, None] - self.centers[None]) ** 2).sum(-1) / (2 * self.reach ** 2))
+
+    def move(self, points):
+        """How far points of the head are carried: by the field, and then by the shaping of the lower face."""
+        out = np.concatenate([self.kernel(part) @ self.weights for part in np.array_split(points, max(len(points) // 2000, 1))])
+        return out + self.tapered(points + out) if self.lower else out
+
+    def tapered(self, points):
+        """How far the lower face takes points. The nose and what lies behind the face stay."""
+        height = points[:, 1] - self.nose[1]
+        front = smoothstep(0.035, 0.085, points[:, 2])
+        out = np.zeros_like(points)
+        for name in ("raise", "narrow"):
+            at, amount = np.array(sorted(self.lower[name])).T
+            share = np.interp(height, at, amount) * front
+            if name == "raise":
+                out[:, 1] = share
+            else:
+                out[:, 0] = -points[:, 0] * share * smoothstep(0.012, 0.032, np.abs(points[:, 0]))
+        return out
+
+    def apply(self, v):
+        """The head moved by the field, with the eyes' joints following their lids."""
+        out = v + self.move(v)
+        for s, move in self.eyes.items():
+            cube = self.source.cubes[f"joint-{s}-eye"]
+            index = cube if isinstance(cube[0], int) else [i for a, b in cube for i in range(a, b + 1)]
+            out[index] = v[index] + move
+        for part in ("upper-teeth", "lower-teeth", "tongue"):
+            out[self.source.vertices_of(f"helper-{part}")] += self.mouth.get(part, (0, 0, 0))
+        return out
+
+    def follow(self, d):
+        """Takes the tongue down with the lower teeth in an expression: the base mesh leaves it where it is, filling the open mouth."""
+        lower = d[self.source.vertices_of("helper-lower-teeth")].mean(0)
+        d[self.source.vertices_of("helper-tongue")] += lower * self.mouth.get("follow", 0.0)
+
+
+def planed(source, v, rounds, strength=0.6):
+    """Takes the small hollows and ridges out of cheeks, chin and forehead, and leaves lids, nose and lips as they are."""
+    base = source.vertices
+    cube = source.cubes["joint-l-eye"]
+    eye = base[cube if isinstance(cube[0], int) else [i for a, b in cube for i in range(a, b + 1)]].mean(0)
+    # In the units of the painter: distances between the eyes' middle and the nose, up from the eyes.
+    u, w = np.abs(base[:, 0]) / eye[0], (base[:, 1] - eye[1]) / eye[0]
+    head = source.weights[:, source.bones.index("head")]
+
+    def oval(cu, cw, ru, rw):
+        return 1 - smoothstep(0.6, 1.0, np.hypot((u - cu) / ru, (w - cw) / rw))
+
+    share = head * smoothstep(0.35, 0.75, base[:, 2])
+    keep = np.maximum.reduce([oval(1.0, 0.0, 0.72, 0.36), oval(0.0, -0.8, 1.1, 1.4), oval(0.0, -2.42, 0.95, 0.42)])
+    share = share * (1 - keep)
+    quads = source.faces[source.faces_of("body")]
+    edges = np.unique(np.sort(np.concatenate([quads[:, [0, 1]], quads[:, [1, 2]], quads[:, [2, 3]], quads[:, [3, 0]]]), 1), axis=0)
+    edges = edges[edges[:, 0] != edges[:, 1]]
+    count = np.zeros(len(v))
+    np.add.at(count, edges.reshape(-1), 1)
+    out = v.copy()
+    for _ in range(rounds):
+        # One step towards the neighbors and one a little farther back, so that the head keeps its size.
+        for step in (strength, -strength * 1.04):
+            total = np.zeros_like(out)
+            np.add.at(total, edges[:, 0], out[edges[:, 1]])
+            np.add.at(total, edges[:, 1], out[edges[:, 0]])
+            off = np.where(count[:, None] > 0, total / np.maximum(count, 1)[:, None] - out, 0)
+            out = out + off * (step * share)[:, None]
+    return out

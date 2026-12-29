@@ -11,7 +11,8 @@ Builds are exaggerated.
 - **Men** are either tall and lanky or large and muscular.
 - **Normal humans** are not built like demigods: however strong, they keep realistic human proportions. The hero before his change looks like a normal soldier, neither lanky nor muscular.
 - **Women** are mostly thin and full-busted.
-- **Female companions**, who can all be romanced, are young, attractive, beautiful adult women, in their twenties *(proposed age)*.
+- **Women generally look between 20 and 30**, most toward the younger end, whatever their true age. This is a guideline, not a hard rule.
+- **Female companions**, who can all be romanced, are young, attractive, beautiful adult women.
 - **Comedic builds**, such as fat women, add variety.
 - Every character is an adult and reads as one at a glance.
 

@@ -1,5 +1,9 @@
 // The light function of the character shaders, included after the fragment function has been written.
 
+#ifndef BARED
+#define BARED 1.0
+#endif
+
 void light() {
 	vec3 to_light = normalize(LIGHT);
 	// Right beside a fire the skin keeps its color instead of burning out.
@@ -26,6 +30,6 @@ void light() {
 	// Light from behind catches the outline.
 	float back = pow(1.0 - nv, 3.0) * clamp(0.65 - dot(to_light, VIEW), 0.0, 1.0) * clamp(nl + 0.55, 0.0, 1.0);
 #ifndef MATTE
-	SPECULAR_LIGHT += (bright * gloss + (ALBEDO * 0.75 + 0.06) * back * rim * 1.1) * lit;
+	SPECULAR_LIGHT += (bright * gloss + (ALBEDO * 0.75 + 0.06) * back * rim * 1.1) * lit * BARED;
 #endif
 }

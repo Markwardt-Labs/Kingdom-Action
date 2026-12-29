@@ -197,7 +197,7 @@ class Painter:
             self.muscles(k["muscle"], k.get("muscle_parts", ("chest", "collar", "belly", "ribs", "back", "limbs")))
         if self.relief is not None:
             r = np.clip(self.relief, -1.3, 1)
-            self.tint(np.clip(-r, 0, 1) * k.get("cavity", 0.6), deep, True)
+            self.tint(np.clip(-r, 0, 1) * k.get("cavity", 0.6) * lerp(1.0, k.get("face_cavity", 1.0), self.front), deep, True)
             shine = k.get("shine", 0.3) * lerp(1.0, k.get("face_shine", 1.0), self.front)
             self.tint(np.clip(r, 0, 1) * shine, np.minimum(base * 1.28 + 0.05, 1))
         self.face()
@@ -323,7 +323,7 @@ def source_joint(source, name):
     return source.vertices[index].mean(0)
 
 
-def eye_texture(iris, dark=None, size=512, sclera="#e2d6cc", pupil=0.36, glow=0.0):
+def eye_texture(iris, dark=None, size=512, sclera="#e2d6cc", pupil=0.36, glow=0.0, radius=0.5):
     """The front half of an eyeball, seen from the front: the white, the iris with its rays, and light painted into it."""
     y, x = np.mgrid[0:size, 0:size]
     x, y = (x + 0.5) / size * 2 - 1, 1 - (y + 0.5) / size * 2
@@ -334,7 +334,7 @@ def eye_texture(iris, dark=None, size=512, sclera="#e2d6cc", pupil=0.36, glow=0.
     white = np.zeros((size, size, 3)) + rgb(sclera)
     white *= (1 - 0.32 * smoothstep(0.5, 1.0, r))[..., None]
     white = lerp(white, np.array([0.82, 0.55, 0.5]), (0.22 * smoothstep(0.55, 1.0, r))[..., None])
-    R = 0.5
+    R = radius
     q = r / R
     rays = 0.5 + 0.5 * noise(np.stack([np.cos(a) * 9, np.sin(a) * 9, q * 1.3], -1))
     color = lerp(iris * 1.15, dark, smoothstep(0.62, 1.0, q)[..., None])

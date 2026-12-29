@@ -3,6 +3,9 @@ shader_type spatial;
 #include "CharacterLight.gdshaderinc"
 
 varying vec3 place;
+// How much of the gloss and of the light from behind a place catches, which the model gives in its colors: none deep in a mouth.
+varying float bared;
+#define BARED bared
 
 void vertex() {
 	place = VERTEX;
@@ -14,6 +17,7 @@ void fragment() {
 	ROUGHNESS = 0.3;
 	SPECULAR = 0.4;
 	EMISSION = flash.rgb * flash.a + ember.rgb * glow * 6.0;
+	bared = COLOR.a;
 	strand = vec3(0.0);
 }
 

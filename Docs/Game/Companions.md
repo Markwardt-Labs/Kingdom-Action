@@ -48,7 +48,7 @@ Every woman companion is young, beautiful and in a very revealing costume. Their
 
 ### Princess Aurelia
 
-- **Look:** long, flowing golden hair, blue eyes and a thin gold circlet, tall, fit and full-busted. A high-collared, cropped bodice of royal blue and white trimmed in gold, with a deep cutout from throat to ribs, one steel pauldron on her left shoulder and gold bracers. A gold belt holds a long blue and white skirt panel at the front and back, with bare hips and a thong beneath, over brown leather thigh boots with heels. A spear flying a blue banner with a golden sun.
+- **Look:** long, flowing golden hair, blue eyes and a thin gold circlet, tall, fit and full-busted. A young woman of about twenty to look at, with soft full cheeks high on a short face that tapers to a small chin, large upswept eyes under smoky lids, thin arched brows, a straight nose and rose lips. A high-collared, cropped bodice of royal blue and white trimmed in gold, with a deep cutout from throat to ribs, one steel pauldron on her left shoulder and gold bracers. A gold belt holds a long blue and white skirt panel at the front and back, with bare hips and a thong beneath, over brown leather thigh boots with heels. A spear flying a blue banner with a golden sun.
 - **Story:** Osric's daughter. She argued for sending for the relic a year before he did, was sent to the hunting lodge "for safety" and turned it into a refuge. When the capital fell she was the only royal left who was still giving orders.
 - **At the banner hall:** relief missions, which the hero takes on to earn materials.
 - **Wants:** her people fed and home. Warm, direct and braver than is wise. On the good path she is the advisor, or the queen if romanced. On the evil path the hero kills her.
