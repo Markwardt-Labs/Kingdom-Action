@@ -43,10 +43,10 @@ Thirty left the capital with Ser Aldous, and six reach the temple.
 
 | Soldier | Who he is | How he falls |
 | --- | --- | --- |
-| Ser Aldous Fenn | The great hero who leads them. Large, calm, and the only one in good boots. Meant to be the champion | First, in beat 5, in his last stand. Shows how to attack, then that attacking alone is not enough |
+| Ser Aldous Fenn | The great hero who leads them. Large, calm, and the only one in good boots. Handsome and every bit the hero, with swept-back brown hair and a trimmed beard. Meant to be the champion | First, in beat 5, in his last stand. Shows how to attack, then that attacking alone is not enough |
 | Hob | Tall, lanky, talks when nervous | Beat 6, struck mid-sentence for not raising his sword. Teaches blocking |
 | Old Wat | Broad, one ear, fought in every year of the war | Beat 6, blocking well until there are too many |
-| The twins, Jory and Tam | Muscular, never apart | Beat 7. One goes back for the other |
+| The twins, Jory and Tam | Strong, with ordinary shoulders, never apart | Beat 7. One goes back for the other |
 | The hero, named by the player | A normal soldier, average build | He does not, quite |
 
 Their swords stand around the temple camp for the rest of the game.

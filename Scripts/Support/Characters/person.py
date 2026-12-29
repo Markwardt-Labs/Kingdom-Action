@@ -9,6 +9,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 import bake
 import faces
@@ -36,7 +37,7 @@ expressions = {
 class Person:
     """A character being made."""
 
-    def __init__(self, name, source, aim, shape, look, eyes="#6a4a2a", head=1.06, eye_size=0.0, hands=1.0, feet=1.0, heel=0.0, neck=1.0, seed=1, mood=None, sole=0.0, lashes="2", tall=None, sculpt=None):
+    def __init__(self, name, source, aim, shape, look, eyes="#6a4a2a", head=1.06, eye_size=0.0, hands=1.0, feet=1.0, heel=0.0, neck=1.0, seed=1, mood=None, sole=0.0, lashes="2", tall=None, sculpt=None, even_chest=False):
         self.name, self.source, self.look, self.eyes = name, source, look, eyes
         self.noise, self.lashes = Noise(seed), lashes
         self.random = np.random.default_rng(seed)
@@ -85,6 +86,7 @@ class Person:
         # Clips made for this character alone (act.Clips).
         self.clips = None
         self.hidden = np.zeros(len(h.v), bool)
+        self.even_chest = even_chest
         self.prepare()
 
     def stand_on_heels(self, heel):
@@ -113,6 +115,12 @@ class Person:
         quads = lookup[source.faces[self.body_faces]]
         self.lookup = lookup
         fine, fine_quads, w = refine(h.v[self.body_vertices], quads, self.w[self.body_vertices])
+        if self.even_chest:
+            # Clothes cut from the body show none of its small forms.
+            moved, by = source.target("breast/nipple-point-decr")
+            tip = np.average(np.abs(h.v[moved]), axis=0, weights=np.linalg.norm(by, axis=1)) * (1, 1, np.sign(h.v[moved, 2].mean()))
+            near = np.linalg.norm(fine * np.where(fine[:, :1] < 0, (-1, 1, 1), (1, 1, 1)) - tip, axis=1)
+            fine = Piece(fine, fine_quads).smooth(60, 0.5, smoothstep(0.055, 0.025, near)).v
         self.v, self.quads, self.vw = fine, fine_quads, w
         self.tris = np.concatenate([fine_quads[:, [0, 1, 2]], fine_quads[:, [0, 2, 3]]])
         self.body = Body(fine, fine_quads, w)
@@ -480,8 +488,9 @@ class Person:
         self.pieces.append(new)
         return new
 
-    def weapon_bones(self):
-        """A bone in each fist: Y runs along what is held, on the side of the thumb, and Z points where the knuckles do."""
+    def weapon_bones(self, aslant=0.0):
+        """A bone in each fist: Y runs along what is held, on the side of the thumb, and Z points where the knuckles do. Aslant leans what the right hand holds forward by some degrees, as a sword lies in a hand."""
+        self.aslant = aslant
         for side, s in (("Right", -1), ("Left", 1)):
             hand, finger = self.joint[f"{side}Hand"], self.joint[f"{side}MiddleProximal"]
             turn = self.sk.turn[rig.index[f"{side}Hand"]]
@@ -489,6 +498,9 @@ class Person:
             place = lerp(hand, finger, 0.86) + down * 0.03 * (np.linalg.norm(finger - hand) / 0.095)
             z = np.array([float(s), 0, 0])
             y = np.array([0, 0, 1.0])
+            if side == "Right" and aslant:
+                c, k = math.cos(math.radians(aslant)), math.sin(math.radians(aslant))
+                y, z = y * c + z * k, z * c - y * k
             self.sk.add(f"Weapon{side[0]}", f"{side}Hand", place, np.stack([np.cross(y, z), y, z], 1))
 
     def eye_bones(self):
@@ -689,6 +701,12 @@ class Person:
             t = np.concatenate([piece.f[:, :3], piece.f[piece.f[:, 3] >= 0][:, [0, 2, 3]]])
             surfaces.append(dict(positions=piece.v, normals=piece.normals(), uvs=piece.fit, triangles=t, material=out.material("Mouth"), colors=np.c_[np.broadcast_to(piece.looks["colors"], (len(piece.v), 3)), np.ones(len(piece.v))],
                                  morphs=[(np.tile(morphs[m][piece.follows], (len(piece.v), 1)), np.zeros((len(piece.v), 3))) for m in morphs], **self.influences(piece.w)))
+        self.shade_strands(strands)
+        follows = [q for q in strands if q.looks.get("moves")]
+        if follows:
+            # A beard goes with what the mouth does.
+            surfaces.append(self.merged([self.with_face(self.strand_surface(q), q, morphs, shifted) for q in follows], out.material("Hair")))
+        strands = [q for q in strands if not q.looks.get("moves")]
         out.mesh("Face", surfaces, morph_names=list(morphs))
         if (~head).any():
             out.mesh("Body", [body_surface(faces[~head], "Skin", False)])
@@ -703,7 +721,6 @@ class Person:
             if parts:
                 out.mesh(mesh_name, parts)
         if strands:
-            self.shade_strands(strands)
             parts = []
             for kind in ("Hair", "Fur"):
                 chosen = [p for p in strands if p.surface == kind]
@@ -782,6 +799,27 @@ class Person:
             out["tangents"] = np.c_[t, np.ones(len(t))]
         return out
 
+    def with_face(self, part, piece, morphs, shifted):
+        """Gives a part of the hair the expressions of the skin below it. A lock goes with the place it grows from."""
+        if not hasattr(self, "face_tree"):
+            index = self.body_vertices[self.w[self.body_vertices, rig.index["Head"]] > 0.3]
+            self.face_tree = KDTree(len(index)), index
+            for i, k in enumerate(index):
+                self.face_tree[0].insert(Vector(self.h.v[k]), i)
+            self.face_tree[0].balance()
+        tree, index = self.face_tree
+        spots = part["positions"] if piece.anchor is None else np.asarray(piece.anchor)[None]
+        moved = {m: np.zeros((len(spots), 3)) for m in morphs}
+        for i, q in enumerate(spots):
+            found = tree.find_n(Vector(q), 6)
+            share = np.array([1 / (f[2] + 0.002) ** 2 for f in found])
+            at = index[[f[1] for f in found]]
+            for m in morphs:
+                moved[m][i] = share @ morphs[m][at] / share.sum()
+        count = len(part["positions"])
+        part["morphs"] = [(np.broadcast_to(moved[m], (count, 3)).copy(), np.zeros((count, 3))) for m in morphs]
+        return part
+
     def merged(self, parts, material):
         count, tris = 0, []
         for p in parts:
@@ -792,6 +830,8 @@ class Person:
             out["colors"] = np.concatenate([p["colors"] for p in parts])
         if all("tangents" in p for p in parts):
             out["tangents"] = np.concatenate([p["tangents"] for p in parts])
+        if all("morphs" in p for p in parts):
+            out["morphs"] = [tuple(np.concatenate([p["morphs"][k][j] for p in parts]) for j in (0, 1)) for k in range(len(parts[0]["morphs"]))]
         return dict(**out, triangles=np.concatenate(tris), material=material, **self.influences(np.concatenate([p["w"] for p in parts])))
 
     def shade_strands(self, strands):

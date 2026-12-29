@@ -5,12 +5,12 @@ import numpy as np
 
 import finery
 import garments as g
-import hair as hairs
+import groom
 import surface
 from act import rotation
 from cast import soldier
 from decals import Decal
-from surface import Noise, catmull, lerp, smoothstep, sweep, unit
+from surface import catmull, lerp, smoothstep, sweep, unit
 
 blue, crimson, frost, gold, violet = "#172e80", "#8c1624", "#92bcd8", "#d6a034", "#33244e"
 aslant = 42
@@ -20,12 +20,14 @@ def make(source, aim):
     p = soldier.body(source, aim, "lucian",
                      dict(muscle=0.58, weight=0.30, height=0.78, proportions=0.95, age=0.3, details={
                          "torso/torso-vshape": 0.45, "torso/measure-shoulder-dist": 0.15, "torso/measure-waist-circ": -0.35, "legs/upperlegs-height": 0.45, "legs/lowerlegs-height": 0.35, "neck/neck-scale-vert": 0.35, "neck/neck-scale-horiz": -0.15,
-                         "chin/chin-jaw-drop": 0.25, "chin/chin-width": -0.15, "chin/chin-prominent": 0.25, "chin/chin-height": 0.25, "head/head-square": 0.15, "head/head-scale-horiz": -0.25, "head/head-oval": 0.2, "nose/nose-scale-horiz": -0.3, "nose/nose-hump": 0.2, "nose/nose-point": 0.4, "nose/nose-volume": -0.2, "nose/nose-scale-vert": 0.15,
-                         "cheek/cheek-bones": 0.8, "cheek/cheek-volume": -0.5, "eyes/eye-scale": 0.15, "eyes/eye-corner2": 0.35, "eyebrows/eyebrows-angle": 0.35, "eyebrows/eyebrows-trans": -0.1, "mouth/mouth-scale-horiz": 0.2, "mouth/mouth-lowerlip-volume": 0.1}),
-                     dict(skin="#d0936a", stubble=0.0, liner=0.7, liner_color="#2a1a18", lips="#a8604e", lips_amount=0.6, blush=0.18, nose=0.14, cavity=0.55, muscle=0.5, muscle_parts=("chest", "collar", "belly"), brow=None, socket=0.26,
-                          layers=[brows]),
-                     eyes="#8d9c98", head=1.02, hands=1.08, heel=0.034, sole=0.014, tall=1.92, mood={"mouth-corner-puller": 0.55, "eyebrows-left-up": 1.25, "eyebrows-right-down": 0.55, "mouth-compression": 0.15, "eye-left-slit": 0.10, "eye-right-slit": 0.25})
-    p.own_expressions = {"Wink": {"eye-right-closure": 1.12, "mouth-corner-puller": 0.6}, "Haughty": {"eye-left-slit": 0.35, "eye-right-slit": 0.4, "eyebrows-left-up": 0.8, "mouth-corner-puller": 0.3}}
+                         "chin/chin-jaw-drop": -0.05, "chin/chin-width": -0.15, "chin/chin-prominent": 0.25, "chin/chin-height": 0.25, "head/head-square": 0.15, "head/head-scale-horiz": -0.25, "head/head-oval": 0.2, "nose/nose-scale-horiz": -0.55, "nose/nose-hump": 0.0, "nose/nose-point": 0.15, "nose/nose-volume": -0.35, "nose/nose-flaring": -0.3, "nose/nose-scale-vert": 0.15,
+                         "cheek/cheek-bones": 1.0, "cheek/cheek-volume": -0.9, "cheek/cheek-inner": -0.1, "chin/chin-bones": 0.3, "eyes/eye-scale": 0.45, "eyes/eye-corner2": 0.3, "eyebrows/eyebrows-angle": 0.1, "eyebrows/eyebrows-trans": -0.25, "mouth/mouth-scale-horiz": -0.05, "mouth/mouth-lowerlip-volume": 0.2}),
+                     dict(skin="#d0936a", stubble=0.0, liner=0.8, liner_color="#1d1214", lips="#a8604e", lips_amount=0.6, blush=0.18, nose=0.14, cavity=0.55, muscle=0.5, muscle_parts=("chest", "collar", "belly"), socket=0.5,
+                          brow=dict(color="#2a2424", width=0.135, line=[(-0.68, 0.46), (-0.2, 0.57), (0.38, 0.73), (0.94, 0.60)]), layers=[finery.hollows(0.55, "#7a4434")]),
+                     eyes="#b4d2de", head=1.02, hands=1.08, heel=0.034, sole=0.014, tall=1.92, mood={"eyebrows-left-down": 0.22, "eyebrows-right-down": 0.22, "eye-left-slit": 0.2, "eye-right-slit": 0.2})
+    # Whatever he feels, his face stays cold: brows never dance, a smile is one of the mouth alone, and instead of winking he narrows his eyes.
+    p.own_expressions = {"Wink": {"eye-left-slit": 0.5, "eye-right-slit": 0.5, "mouth-corner-puller": 0.15}, "Haughty": {"eye-left-slit": 0.4, "eye-right-slit": 0.4, "mouth-compression": 0.2}, "Smirk": {"mouth-corner-puller": 0.32, "eye-left-slit": 0.2, "eye-right-slit": 0.2},
+                         "Smile": {"mouth-corner-puller": 0.4, "eye-left-slit": 0.2, "eye-right-slit": 0.2}, "Raise": {"eyebrows-left-up": 0.3, "eyebrows-right-up": 0.3}}
     p.eye_bones()
     p.weapon_bones()
     # A rapier lies aslant in the hand, so that arm and blade can make one line.
@@ -40,15 +42,6 @@ def make(source, aim):
     hair(p)
     rapier(p)
     return p
-
-
-def brows(painter):
-    """One brow is drawn higher than the other."""
-    for side, line in ((1, ((-0.66, 0.50), (-0.2, 0.80), (0.34, 1.10), (1.0, 0.80))), (-1, ((-0.70, 0.40), (-0.2, 0.60), (0.36, 0.82), (1.0, 0.62)))):
-        front = painter.front
-        painter.front = front * (painter.x * side > 0)
-        finery.brow("#2a2220", 0.135, line, 0.95)(painter)
-        painter.front = front
 
 
 def scrolls(d, stops, size, line, metal=gold):
@@ -353,69 +346,57 @@ def boots(p):
         ahead = unit((ball - p.joint[side + "Foot"]) * (1, 0, 1))
         far = shaft.v @ ahead
         shaft.v = shaft.v - ahead * (np.maximum(far - far.max() + 0.014, 0) * 0.8)[:, None]
+    columns = 48
+    angles = np.linspace(0, 2 * math.pi, columns, endpoint=False)
+    way = np.stack([np.sin(angles), 0 * angles, np.cos(angles)], 1)
     for side, sign in g.sides:
-        g.fold_over(p, side, "LowerLeg", 0.055, 0.150, flare=0.050, offset=0.020, columns=40, wave=0.005, dip=0.035, rows=9, thick=0.008, **{**look, "color": "#261712"})
+        leg = p.limb_body(side, "leg")
+        a, b = p.joint[side + "LowerLeg"], p.joint[side + "Foot"]
+        rows = []
+        for t, wide in zip(np.linspace(0.0, 1, 10), catmull(np.array([[0.052, 0, 0], [0.044, 0, 0], [0.030, 0, 0], [0.020, 0, 0], [0.016, 0, 0]]), 10)[:, 0]):
+            c = lerp(a, b, 0.02 + t * 0.36)
+            far = np.array([leg.outer(c, d, 0.3) or 0.06 for d in way])
+            for _ in range(6):
+                far = (np.roll(far, 1) + far * 2 + np.roll(far, -1)) / 4
+            # Higher in front, lower at the hollow of the knee.
+            rows.append(c + way * (np.maximum(far, far.mean() * 0.96) + wide + 0.004 * (1 - t) * np.sin(angles * 3 + 1))[:, None] + np.outer(np.cos(angles) * 0.030 * (1 - t), (0, 1, 0)))
+        grid = np.array(rows)
+        w = p.pad(np.tile(p.only(side + "LowerLeg"), (grid.shape[0] * columns, 1)))
+        finery.sheet(p, grid, w, ("from", tuple(lerp(a, b, 0.2))), thick=0.006, front={**look, "color": "#33201a"}, back={**look, "color": "#4a2f22"}, rim={**look, "color": "#4a3024"}, rim_size=0.0045, closed=True)
 
 
 def hair(p):
-    """Silver hair swept back from the brow in waves, long enough to curl over the collar."""
-    h = hairs.Hair(p, "#a6abb9", tip="#c6cbd8", root="#6c7180", seed=7, vary=0.08, line=((0, 20, 38, 55, 70, 80, 92, 105, 130, 180), (41, 43, 38, 24, 3, -12, 4, -14, -34, -40)))
-    h.cap(shade=0.7)
-    r = h.random
-    scale = h.scale
+    """Silver hair, thick and wavy, swept back from the brow and over the ears down to the collar."""
+    tones = ("#737889", "#a8adbc", "#dfe3ec")
+    line = ((0, 2.58), (10, 2.60), (20, 2.52), (29, 2.05), (36, 1.45), (41, 1.05), (45, 0.45), (48, -0.55), (56, -0.60), (60, 0.25), (68, 0.55), (86, 0.55), (97, -0.2), (106, -1.3), (119, -2.4), (150, -2.9), (180, -3.0))
 
-    def comb(q, n):
-        a, e = h.angles(q)
-        side = np.sign(q[:, 0] + 0.012 * scale)
-        front, behind = smoothstep(75, 25, a), smoothstep(100, 150, a)
-        d = np.stack([side * (0.55 * front + 0.12) * (1 - behind), 0.10 * front - 0.42 * (1 - front) - 0.5 * behind, -1.0 * (1 - 0.75 * behind)], 1)
-        return unit(d - n * (d * n).sum(1, keepdims=True))
+    def comb(q):
+        behind, top = smoothstep(95, 150, q.angle), smoothstep(1.6, 2.9, q.high)
+        sweep = np.stack([(q.side * 0.20 + 0.25 * np.sin(q.angle * 0.06 + q.high * 2.2)) * top, 0.55 * smoothstep(2.9, 2.3, q.high) * smoothstep(40, 20, q.angle) - 0.32 * (1 - top), -1.0 + 0 * q.x], 1)
+        return lerp(sweep, np.stack([0.10 * q.side, -1.0 + 0 * q.x, -0.15 + 0 * q.x], 1), (behind * (1 - 0.5 * top))[:, None])
 
-    # Each tuft is a few locks that start apart and end together.
-    for count, low, long, high, wide, lift, shade, each, apart in ((92, None, 0.145, 0.010, 0.040, 0.35, 0.80, 2, 0.014), (84, 3, 0.195, 0.022, 0.028, 0.7, 0.97, 3, 0.015), (30, 26, 0.215, 0.036, 0.022, 1.0, 1.05, 3, 0.014)):
-        roots = h.roots(count, low=low, jitter=0.5, margin=1.5)
-        az, el = h.angles(roots)
-        start = lambda q, n: comb(q, n) + n * lift * (1 + 0.8 * smoothstep(60, 20, h.angles(q)[0]))[:, None] + r.normal(size=q.shape) * 0.14
-        size = long * scale * r.uniform(0.85, 1.15, len(roots)) * np.where(el < -8, 0.65, 1.0)
-        clear = (high * (0.5 + 0.7 * smoothstep(-10, 60, el)) * r.uniform(0.8, 1.2, len(roots)) + 0.003) * scale
-        done = []
-        for q, a in zip(h.grow(roots, size, start, comb, gravity=0.26, clearance=clear, stiff=0.8, step=0.008, face=True, spread=0.35), az):
-            s = np.linspace(0, 1, len(q))
-            spots, normals, _ = p.body.nearest(q)
-            away = ((q - spots) * normals).sum(1)
-            q = q - normals * (np.maximum(away - (high + 0.012) * scale, 0) * smoothstep(0.15, 0.6, s))[:, None]
-            q[1:-1] = (q[:-2] + q[2:] + 2 * q[1:-1]) / 4
-            out = unit((q - h.center) * (1, 0.1, 1))
-            along = unit(np.gradient(q, axis=0))
-            across = unit(np.cross(along, out))
-            low_end = smoothstep(h.eye[1] + 0.02 * scale, h.eye[1] - 0.06 * scale, q[-1, 1])
-            # Neighbours wave together, and the ends flick up and away.
-            phase = 2.2 * math.sin(math.radians(a) * 1.5) + r.normal() * 0.7
-            wave = np.sin(s * 2 * math.pi * 1.35 + phase) * 0.011 * smoothstep(0.1, 0.6, s)
-            lifted = np.sin(s * 2 * math.pi * 1.2 + phase + 1.2) * 0.005 * smoothstep(0.1, 0.6, s)
-            flick = smoothstep(0.6, 1.0, s) ** 1.5
-            q = q + across * wave[:, None] + out * (lifted + 0.004 * s + flick * low_end * r.uniform(0.010, 0.036))[:, None] + np.array([0, 1.0, 0]) * (flick * low_end * r.uniform(0.004, 0.034))[:, None] + across * (flick * r.normal() * 0.012)[:, None]
-            for i in range(each):
-                shift = (i - (each - 1) / 2) / max(each - 1, 1) * 2
-                near = across[0] * shift * apart + along[0] * r.normal() * 0.004
-                root, normal, _ = p.body.nearest((q[0] + near)[None])
-                near = root[0] + normal[0] * 0.002 - q[0]
-                part = (1 - 0.80 * s ** 0.8)[:, None]
-                split = across * (smoothstep(0.65, 1.0, s) * r.normal() * 0.007)[:, None] + out * (np.sin(s * math.pi) * r.uniform(-0.003, 0.005))[:, None]
-                strand = q + near * part + split
-                strand = strand[: max(5, int(len(q) * r.uniform(0.82, 1.0)))]
-                # The collar stands behind the neck.
-                strand = strand[strand[:, 1] > p.y("neck+0.066") + r.uniform(0, 0.022)]
-                if len(strand) > 4:
-                    done.append(strand)
-        h.locks(done, wide, flat=0.5, segments=7, sides=5, wave=0.0015, waves=1.0, taper=(0.35, 0.35), shade=shade)
-    # A few strands have come loose over the brow and before the ears.
-    for (a, e), points in (((-16, 54), ((-22, 50, 0.030), (-34, 38, 0.036), (-44, 20, 0.026), (-41, 6, 0.030), (-47, -4, 0.044))), ((-26, 52), ((-36, 44, 0.026), (-50, 28, 0.030), (-54, 8, 0.024), (-60, -6, 0.040))), ((18, 54), ((26, 50, 0.032), (40, 38, 0.038), (51, 20, 0.026), (49, 4, 0.032), (56, -8, 0.050))),
-                               ((58, 28), ((66, 14, 0.018), (70, -6, 0.026), (63, -24, 0.026), (68, -38, 0.044))), ((-58, 28), ((-66, 14, 0.018), (-70, -8, 0.028), (-62, -26, 0.026), (-67, -40, 0.046))), ((6, 54), ((2, 60, 0.040), (-14, 62, 0.052), (-34, 52, 0.050), (-50, 36, 0.036)))):
-        path = catmull(np.array([h.spot(a, e)] + [h.spot(x, y) + unit(h.spot(x, y) - h.center) * z for x, y, z in points]), 16)
-        for _ in range(3):
-            h.lock(path + (r.normal(size=(1, 3)) * 0.004 + r.normal(size=(1, 3)) * 0.004 * np.linspace(-1, 1, 16)[:, None]), 0.013, flat=0.5, segments=11, sides=4, taper=(0.4, 0.3), shade=1.05)
-    h.add()
+    def height(q):
+        top = smoothstep(1.3, 3.0, q.high)
+        front = smoothstep(52, 15, q.angle) * smoothstep(2.2, 2.9, q.high)
+        return 0.0065 + 0.014 * top + 0.013 * front + 0.007 * smoothstep(100, 160, q.angle) * smoothstep(-3.0, 0.5, q.high)
+
+    mass = groom.crop(p, tones, line, comb, height, lock=0.016, depth=0.0050, reach=0.10, seed=7)
+    eye = p.h.joint("joint-l-eye")
+    behind = lambda v: v[:, 2] < eye[2] - 0.085
+    groom.layers(p, mass, groom.swept(p, wide=0.12), tones, ((2.40, 9, 62, 0.125, 0.0150, 0.0018, dict(wave=0.0045, waves=1.2, bend=0.10)), (0.7, 2.3, 34, 0.115, 0.0130, 0.0016, dict(where=lambda v: v[:, 2] < eye[2] - 0.055, wave=0.0045, waves=1.2, fall=0.10)),
+                                                             (-0.6, 1.4, 34, 0.115, 0.0150, 0.0022, dict(where=behind, wave=0.0050, waves=1.2, away=0.10)), (-2.7, -0.6, 30, 0.080, 0.0140, 0.0020, dict(where=behind, wave=0.0045, waves=1.0, away=0.35, cling=0.4)),
+                                                             (2.35, 3.1, 15, 0.120, 0.0150, 0.0040, dict(where=lambda v: v[:, 2] > eye[2] - 0.06, wave=0.0040, waves=1.1))), seed=7)
+
+    # Two locks have come loose and hang over the brow and the temple.
+    def loose(q, m):
+        s = np.sign(q[:, 0] + 0.001)
+        d = np.stack([s * 0.75, -0.9 + 0 * s, 0.8 + 0 * s], 1)
+        return unit(d - m * (d * m).sum(1, keepdims=True) * 0.6)
+    size = np.linalg.norm(eye - p.h.joint("joint-r-eye")) / 2
+    v = mass.v
+    for x, long, wide in ((0.66, 0.135, 0.0085), (0.52, 0.110, 0.0055), (-0.84, 0.125, 0.0065)):
+        k = int(np.argmin(np.abs(v[:, 0] - x * size) + np.abs(v[:, 1] - eye[1] - 2.80 * size) + 0.4 * np.abs(v[:, 2] - eye[2] + 0.01)))
+        groom.tufts(p, mass, v[k][None], loose, tones, length=long, width=wide, lift=0.004, segments=12, wave=0.004, waves=1.0, fall=0.25, cling=0.3, taper=(0.3, 0.2), seed=int(100 * abs(x)))
 
 
 def rapier(p):
@@ -452,7 +433,7 @@ def rapier(p):
 
 
 beats = {"Strike": (0.80, 1.04, 1.28, 1.70), "Cheer": 0.66}
-faces = {"Strike": ((0.15, 0.62, "Haughty", 0.8), (0.68, 1.4, "Anger", 0.35), (1.55, 2.1, "Anger", 0.6), (2.1, 2.45, "Smirk", 0.5)), "Charm": ((0.2, 0.9, "Haughty", 0.6), (1.62, 2.05, "Wink", 1.0), (1.4, 2.9, "Smirk", 0.6)), "Greet": ((0.3, 1.1, "Haughty", 0.7), (1.0, 2.0, "Smirk", 0.6)), "Talk": ((1.5, 2.6, "Haughty", 0.9), (3.2, 4.4, "Smirk", 0.7)), "Cheer": ((0.4, 2.0, "Smirk", 0.8), (0.5, 1.2, "Laugh", 0.4))}
+faces = {"Strike": ((0.15, 0.62, "Haughty", 0.8), (0.68, 1.4, "Anger", 0.35), (1.55, 2.1, "Anger", 0.6), (2.1, 2.45, "Smirk", 0.5)), "Charm": ((0.2, 0.9, "Haughty", 0.6), (1.62, 2.05, "Wink", 1.0), (1.4, 2.9, "Smirk", 0.6)), "Greet": ((0.3, 1.1, "Haughty", 0.7), (1.0, 2.0, "Smirk", 0.6)), "Talk": ((1.5, 2.6, "Haughty", 0.9), (3.2, 4.4, "Smirk", 0.7)), "Cheer": ((0.4, 2.0, "Smirk", 0.8), (0.5, 1.2, "Haughty", 0.6))}
 
 
 def acts(p, libraries):
@@ -478,9 +459,9 @@ def acts(p, libraries):
     world = lambda *a, **k: blade(*a, on="world", **k)
     free = lambda *a, **k: left(*a, on="world", **k)
 
-    # The point is held out at whoever comes near, the other hand asks what they want.
-    stand = change(rest, hips=(0.006, -0.027, -0.010), turn=(8, 0, -3), spine=(2, -8, 5), look=(-4, -9, -3), shoulders=(4, 2),
-                   right=blade((-0.225, 0.672, 0.222), (-0.42, -0.34, 0.84), (-0.15, -0.94, -0.30)), left=left((0.272, 0.735, 0.120), (0.45, 0.62, 0.55), (-0.45, 0.75, -0.35)),
+    # The point is held out at whoever comes near, the head is lowered, and the other hand hangs open: he is in no hurry.
+    stand = change(rest, hips=(0.006, -0.027, -0.010), turn=(8, 0, -3), spine=(2, -8, 5), look=(-4, 5, -3), shoulders=(4, 2),
+                   right=blade((-0.225, 0.672, 0.222), (-0.42, -0.34, 0.84), (-0.15, -0.94, -0.30)), left=left((0.215, 0.482, 0.030), (0.02, -0.97, 0.22), (-0.96, 0.0, -0.28), (0.5, 0.1, -1.0), 0.34),
                    left_foot=dict(at=(0.142, -0.045), yaw=36, pitch=0, lift=0), right_foot=dict(at=(-0.098, 0.075), yaw=-10, pitch=0, lift=0))
 
     def idle(t, q):

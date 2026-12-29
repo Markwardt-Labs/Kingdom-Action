@@ -17,7 +17,7 @@ def hand(side, at, fingers, palm, pole=None, grip=0.15, on="chest", **more):
     n = np.asarray(palm, float)
     n = unit(n - f * (n @ f))
     thumb = np.cross(n, f) * s
-    return dict(at=tuple(at), fingers=tuple(f), thumb=tuple(thumb), pole=tuple(pole or (0.6 * s, -0.8, -0.35)), grip=grip, on=on, **more)
+    return dict(at=tuple(at), fingers=tuple(f), thumb=tuple(thumb), pole=tuple(pole or (0.6 * s, -0.8, -0.35)), grip=grip, on=on, **{**dict(hips=0.0, head=0.0), **more})
 
 
 def bump(time, start, end, rise=0.3):

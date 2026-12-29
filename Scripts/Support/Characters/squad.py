@@ -146,15 +146,31 @@ def round_of(keys):
     return Keys(keys, True)
 
 
-def free(at, fingers, palm, pole=(0.7, -0.6, -0.4), grip=0.2, on="chest"):
+def free(at, fingers, palm, pole=(0.7, -0.6, -0.4), grip=0.2, on="chest", **more):
     """The goal of the empty left hand: where the wrist is, where the fingers point and where the palm looks."""
     from gestures import hand
-    return hand("Left", at, fingers, palm, pole=pole, grip=grip, on=on)
+    return hand("Left", at, fingers, palm, pole=pole, grip=grip, on=on, **more)
 
 
-def carried_low(at=(-0.176, 0.462, 0.055), along=(-0.05, -0.62, 0.78), pole=(-0.7, 0.1, -0.8)):
-    """The sword at the side, its point low and ahead."""
-    return dict(at=at, along=along, edge=(0, along[1] * 0.98, -0.75), on="chest", right_pole=pole)
+# How far a sword leans in the fist, from the thumb toward the knuckles: while it is carried, while it is held up, and when arm and blade make one line in a blow.
+aslant, held_up, outstretched = 38.0, 22.0, 42.0
+
+
+def carried_low(f, along=(-0.06, -0.80, 0.60), out=0.10, ahead=0.02, straight=0.972, pole=(-0.5, 0.0, -1)):
+    """The sword at the side in an arm that hangs: the wrist stays straight and the point is low and ahead. Out and ahead say where the arm hangs, straight how far it is stretched."""
+    from act import I
+    from moves import leaning
+    t, tall = f.who.t, f.who.tall
+    upper, lower, hand = (t[I[f"Right{b}"]] for b in ("UpperArm", "LowerArm", "Hand"))
+    long = (np.linalg.norm(lower - upper) + np.linalg.norm(hand - lower)) * straight
+    along = unit(np.asarray(along, float))
+    down = unit(np.array([-out, -1.0, ahead]))
+    knuckles = unit(down - along * (down @ along))
+    _, fingers = leaning(along, knuckles, aslant)
+    wrist = np.asarray(upper) * (1, 1, 1) + down * long
+    from moves import fist_offset
+    fist = wrist + unit(fingers) * np.linalg.norm(fist_offset(f.who.sk, "Right")) * 0.95
+    return dict(at=tuple(fist / tall), along=tuple(along), edge=tuple(knuckles), on="chest", right_pole=pole)
 
 
 def talking(f, name, length, stand, marks, tune=None):

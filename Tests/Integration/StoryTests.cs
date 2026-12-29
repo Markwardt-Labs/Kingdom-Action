@@ -247,7 +247,11 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         Walker walker = new();
         GameScreen game = new(house.Kit, veil, null, house.At(StoryPoint.Fall), walker);
         TestScene.AddChild(game);
-        Engine.TimeScale = 14;
+        // Any faster, he fights too badly to get through on a slow machine.
+        Engine.TimeScale = 6;
+        int falls = 0;
+        HashSet<World> worlds = [];
+        Dictionary<Node, Transform3D> views = [];
         HashSet<Foe> known = [];
         List<string> watched = [];
         bool isOver = await house.Until(TestScene, () =>
@@ -257,15 +261,27 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
 
             if (game.Menu is DeathPanel && !veil.IsClosing)
             {
+                falls++;
                 game.Restart();
             }
 
-            // This is asked after a frame has been made, when the camera is where its picture was taken from.
             World world = game.Session.World;
+
+            if (worlds.Add(world))
+            {
+                world.ChildEnteredTree += child => views[child] = world.Camera.GlobalTransform;
+            }
 
             foreach (Foe foe in world.Foes.Where(known.Add))
             {
-                if (veil.Openness > 0 && world.IsWatched(foe.GlobalPosition))
+                // One frame is long at this speed, so the picture may have turned to them since. Only who is in it both before and after has popped up in it.
+                Transform3D view = world.Camera.GlobalTransform;
+                bool isWatched = veil.Openness > 0 && world.IsShown(foe.Middle);
+                world.Camera.GlobalTransform = views.GetValueOrDefault(foe, view);
+                isWatched = isWatched && world.IsShown(foe.Middle);
+                world.Camera.GlobalTransform = view;
+
+                if (isWatched)
                 {
                     watched.Add($"{game.Session.Beat?.Point}: {foe.Kind.Who} at {foe.GlobalPosition}");
                 }
@@ -275,7 +291,7 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         }, 2400);
         Engine.TimeScale = 3;
         window.Size = size;
-        isOver.ShouldBeTrue($"{game.Session.Beat?.Point}, {game.Session.World.Hero.GlobalPosition}, {walker.Aim}");
+        isOver.ShouldBeTrue($"{game.Session.Beat?.Point}, {game.Session.World.Hero.GlobalPosition}, {walker.Aim}, {falls} falls");
         known.Count.ShouldBeGreaterThan(60);
         watched.ShouldBeEmpty();
         TestScene.RemoveChild(game);

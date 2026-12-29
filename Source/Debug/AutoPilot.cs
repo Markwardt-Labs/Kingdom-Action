@@ -27,6 +27,7 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
                 "title" => Title(),
                 "hall" => Hall(),
                 "film" => Film(),
+                "study" => Study(),
                 "creator" => Creator(),
                 "fight" => Fight(),
                 "measure" => Measure(),
@@ -193,6 +194,79 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
                 }
             }
         }
+    }
+
+    // Everybody without the menus, standing still in the middle of a movement, from all sides and close up.
+    private async Task Study()
+    {
+        screens.ShowHall();
+        HallScreen hall = await For<HallScreen>();
+        hall.GetChildren().OfType<Control>().ToList().ForEach(part => part.Hide());
+        Camera3D lens = new() { Fov = 28, Near = 0.05f, Far = 120 };
+        hall.Stage.AddChild(lens);
+        lens.MakeCurrent();
+
+        foreach (string file in (options.Only ?? string.Join(',', screens.Kit.Figures.Present.Select(member => member.File))).Split(','))
+        {
+            int index = screens.Kit.Figures.Present.ToList().FindIndex(member => member.File == file);
+            hall.Choose(index);
+
+            while (hall.Stage.Shown?.Member.File != file)
+            {
+                await Frame();
+            }
+
+            Figure figure = hall.Stage.Shown;
+            await Wait(1);
+
+            foreach (string clip in options.Clips.Count == 0 ? ["Idle"] : options.Clips)
+            {
+                float length = figure.Motion.LengthOf(clip);
+
+                for (float at = options.Every ?? (length * 0.5f); at < length; at += options.Every ?? length)
+                {
+                    hall.Stage.Pace = 1;
+                    figure.Motion.Perform(clip, 0.05f, holds: true, until: at);
+                    await Wait(at + 0.4f);
+                    hall.Stage.Pace = 0;
+
+                    foreach ((string view, Vector3 way, Vector3 center, float wide) in Views(figure).Where(view => options.Views.Count == 0 || options.Views.Contains(view.Name)))
+                    {
+                        lens.Position = hall.Stage.ToLocal(center + (figure.GlobalBasis.Orthonormalized() * way.Normalized() * wide * 0.5f / MathF.Tan(Mathf.DegToRad(lens.Fov) * 0.5f)));
+                        lens.LookAt(center);
+                        await Frame();
+                        await Frame();
+                        Shoot($"{file}_{clip}_{at.ToString("0.0", CultureInfo.InvariantCulture)}_{view}", true);
+                    }
+                }
+            }
+        }
+    }
+
+    // The way from the middle of the picture to the camera, as seen by the body, the middle, and how much of the world is in it.
+    private IEnumerable<(string Name, Vector3 Way, Vector3 Center, float Wide)> Views(Figure figure)
+    {
+        Vector3 middle = figure.GlobalPosition + (Vector3.Up * figure.Height * 0.5f);
+        Vector3 head = figure.HeadPlace;
+        Vector3 chest = figure.Joint("UpperChest").Origin;
+        Vector3 knees = (figure.Joint("LeftLowerLeg").Origin + figure.Joint("RightLowerLeg").Origin) * 0.5f;
+        return
+        [
+            ("front", new Vector3(0, 0.06f, 1), middle, figure.Height * 1.2f),
+            ("left", new Vector3(1, 0.06f, 0.1f), middle, figure.Height * 1.2f),
+            ("right", new Vector3(-1, 0.06f, 0.1f), middle, figure.Height * 1.2f),
+            ("back", new Vector3(0.3f, 0.1f, -1), middle, figure.Height * 1.2f),
+            ("face", new Vector3(0, 0, 1), head, 0.44f),
+            ("cheek", new Vector3(0.7f, 0.05f, 1), head, 0.44f),
+            ("profile", new Vector3(1, 0, 0.05f), head, 0.44f),
+            ("crown", new Vector3(-0.6f, 0.7f, -0.7f), head, 0.5f),
+            ("chest", new Vector3(-0.35f, 0.1f, 1), chest, 0.95f),
+            ("shoulders", new Vector3(0.6f, 0.4f, -1), chest, 0.95f),
+            ("boots", new Vector3(0.5f, 0.15f, 1), knees, 0.95f),
+            ("heels", new Vector3(-0.6f, 0.2f, -1), knees, 0.95f),
+            ("sword", new Vector3(-1, 0.1f, 0.6f), figure.Joint("RightHand").Origin, 0.6f),
+            ("hand", new Vector3(0.6f, 0.1f, 1), figure.Joint("LeftHand").Origin, 0.6f)
+        ];
     }
 
     // A fight in the chamber of the Wellstone, without the story around it.
@@ -534,10 +608,18 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
         Input.ParseInputEvent(new InputEventAction { Action = action, Pressed = false });
     }
 
-    private void Shoot(string name)
+    private void Shoot(string name, bool isSquare = false)
     {
         string path = $"{options.Out}/{shots++:000}_{name}.jpg";
-        GetViewport().GetTexture().GetImage().SaveJpg(path, 0.9f);
+        Image picture = GetViewport().GetTexture().GetImage();
+
+        if (isSquare)
+        {
+            int side = Math.Min(picture.GetWidth(), picture.GetHeight());
+            picture = picture.GetRegion(new Rect2I((picture.GetWidth() - side) / 2, (picture.GetHeight() - side) / 2, side, side));
+        }
+
+        picture.SaveJpg(path, 0.9f);
         Rid view = GetViewport().GetViewportRid();
         GD.Print($"Shot {path}, {Engine.GetFramesPerSecond()} pictures per second, drawn in {RenderingServer.ViewportGetMeasuredRenderTimeGpu(view):0.0} ms by the card and {RenderingServer.ViewportGetMeasuredRenderTimeCpu(view) + RenderingServer.GetFrameSetupTimeCpu():0.0} ms by the processor, the game itself {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0.0} ms");
     }

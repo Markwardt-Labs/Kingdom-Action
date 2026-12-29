@@ -36,18 +36,16 @@ internal sealed class CastBook : ICastBook
         new(CastId.Fenn, "fenn", "Ser Aldous Fenn", "Knight of Highcrown", CastGroup.Squad, "Large, calm, and the only one in good boots. If the Vault was ever meant to have a champion, it was him.", new Color(0.36f, 0.5f, 0.82f))
         {
             Pitch = 0.88f,
-            TrunkGirth = 1.15f,
-            Shared = ["Hit"]
+            LegGirth = 1.5f,
+            TrunkGirth = 1.15f
         },
         new(CastId.Hob, "hob", "Hob", "Spearman without a spear", CastGroup.Squad, "Tall, lanky, and talks when he is nervous. He has been nervous since spring.", new Color(0.5f, 0.68f, 0.4f))
         {
-            Pitch = 1.12f,
-            Shared = ["Hit"]
+            Pitch = 1.12f
         },
         new(CastId.Wat, "wat", "Old Wat", "Has seen every year of the war", CastGroup.Squad, "Broad, grey, and one ear short. He has buried three captains and remembers what each of them owed him.", new Color(0.62f, 0.62f, 0.64f))
         {
-            Pitch = 0.92f,
-            Shared = ["Hit"]
+            Pitch = 0.92f
         },
         new(CastId.Jory, "jory", "Jory", "The older twin, by an hour", CastGroup.Squad, "He and Tam have shared a bed, a bowl and a watch since they could stand. He does the talking.", new Color(0.86f, 0.55f, 0.28f))
         {
@@ -55,8 +53,7 @@ internal sealed class CastBook : ICastBook
         },
         new(CastId.Tam, "tam", "Tam", "The younger twin", CastGroup.Squad, "Quieter than his brother and a little stronger. He has never in his life left a room before Jory did.", new Color(0.82f, 0.42f, 0.3f))
         {
-            Pitch = 0.97f,
-            Shared = ["Hit"]
+            Pitch = 0.97f
         },
         new(CastId.Hadric, "hadric", "Hadric", "The smith", CastGroup.Companions, "Born to the forge clans, and once the partner of a man he does not talk about. He sold steel to whoever paid until minions burned his shop. He follows the work, and admits to liking the hero.", new Color(0.86f, 0.5f, 0.24f)) { Pitch = 0.84f, LegGirth = 1.6f, TrunkGirth = 1.15f, Greeting = "Put that down. It is not finished, and neither am I." },
         new(CastId.Aurelia, "aurelia", "Aurelia", "The princess", CastGroup.Companions, "King Osric's daughter. She was sent to a hunting lodge for her safety and turned it into a refuge. When the capital fell she was the only royal left who was still giving orders.", new Color(0.95f, 0.76f, 0.3f)) { Pitch = 1.42f, HasFlowingHair = true, HasFlowingSkirt = true, Greeting = "Stand up straight, champion. People are looking at you now. So am I." },

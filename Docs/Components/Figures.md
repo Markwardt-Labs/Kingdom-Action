@@ -22,13 +22,29 @@ A clip that a model lacks is taken from `Assets/Animations/Common.glb`. `CastMem
 
 A character's script shapes its head with the base mesh's targets, which cannot reach every proportion. It can add a face of its own (`sculpt`, in `Scripts/Support/Characters/faces.py`): named points of the skin are moved by set distances, a smooth field carries everything between them, the small hollows and ridges of cheeks and chin are planed away, and `lower` shortens and tapers the face below the nose by height. The nose is left as the targets make it, since a fitted or planed nose stops looking real. Expressions go through the same field, so that lids still meet. The same entry places the teeth and tongue, which the base mesh leaves badly for talking: the upper teeth never show and the tongue stays behind when the jaw drops.
 
+A beard and bushy brows are surfaces of the `Face` mesh that use the hair material. Each lock follows the skin where it grows, through every expression, so a beard opens with the mouth and nothing shows through it.
+
+## Combed hair
+
+Short hair and beards are not made of single locks but combed as one mass (`groom.py`). A region of the skin, told by the angle around the head and the height from the eyes, is lifted into a closed shape. A direction of combing gives it coordinates along and across the strands, which carry the relief and the strand picture. Loose locks laid over it break up the outline, and most of their light is that of the mass, so that they do not look like straw. The direction may turn but never circle, or the strands form rings like those in wood; hair combed forward therefore has its strands running on up the back of the head.
+
+Long manes are drawn by `tresses.py`, with such a mass close to the head below them.
+
+## Hands and clothes
+
+The grip of a sword lies aslant in the fist, since a blade held straight across the hand bends the wrist whenever it hangs or points. A pose names that angle (`slant`): most when the blade hangs, least when it is raised.
+
+A hand that rests on the body is not placed by numbers alone. `Fighter.touching` brings it closer from outside until it meets cloth, skin or hair, and closes the fingers until they lie there too. Such a hand is told from the hips or the head, so that it stays where it touches while the chest breathes.
+
+`press` in `fitting.py` pushes a garment below whatever is worn over it, and `rigid` keeps armor from bending with the arms. The top of a cloak is `still`: it stays on the armor below it and only the rest swings.
+
 ## Colors of the hero
 
 Skin, hair and eyes are painted in the middle tones named by `Palette.PaintedSkin` and `Palette.PaintedIris`, and the shaders carry the difference to the chosen color onto the whole texture. Hair is painted in grey. The brows and stubble are marked in the blue channel of the surface map and follow the hair. The two bodies of the hero use the same three numbers, which is why the colors survive the change.
 
 ## Hair and cloth
 
-`SwingRig` hangs all chains into one spring simulator with capsules along the limbs, as thick as the clothes of that character make them (`LegGirth`, `TrunkGirth`). It works in world space, so running makes hair stream by itself. Who runs on the spot in the hall gets a headwind instead, which cloth follows far less than hair, so that skirts stay where they belong. After an actor is put somewhere else the springs are reset, or they would whip across the room.
+`SwingRig` hangs all chains into one spring simulator with capsules along the limbs, as thick as the clothes of that character make them (`LegGirth`, `TrunkGirth`). It works in world space, so running makes hair stream by itself. Who runs on the spot in the hall gets a headwind instead, which cloth follows far less than hair, so that skirts stay where they belong; a cloak follows it more, or the legs would kick through. After an actor is put somewhere else the springs are reset, or they would whip across the room.
 
 Somebody with `HasFlowingHair` has softer springs, a slow breeze of their own so that the hair lives while they stand, and gentler strand shading, since the coarse strand picture makes a great mane look like straw. Their hair has to keep to the head: its chains begin below the chin, and the breeze stays slight, since a stronger one holds the whole mane out to one side.
 

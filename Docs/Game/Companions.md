@@ -88,7 +88,7 @@ Every woman companion is young, beautiful and in a very revealing costume. Their
 
 ### Oren, ranger chieftain
 
-- **Look:** a normal man, tall, lean and fit, with long brown hair under a braided headband, a short beard and stripes of green war paint on his face and arms. A laced, sleeveless leather jerkin, a fur mantle on his right shoulder that carries an antlered stag skull, a ragged green cloak and kilt, feathers, and a belt buckle in the shape of a great tree. Fur-trimmed bracers, laced boots with fur cuffs, a long knife, a quiver and a longbow as tall as he is.
+- **Look:** a normal man, tall, lean and fit, with a hard, frightening stare from under low brows. Long wavy brown hair under a braided headband, a short dark beard and stripes of green war paint on his face and arms. A laced, sleeveless leather jerkin, a fur mantle on his right shoulder that carries an antlered stag skull, a ragged green cloak and kilt, feathers, and a belt buckle in the shape of a great tree. Fur-trimmed bracers, laced boots with fur cuffs, a long knife, a quiver and a longbow as tall as he is.
 - **Story:** chieftain of the treetop clans and descendant of Talwyn, Orvane's huntress. Ulrek released him twice for the pleasure of catching him again. The third time he was hung in a cage of Ysga's roots, two along from Hespera's, and both fell open when she died. He will not forgive Hespera and says so at supper.
 - **Wants:** the Greenwood back, and Ulrek's other eye.
 - **Strike:** a volley of arrows.
@@ -126,7 +126,7 @@ Every woman companion is young, beautiful and in a very revealing costume. Their
 
 ### Lucian, court duelist
 
-- **Look:** tall and lanky, with tousled silver hair, sharp features and a raised eyebrow. A long royal blue coat embroidered in gold and lined in crimson, with a flared collar, a frost blue silk shirt open down the chest and white ruffled cuffs. A wide ornate belt, a crimson sash, tight dark violet trousers and tall black boots with wide cuffs. A rapier with a gilded basket hilt.
+- **Look:** tall and lanky, beautiful and menacing: sharp cheekbones, low straight brows, pale ice blue eyes and a cold closed mouth. Thick wavy silver hair swept back to the collar, with loose locks over the brow. A long royal blue coat embroidered in gold and lined in crimson, with a flared collar, a frost blue silk shirt open down the chest and white ruffled cuffs. A wide ornate belt, a crimson sash, tight dark violet trousers and tall black boots with wide cuffs. A rapier with a gilded basket hilt.
 - **Story:** joined the Queen's court freely, for the parties and the promise of eternal youth, and was soon her favorite. Then she offered to make it last and turn him to glass, as she had Emeric. Lucian would not, and Emeric was glad to put him out in the snow. When Emeric falls he strolls up and offers his sword to whoever did it. Vain, witty and honest about being on whichever side is winning.
 - **Wants:** to be the finest blade at the finest court.
 - **Strike:** a lunging flurry.

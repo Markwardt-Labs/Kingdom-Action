@@ -4,11 +4,12 @@ import math
 import numpy as np
 
 import garments as g
+import groom
 import hair as hairs
 import surface
 import tresses
 from cast import soldier
-from fitting import follow, fringe, lips, sheet
+from fitting import follow, fringe, sheet
 from surface import catmull, lerp, smoothstep, sweep, unit
 
 hide, dark, olive, linen, brass, iron = "#5a2f1d", "#40210f", "#6b6538", "#cdbd9b", "#c0903c", "#5f6067"
@@ -41,11 +42,11 @@ def make(source, aim):
     p = soldier.body(source, aim, "hadric",
                      dict(muscle=0.88, weight=0.86, height=0.42, proportions=0.6, age=0.46, details={
                          "torso/torso-vshape": 0.2, "torso/torso-scale-horiz": 0.85, "torso/torso-scale-depth": 0.5, "torso/measure-waist-circ": 0.6, "stomach/stomach-pregnant": 0.3, "hip/hip-scale-horiz": 0.5, "torso/measure-shoulder-dist": 0.5, "arms/measure-upperarm-circ": 0.5, "arms/upperarm-muscle": 0.9, "arms/upperarm-shoulder-muscle": 0.6, "arms/lowerarm-muscle": 0.9, "arms/lowerarm-fat": 0.3,
-                         "hands/hand-scale": 0.4, "chin/chin-jaw-drop": 0.1, "chin/chin-width": 0.5, "head/head-square": 0.35, "neck/neck-scale-horiz": 0.45, "nose/nose-width2": 0.4, "nose/nose-point-width": 0.5, "nose/nose-volume": 0.35, "nose/nose-hump": 0.15,
-                         "cheek/cheek-bones": 0.35, "cheek/cheek-volume": 0.3, "eyes/eye-scale": 0.85, "eyes/eye-height2": 0.7, "eyes/eye-eyefold-angle": 0.3, "eyes/eye-bag": 0.15, "eyebrows/eyebrows-trans": 0.1, "eyebrows/eyebrows-angle": -0.2, "forehead/forehead-scale-vert": 0.05, "mouth/mouth-scale-horiz": 0.2}),
+                         "hands/hand-scale": 0.4, "chin/chin-jaw-drop": -0.1, "chin/chin-width": 0.5, "head/head-square": 0.35, "neck/neck-scale-horiz": 0.45, "nose/nose-width2": 0.4, "nose/nose-point-width": 0.5, "nose/nose-volume": 0.35, "nose/nose-hump": 0.15,
+                         "cheek/cheek-bones": 0.35, "cheek/cheek-volume": 0.3, "eyes/eye-scale": 0.55, "eyes/eye-height2": 0.3, "eyes/eye-eyefold-angle": 0.3, "eyes/eye-bag": 0.15, "eyebrows/eyebrows-trans": 0.1, "eyebrows/eyebrows-angle": -0.2, "forehead/forehead-scale-vert": 0.05, "mouth/mouth-scale-horiz": 0.2}),
                      dict(skin="#c98a62", muscle=0.7, muscle_parts=("limbs", "collar"), cavity=0.8, roughness=0.55, shade="#8a4a2c", stubble=1.0, stubble_color="#5c524b", blush=0.35, nose=0.4, lips="#a9634f", lips_amount=0.5,
-                          brow=dict(color="#2a1d16", width=0.21, line=[(-0.62, 0.72), (-0.2, 0.84), (0.35, 0.86), (0.95, 0.52)]), layers=[body_hair, years]),
-                     eyes="#5f4326", head=1.14, hands=1.16, feet=1.08, sole=0.024, seed=6, tall=1.82, mood={"Smile": 0.5})
+                          brow=dict(color="#2a1d16", width=0.21, line=[(-0.64, 0.60), (-0.2, 0.70), (0.35, 0.76), (0.98, 0.50)]), layers=[body_hair, years]),
+                     eyes="#5f4326", head=1.14, hands=1.16, feet=1.08, sole=0.024, seed=6, tall=1.82, mood={"mouth-corner-puller": 0.2, "eye-left-slit": 0.15, "eye-right-slit": 0.15})
     p.own_expressions = {"Wink": {"eye-left-closure": 1.12, "mouth-corner-puller": 0.7}}
     p.eye_bones()
     p.weapon_bones()
@@ -56,7 +57,7 @@ def make(source, aim):
     guards(p)
     p.loose_below = p.y("chin")
     mane(p)
-    beard(p)
+    groom.beard(p, ("#38302a", "#80776d", "#c4bbad"), cheeks=0.20, thick=0.0095, chin=0.016, long=0.020, lock=0.0110, depth=0.0034, tips=46, tip_length=0.036, seed=12, mustache=1.4, reach=0.07)
     hammer(p)
     return p
 
@@ -226,83 +227,22 @@ def mane(p):
     """Dark hair with grey streaks, parted in the middle, down to the shoulders."""
     t = tresses.Tresses(p, "#3d2f28", tip="#665a51", root="#2a1f1a", seed=9, cap=0.75, vary=0.12, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (41, 42, 36, 22, 4, -8, 4, -14, -36, -42)))
     comb = tresses.parted(side=0.8, back=0.62, down=0.2)
-    t.grown(58, 0.325, comb, lift=0.36, volume=0.026, gravity=0.62, front=2, layers=0.32, messy=0.4, spread=0.25)
+    t.grown(60, 0.270, comb, lift=0.25, volume=0.018, gravity=0.65, front=2, layers=0.32, messy=0.4, spread=0.25)
     for s in (1, -1):
         for a, start, out, end in ((5, 78, 0.010, 0.30), (9, 64, 0.012, 0.28), (14, 53, 0.012, 0.25), (24, 46, 0.010, 0.22)):
             path = t.on_head([(s * a, start, 0.0), (s * (a + 18), start - 2, out + 0.006), (s * (a + 42), start - 20, out + 0.012), (s * (a + 58), start - 44, out + 0.014), (s * (a + 66), start - 66, out + 0.014)])
             last = path[-1]
-            t.guide(np.concatenate([path, [last + (s * 0.012, -0.07, -0.004), last + (s * 0.030, -0.07 - end * 0.4, -0.012), last + (s * 0.045, -0.07 - end * 0.7, -0.012)]]), size=0.8, start=0.45)
+            t.guide(np.concatenate([path, [last + (s * 0.012, -0.07, -0.004), last + (s * 0.030, -0.07 - end * 0.28, -0.012), last + (s * 0.045, -0.07 - end * 0.5, -0.012)]]), size=0.8, start=0.45)
+    groom.scalp(p, ("#1b1411", "#3d322c", "#7a6e64"), ((0, 2.55), (20, 2.55), (30, 2.05), (38, 1.35), (45, 0.45), (49, -0.6), (57, -0.6), (61, 0.35), (68, 0.85), (86, 0.85), (97, 0.05), (106, -1.2), (119, -2.4), (150, -2.8), (180, -2.9)), seed=9)
     t.swing((180, 130, -130, 75, -75), joints=4, least=0.2)
-    t.clumps(children=(1, 2, 1), widths=(0.074, 0.036, 0.013), spread=0.030, wave=0.019, wave_length=0.18, segments=(11, 12, 11), sides=(5, 4, 4), shades=(0.75, 1.0, 1.1), loose=0.016)
+    t.clumps(children=(1, 2, 2), widths=(0.058, 0.032, 0.013), spread=0.028, wave=0.020, wave_length=0.17, segments=(16, 16, 14), sides=(5, 4, 3), shades=(0.75, 1.0, 1.1), loose=0.014, near=0.75)
     # The grey streaks lie over the dark hair.
     guides = t.guides
     t.guides = [guides[i] for i in range(0, len(guides), 3)]
     t.h.color, t.h.tip, t.h.root = (hairs.rgb(c) if hasattr(hairs, "rgb") else c for c in ("#675d55", "#857b72", "#443a33"))
-    t.clumps(children=(0, 1, 2), widths=(0, 0.017, 0.009), spread=0.034, wave=0.018, wave_length=0.17, segments=(1, 13, 12), sides=(4, 4, 4), shades=(1, 1.0, 1.1), loose=0.018, least=0.012)
+    t.clumps(children=(0, 1, 2), widths=(0, 0.017, 0.009), spread=0.034, wave=0.020, wave_length=0.17, segments=(1, 16, 14), sides=(4, 4, 3), shades=(1, 1.0, 1.1), loose=0.010, least=0.012, near=0.75)
+    groom.rounded(p, t.h.pieces)
     t.add()
-
-
-def beard(p, count=700, region=None, tones=("#3a2f29", "#635a52", "#978e84"), below=("#33291f", "#574e47"), size=1.0, seed=12, sides=4, width=1.0, rise=1.0):
-    """A short full beard: grizzled on cheeks and jaw, lighter at the chin, with a moustache over the mouth. Region (distance from the middle, height above the lips) can leave parts out; without below nothing lies under the locks."""
-    from skin import rgb
-    h = hairs.Hair(p, "#8f8780", seed=seed, vary=0.2)
-    r = h.random
-    mouth = lips(p)
-    chin = p.y("chin")
-    head = p.limb_body("", "head")
-    spots, cells = [], {}
-    for _ in range(90000):
-        if len(spots) >= count:
-            break
-        a, e = math.radians(r.uniform(-92, 92)), r.uniform(chin - 0.030, mouth[1] + 0.055)
-        c, d = np.array([0, e, mouth[2] - 0.085]), np.array([math.sin(a), 0, math.cos(a)])
-        hit = head.outer(c, d, 0.2)
-        if hit is None:
-            continue
-        q = c + d * hit
-        x, y = abs(q[0]), q[1] - mouth[1]
-        upper = np.interp(x, [0.0, 0.012, 0.028, 0.042, 0.055, 0.068, 0.082, 0.095], [0.016, 0.017, 0.009, -0.004, 0.0, 0.016, 0.046, 0.055])
-        near = [o for i in (-1, 0, 1) for j in (-1, 0, 1) for o in cells.get((int(q[0] // 0.006) + i, int(q[1] // 0.006) + j), ())]
-        if (x / 0.030) ** 2 + ((y + 0.003) / 0.0115) ** 2 < 1 or y > upper + r.normal() * 0.002 or any(np.linalg.norm(q - o) < 0.006 for o in near) or (region is not None and not region(x, y)):
-            continue
-        spots.append(q)
-        cells.setdefault((int(q[0] // 0.006), int(q[1] // 0.006)), []).append(q)
-    if below:
-        # Below the locks lies a soft mass of hair.
-        v, (x, y) = p.v, (np.abs(p.v[:, 0]), p.v[:, 1] - mouth[1])
-        edge = np.interp(x, [0.0, 0.012, 0.028, 0.042, 0.055, 0.068, 0.082, 0.095], [0.013, 0.014, 0.006, -0.008, -0.005, 0.010, 0.040, 0.050])
-        field = np.maximum(np.maximum(y - edge, chin - 0.022 - v[:, 1]), np.where(v[:, 2] < mouth[2] - 0.115, 0.01, -1))
-        field = np.maximum(field, (1 - np.hypot(x / 0.027, (y + 0.003) / 0.0105)) * 0.012)
-        field = np.where(p.vw[:, p.sk.names.index("Head")] + p.vw[:, p.sk.names.index("Neck")] > 0.9, field, 1.0)
-        mass = p.shell(field, offset=lambda q, n: 0.0015 + 0.010 * smoothstep(0.0, 0.03, mouth[1] - 0.006 - q[:, 1]) * smoothstep(0.085, 0.04, np.abs(q[:, 0])) + 0.003 * smoothstep(0.004, 0.012, q[:, 1] - mouth[1]) * smoothstep(0.04, 0.02, np.abs(q[:, 0])), smooth=3, least=0.0008, hide=False, rim=False, surface="Hair", material="plain")
-        grey = smoothstep(0.075, 0.03, np.abs(mass.v[:, 0]))[:, None]
-        mass.looks["colors"] = lerp(rgb(below[0]), rgb(below[1]), grey)
-    on, normals, _ = head.nearest(np.array(spots))
-    deep, middle, light = map(rgb, tones)
-    for q, n in zip(on, normals):
-        x, y = q[0], q[1] - mouth[1]
-        s = np.sign(x) if abs(x) > 0.003 else r.choice((-1, 1))
-        side = smoothstep(0.035, 0.08, abs(x))
-        if y > 0.004 and abs(x) < 0.038:
-            # The moustache is combed to both sides and hangs over the corners of the mouth.
-            way, long, wide, lift = unit(np.array([s * (0.7 + 8 * abs(x)), -0.75, 0.15])), 0.027, 0.0095, 0.22
-            tone = lerp(deep, middle, r.uniform(0.3, 1.0))
-        else:
-            way = unit(np.array([x * 1.5, -1.0, 0.10 * (1 - side) - 0.30 * side]))
-            long, wide, lift = lerp(0.044, 0.024, side) * lerp(1, 0.75, smoothstep(-0.02, 0.01, y)), 0.0115, lerp(0.26, 0.14, side)
-            chinward = smoothstep(0.045, 0.01, abs(x)) * smoothstep(-0.005, -0.03, y)
-            tone = lerp(lerp(middle, deep, smoothstep(0.3, 1.0, side) * r.uniform(0.4, 1.0)), light, np.clip(chinward * 0.8 + r.uniform(-0.15, 0.35), 0, 1))
-        long *= r.uniform(0.7, 1.2) * size
-        wide, lift = wide * width, lift * rise
-        way = unit(way + r.normal(size=3) * 0.16)
-        # They stand on the mass, not in it.
-        a = q + n * 0.008 * smoothstep(0.0, 0.03, -0.006 - y) * smoothstep(0.085, 0.04, abs(x)) - n * 0.001
-        b = q + unit(way + n * lift * 1.6) * long * 0.38
-        c = b + unit(way + n * lift * 0.2) * long * 0.36
-        path = np.array([a, b, c, c + unit(way * (1, 1, 0.6) - n * lift * 0.5 + (-x * 2.0, 0, 0)) * long * 0.34])
-        h.color, h.root, h.tip = tone, tone * 0.6, np.minimum(tone * 1.18, 1)
-        h.lock(path, wide * r.uniform(0.75, 1.3), flat=0.42, segments=4, sides=sides, taper=(0.75, 0.2), grow=0.1, out=n)
-    h.add()
 
 
 def hammer(p):

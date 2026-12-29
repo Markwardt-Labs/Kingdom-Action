@@ -3,12 +3,14 @@ import math
 
 import numpy as np
 
+import finery
 import garments as g
+import groom
 import surface
 import tresses
 from cast import soldier
 from cast.aurelia import briefs
-from cast.hadric import beard, guards
+from cast.hadric import guards
 from decals import Decal
 from fitting import fluff, follow, fringe, thinned, tuck
 from skin import curve_distance, source_joint
@@ -19,21 +21,6 @@ moss, straw, brass, paint = "#35452a", "#645f2d", "#bf8e38", "#3f6d3a"
 
 
 # The skin.
-
-def short_beard(painter):
-    """The roots of the beard, painted as fine strokes: thick on lip and chin, thin on the jaw."""
-    x, y, z, eye = painter.ax, painter.y, painter.z, painter.eye
-    n = painter.noise
-    source = painter.c.source
-    upper, lower = (source.vertices[source.vertices_of(f"helper-{k}-teeth"), 1] for k in ("upper", "lower"))
-    line = (upper.min() + lower.max()) / 2
-    grain = np.abs(np.sin(x * 88 + 3.0 * np.sin(y * 21) + 2.0 * n(np.stack([x * 6, y * 6, z * 6], 1))))
-    lip = smoothstep(0.36, 0.26, x) * smoothstep(line + 0.075, line + 0.125, y + 0.10 * x) * smoothstep(line + 0.29, line + 0.21, y + 0.20 * x)
-    beside = smoothstep(0.075, 0.03, np.abs(x - 0.335)) * smoothstep(line - 0.42, line - 0.28, y) * smoothstep(line + 0.18, line + 0.08, y)
-    chin = smoothstep(0.40, 0.26, x) * smoothstep(line - 0.13, line - 0.21, y)
-    thick = np.maximum(np.maximum(lip, beside), chin) * painter.front
-    painter.tint(thick * (0.62 + 0.38 * grain), "#2a1a11")
-
 
 def war_paint(painter):
     """A green stroke under each eye and two bands around each upper arm, laid on with the fingers."""
@@ -63,12 +50,15 @@ def make(source, aim):
     p = soldier.body(source, aim, "oren",
                      dict(muscle=0.80, weight=0.46, height=0.56, proportions=0.95, age=0.34, details={
                          "torso/torso-vshape": 0.45, "torso/torso-scale-horiz": 0.35, "torso/torso-scale-depth": 0.15, "torso/measure-shoulder-dist": 0.35, "arms/upperarm-muscle": 0.7, "arms/upperarm-shoulder-muscle": 0.5, "arms/lowerarm-muscle": 0.7,
-                         "hands/hand-scale": 0.25, "chin/chin-jaw-drop": 0.25, "chin/chin-width": 0.35, "chin/chin-prominent": 0.2, "head/head-square": 0.2, "neck/neck-scale-horiz": 0.35, "nose/nose-width2": 0.1, "nose/nose-hump": 0.12, "nose/nose-scale-vert": 0.15, "nose/nose-point-width": 0.2,
-                         "cheek/cheek-bones": 0.55, "cheek/cheek-volume": -0.25, "eyes/eye-scale": 0.95, "eyes/eye-height2": 0.45, "eyes/eye-eyefold-angle": 0.2, "eyebrows/eyebrows-trans": -0.1, "eyebrows/eyebrows-angle": -0.35, "mouth/mouth-scale-horiz": 0.15}),
+                         "hands/hand-scale": 0.25, "chin/chin-jaw-drop": -0.05, "chin/chin-width": 0.35, "chin/chin-prominent": 0.2, "head/head-square": 0.2, "neck/neck-scale-horiz": 0.35, "nose/nose-width2": 0.1, "nose/nose-hump": 0.12, "nose/nose-scale-vert": 0.15, "nose/nose-point-width": 0.2,
+                         "cheek/cheek-bones": 0.8, "cheek/cheek-volume": -0.55, "eyes/eye-scale": 0.35, "eyes/eye-eyefold-angle": 0.35, "eyebrows/eyebrows-trans": -0.4, "eyebrows/eyebrows-angle": 0.1, "mouth/mouth-scale-horiz": 0.05}),
                      dict(skin="#c58c60", muscle=0.85, muscle_parts=("limbs", "collar", "chest"), cavity=0.75, roughness=0.56, shade="#84492b", stubble=1.0, stubble_color="#43291b", blush=0.2, nose=0.25, lips="#ad6a52", lips_amount=0.5,
-                          brow=dict(color="#2b1810", width=0.20, line=[(-0.66, 0.52), (-0.2, 0.68), (0.35, 0.80), (0.98, 0.56)]), layers=[short_beard, war_paint]),
-                     eyes="#6b4526", head=1.12, hands=1.12, feet=1.05, sole=0.022, seed=8, tall=1.88)
-    p.own_expressions = {"Wink": {"eye-left-closure": 1.12, "mouth-corner-puller": 0.7}}
+                          socket=0.55, liner=0.45, liner_color="#1c110b",
+                          brow=dict(color="#1f110b", width=0.19, line=[(-0.70, 0.36), (-0.2, 0.50), (0.35, 0.68), (0.98, 0.50)]), layers=[finery.hollows(0.5, "#6b3a24"), war_paint]),
+                     eyes="#9a7a35", head=1.12, hands=1.12, feet=1.05, sole=0.022, seed=8, tall=1.88,
+                     mood={"eyebrows-left-down": 0.55, "eyebrows-right-down": 0.55, "eye-left-slit": 0.22, "eye-right-slit": 0.22})
+    # He never smiles outright, and he does not wink: his eyes narrow.
+    p.own_expressions = {"Wink": {"eye-left-slit": 0.55, "eye-right-slit": 0.55}, "Smile": {"mouth-corner-puller": 0.35, "eye-left-slit": 0.25, "eye-right-slit": 0.25}, "Smirk": {"mouth-corner-puller": 0.3, "eye-left-slit": 0.2, "eye-right-slit": 0.2}, "Raise": {"eyebrows-left-up": 0.35, "eyebrows-right-up": 0.35}}
     p.eye_bones()
     p.weapon_bones()
     thinned(p, briefs(p, dark, front=0.07, side=0.09, back=0.11, material="leather"), 0.3)
@@ -89,17 +79,9 @@ def make(source, aim):
     quiver(p)
     p.loose_below = p.y("chin")
     mane(p)
-    beard(p, count=205, region=whiskers, tones=("#26170f", "#38220f", "#4c2f1d"), below=None, size=0.52, seed=5, sides=3, width=0.62, rise=0.45)
+    groom.beard(p, ("#170d08", "#38210f", "#6a4426"), cheeks=-0.10, thick=0.0045, chin=0.0085, long=0.006, lock=0.0080, depth=0.0022, tips=30, tip_length=0.020, seed=5, reach=0.05)
     bow(p)
     return p
-
-
-def whiskers(x, y):
-    """Where the beard is long enough to be seen as hair: on the lip, beside the mouth and on the chin."""
-    lip = 0.002 < y < 0.022 and x < 0.040
-    beside = 0.028 < x < 0.044 and -0.030 < y <= 0.004
-    chin = y < -0.013 and x < 0.036 + 0.35 * max(-y - 0.02, 0)
-    return lip or beside or chin
 
 
 def ring_of(p, side, bone, t, lift, columns=30):
@@ -609,15 +591,17 @@ def arrow(length=0.72, head=True, pale="#e6d8ba", brown="#7a4a30"):
 
 def mane(p):
     """Long brown hair in loose waves, held by a braided headband."""
-    t = tresses.Tresses(p, "#54301d", tip="#7d4d2c", root="#341b0e", seed=14, cap=0.75, vary=0.09, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (36, 35, 29, 16, 2, -8, 4, -14, -36, -42)))
-    t.grown(42, 0.375, tresses.parted(side=0.8, back=0.60, down=0.2), lift=0.42, volume=0.032, gravity=0.55, front=2, layers=0.38, messy=0.5, spread=0.3)
+    t = tresses.Tresses(p, "#54301d", tip="#7d4d2c", root="#341b0e", seed=14, cap=0.75, vary=0.09, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (33, 32, 27, 15, 2, -8, 4, -14, -36, -42)))
+    t.grown(60, 0.285, tresses.parted(side=0.8, back=0.60, down=0.2), lift=0.28, volume=0.022, gravity=0.60, front=2, layers=0.38, messy=0.5, spread=0.3)
     for s in (1, -1):
         for a, start, out, end in ((5, 76, 0.014, 0.32), (8, 58, 0.019, 0.30), (13, 46, 0.020, 0.26), (22, 38, 0.016, 0.22)):
             path = t.on_head([(s * a, start, 0.0), (s * (a + 18), start - 2, out + 0.010), (s * (a + 42), start - 20, out + 0.017), (s * (a + 58), start - 44, out + 0.018), (s * (a + 66), start - 66, out + 0.018)])
             last = path[-1]
-            t.guide(np.concatenate([path, [last + (s * 0.016, -0.07, -0.008), last + (s * 0.040, -0.07 - end * 0.4, -0.018), last + (s * 0.058, -0.07 - end * 0.7, -0.018)]]), size=0.8, start=0.45)
+            t.guide(np.concatenate([path, [last + (s * 0.016, -0.07, -0.008), last + (s * 0.040, -0.07 - end * 0.28, -0.018), last + (s * 0.058, -0.07 - end * 0.5, -0.018)]]), size=0.8, start=0.45)
+    groom.scalp(p, ("#1c0f08", "#4a2a18", "#7d4d2c"), ((0, 2.05), (20, 2.05), (32, 1.75), (40, 1.1), (46, 0.35), (50, -0.6), (57, -0.6), (61, 0.35), (68, 0.85), (86, 0.85), (97, 0.05), (106, -1.2), (119, -2.4), (150, -2.8), (180, -2.9)), seed=14)
     t.swing((180, 130, -130, 75, -75), joints=4, least=0.2)
-    t.clumps(children=(1, 2, 1), widths=(0.074, 0.040, 0.015), spread=0.033, wave=0.028, wave_length=0.125, segments=(12, 13, 12), sides=(5, 4, 3), shades=(0.78, 1.0, 1.14), loose=0.016)
+    t.clumps(children=(1, 2, 2), widths=(0.056, 0.032, 0.013), spread=0.030, wave=0.024, wave_length=0.155, segments=(17, 17, 15), sides=(5, 4, 3), shades=(0.75, 1.0, 1.12), loose=0.014, near=0.8)
+    groom.rounded(p, t.h.pieces)
     t.add()
     # Three strands of leather, plaited, below the hair and across the forehead.
     eye = p.h.joint("joint-l-eye")
@@ -778,7 +762,7 @@ def bent(hold, arrow_out=0.0):
 
 beats = {"Strike": (0.80, 1.27, 1.73), "Cheer": (0.62, 1.12)}
 # Expressions that belong to a clip: from, to (seconds), name, amount.
-faces = {"Strike": ((0.3, 2.0, "Anger", 0.7),), "Charm": ((0.4, 2.8, "Smile", 0.5), (1.6, 2.1, "Wink", 1.0)), "Greet": ((0.3, 1.8, "Smile", 0.4),), "Cheer": ((0.3, 1.8, "Open", 0.7), (0.3, 1.9, "Teeth", 0.5)), "Talk": ((2.9, 4.3, "Smile", 0.4),)}
+faces = {"Strike": ((0.3, 2.0, "Anger", 0.7),), "Charm": ((0.4, 2.8, "Smile", 0.5), (1.6, 2.1, "Wink", 1.0)), "Greet": ((0.3, 1.8, "Smile", 0.4),), "Cheer": ((0.3, 1.8, "Open", 0.7), (0.3, 1.9, "Anger", 0.7)), "Talk": ((2.9, 4.3, "Smile", 0.4),)}
 
 
 def acts(p, libraries):

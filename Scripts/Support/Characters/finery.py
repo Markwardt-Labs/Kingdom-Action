@@ -280,6 +280,18 @@ def stitches(p, loop, every=0.018, size=0.014, radius=0.0016, lift=0.001, inset=
     return p.add(surface.join(made))
 
 
+def hollows(amount, color):
+    """Shadow below the cheekbones and at the temples, which makes a face gaunt."""
+    def layer(painter):
+        x, y, eye = painter.ax, painter.y, painter.eye
+        q = np.clip((x - eye[0] - 0.02) / 0.42, 0, 1)
+        line = eye[1] - lerp(0.98, 0.52, q)
+        cheek = np.exp(-((y - line + 0.05) / lerp(0.10, 0.16, q)) ** 2) * smoothstep(eye[0] - 0.08, eye[0] + 0.14, x)
+        temple = np.exp(-((y - eye[1] - 0.30) / 0.22) ** 2) * smoothstep(eye[0] + 0.22, eye[0] + 0.42, x) * 0.6
+        painter.tint(np.maximum(cheek, temple) * painter.front * painter.head * amount, color)
+    return layer
+
+
 def brow(color, width=0.115, line=((-0.64, 0.62), (-0.2, 0.8), (0.36, 0.97), (1.0, 0.7)), amount=0.92):
     """A layer for the skin: brows with a clean shape and only a hint of hairs, which stays sharp in small textures. Give the look brow=None with it."""
     from skin import curve_distance, spline

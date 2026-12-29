@@ -31,9 +31,10 @@ internal sealed class SwingRig
             string root = swing.GetRootBoneName(index);
             bool isHair = root.StartsWith("Hair_", StringComparison.Ordinal);
             bool isSilk = IsSilk(member, root);
+            // A cloak streams out behind who runs, or their legs would kick through it.
             // A headwind as hard as a run would fling a light panel back between the legs and out of sight.
             Vector3 gust = isSilk ? wind.LimitLength(silkGust) : wind;
-            Vector3 pull = (Vector3.Down * (isHair ? hairWeight : isSilk ? silkWeight : clothWeight)) + (gust * (isHair ? 0.55f : isSilk ? 0.8f : 0.08f));
+            Vector3 pull = (Vector3.Down * (isHair ? hairWeight : isSilk ? silkWeight : clothWeight)) + (gust * (isHair ? 0.55f : isSilk ? 0.8f : root.StartsWith("Cloth_Cloak", StringComparison.Ordinal) ? 0.35f : 0.08f));
             swing.SetGravity(index, pull.Length());
             swing.SetGravityDirection(index, pull.Normalized());
         }

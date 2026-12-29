@@ -622,7 +622,7 @@ internal sealed class Stage
         return who.Any(each => IsWatched(each.Place)) ? await Reinforce($"arrival at {who[0].Place}", Hero, null, who) : Bring(who);
     }
 
-    /// <summary>Brings minions in during a short scene: the picture cuts to somebody from the side the minions come from, which leaves them behind it, and the game goes on looking their way.</summary>
+    /// <summary>Brings minions in during a short scene: the picture cuts to somebody from the side the minions come from, which leaves them behind it, and the game goes on looking their way. While the hero is to be seen and stands among their places, it waits until he has left them.</summary>
     /// <param name="name">The name of the scene.</param>
     /// <param name="watcher">Who is seen, and sees them come.</param>
     /// <param name="words">What is said about it, or null for nothing.</param>
@@ -630,6 +630,12 @@ internal sealed class Stage
     /// <returns>The minions, who do nothing yet.</returns>
     public async Task<Foe[]> Reinforce(string name, Actor watcher, string? words, params (CastId Kind, Vector3 Place, float Yaw)[] who)
     {
+        if (watcher == Hero)
+        {
+            // Among their places, a picture of him would show them.
+            await World.Clock.Until(() => Hero.IsAlive && who.All(each => Hero.WayTo(each.Place).Length() > 3.2f));
+        }
+
         Vector3 middle = who.Aggregate(Vector3.Zero, (sum, each) => sum + each.Place) / who.Length;
         Vector3 way = watcher.WayTo(middle).Normalized();
         float yaw = MathF.Atan2(way.X, way.Z);

@@ -4,7 +4,9 @@ import math
 import numpy as np
 
 import garments as g
+import groom
 import hair as hairs
+import squad
 from person import Person
 from surface import lerp, smoothstep, unit
 
@@ -15,9 +17,11 @@ def male_brow(color, width=0.17, drop=0.0, calm=0.0):
 
 
 def body(source, aim, name="soldier", shape=None, look=None, **more):
-    shape = {**dict(gender="male", muscle=0.56, weight=0.46, height=0.5, proportions=0.8, details={"chin/chin-jaw-drop": 0.2, "chin/chin-width": 0.35, "eyes/eye-scale": 0.35, "torso/torso-vshape": 0.25}), **(shape or {})}
-    look = {**dict(skin="#cf9068", stubble=0.35, stubble_color="#5a4030", liner=0.45, lips="#b9705a", lips_amount=0.45, blush=0.22, nose=0.2, cavity=0.5, brow=male_brow("#3a2416", calm=1.0)), **(look or {})}
-    return Person(name, source, aim, shape, look, **{**dict(eyes="#7a5230", head=1.1, hands=1.1, sole=0.018, tall=1.78), **more})
+    shape = {**dict(gender="male", muscle=0.56, weight=0.46, height=0.5, proportions=0.8, details={"chin/chin-jaw-drop": 0.2, "chin/chin-width": 0.35, "eyes/eye-scale": 0.35, "torso/torso-vshape": 0.05, "torso/measure-shoulder-dist": -0.35, "arms/upperarm-shoulder-muscle": -0.4, "arms/upperarm-muscle": -0.2, "nose/nose-scale-vert": -0.1, "cheek/cheek-bones": 0.25}), **(shape or {})}
+    look = {**dict(skin="#cf9068", stubble=0.35, stubble_color="#5a4030", liner=0.45, lips="#b9705a", lips_amount=0.45, blush=0.22, nose=0.2, cavity=0.5, brow=male_brow("#3a2416", calm=0.15)), **(look or {})}
+    # The lips of the body everybody is made from stand a little open.
+    more["mood"] = {"mouth-open": -0.06, **more.get("mood", {})}
+    return Person(name, source, aim, shape, look, **{**dict(even_chest=True, eyes="#7a5230", head=1.1, hands=1.1, sole=0.018, tall=1.78), **more})
 
 
 def trousers(p, color="#6d4c30", bag=0.024, top="hip+0.09", end=0.56, cloth="linen", wrinkle=0.015, hem=None, **looks):
@@ -108,10 +112,33 @@ def short_hair(p, color="#4a2c18", length=0.075, count=230, volume=0.012, messy=
     return h
 
 
+def untidy(p, colors, seed=4, length=1.0, volume=0.015, tousled=0.22, fringe=11, brow=1.0, lock=0.013):
+    """Short thick hair that nobody has combed today: it falls forward from the crown, over the brow, and lies close at the sides."""
+    line = ((0, 2.30), (12, 2.42), (22, 2.35), (30, 1.95), (37, 1.35), (42, 0.95), (46, 0.35), (49, -0.55), (56, -0.60), (59, 0.35), (68, 0.85), (86, 0.85), (97, 0.05), (106, -1.2), (119, -2.4), (150, -2.75), (180, -2.85))
+
+    def comb(q):
+        ahead = smoothstep(75, 30, q.angle)
+        top = smoothstep(1.2, 2.8, q.high)
+        return np.stack([0.35 * ahead * top, lerp(-0.75 + 0.5 * top, 1.0, smoothstep(105, 150, q.angle)), 1.0 + 0 * q.x], 1)
+
+    mass = groom.crop(p, colors, line, comb, lambda q: 0.0055 + volume * smoothstep(0.9, 3.0, q.high) + 0.004 * smoothstep(110, 160, q.angle) * smoothstep(-3.0, 0.5, q.high), lock=lock, depth=0.0042, reach=0.06, seed=seed)
+    eye, size = p.h.joint("joint-l-eye"), np.linalg.norm(p.h.joint("joint-l-eye") - p.h.joint("joint-r-eye")) / 2
+
+    def way(q, m):
+        up = smoothstep(1.4, 2.8, (q[:, 1] - eye[1]) / size)
+        ahead = smoothstep(eye[2] - 0.13, eye[2] - 0.05, q[:, 2])
+        d = lerp(np.stack([np.sign(q[:, 0]) * 0.25, -1.0 + 0.3 * up, -0.35 + 0 * up], 1), np.stack([0.60 + 0 * up, -0.35 - 0.5 * (1 - up), 1.0 + 0 * up], 1), (up * ahead)[:, None])
+        return unit(d - m * (d * m).sum(1, keepdims=True))
+    before = lambda v: (np.abs(v[:, 0]) < 1.5 * size) & (v[:, 2] > eye[2] - 0.055)
+    groom.layers(p, mass, way, colors, ((2.2, 9, 70, 0.066 * length, 0.0150, 0.0016, dict(messy=tousled, away=0.10, cling=0.65, fall=0.35)), (0.9, 2.2, 24, 0.042 * length, 0.0100, 0.0006, dict(messy=tousled * 0.4, away=0.06, where=lambda v: v[:, 2] < eye[2] - 0.07)), (-2.8, 0.9, 24, 0.040 * length, 0.0105, 0.0006, dict(messy=tousled * 0.5, away=0.10)),
+                                         (2.45, 3.1, fringe, 0.052 * brow, 0.0115, 0.0030, dict(where=before, messy=tousled * 0.6, away=0.06, fall=0.25))), seed=seed)
+    return mass
+
+
 def dress(p, shirt_color="#cdbb98", trouser_color="#6d4c30", boot_color="#6a4022"):
     """The clothes of the hero before the relic."""
     trousers(p, trouser_color)
-    s = shirt(p, shirt_color)
+    s = shirt(p, shirt_color, bag=0.017, chest=1.3)
     # The hem around neck and slit, and the wrists.
     wrist = p.y("pit")
     p.trim(s, width=0.014, thick=0.007, select=lambda l: np.abs(l["p"][:, 0]).mean() < 0.12 and l["p"][:, 1].mean() > p.y("bust"), material="linen", color="#bda982")
@@ -132,10 +159,10 @@ def dress(p, shirt_color="#cdbb98", trouser_color="#6d4c30", boot_color="#6a4022
 def make(source, aim):
     p = body(source, aim)
     p.eye_bones()
-    p.weapon_bones()
+    p.weapon_bones(squad.aslant)
     dress(p)
     # The game lays the color the player has chosen over this neutral grey, as it does with the hair of the champion.
-    short_hair(p, "#bdbdbd", tip="#e8e8e8", root="#707070")
+    untidy(p, ("#585858", "#b4b4b4", "#eeeeee"))
     g.hold(p, g.sword())
     return p
 
@@ -143,15 +170,15 @@ def make(source, aim):
 beats = {"Swing": 0.41, "BlockHit": 0.05, "Seize": (0.42, 1.2), "Struck": 0.06}
 
 
-def gaits(f, walk=1.16667, run=0.73333, stoop=4, sway=4, twist=8, along=(-0.10, -0.52, 0.85), carried=(-0.45, 0.15, 0.88), chest=0, line=None, bounce=0.0, left=None, knees=0.0, more=None):
+def gaits(f, walk=1.16667, run=0.73333, stoop=4, sway=4, twist=8, along=(-0.09, -0.68, 0.73), carried=(-0.40, 0.10, 0.91), chest=0, line=None, bounce=0.0, left=None, knees=0.0, more=None):
     """Walk and Run with the sword in the hand, as every soldier does them; each gives them a bearing of his own. Stoop bends the back forward, knees (0.05) keeps short legs from bending the wrong way in the run."""
     from fights import gait
 
     fist = left or dict(at=(0.185, 0.505, 0.055), pole=(0.7, 0.05, -1), fingers=(-0.06, -1, 0.25), thumb=(-0.35, 0.2, 1), grip=0.5, on="chest")
-    q = dict(hips=(0, 0, 0), turn=(0, 0, 0), spine=(0, stoop - 13, 0), look=(0, chest, 0), shoulders=(-3, -3), left=fist,
-             shaft=dict(at=(-0.185, 0.470, 0.045), along=along, edge=(0, -0.85, -0.5), on="chest", right_pole=(-0.8, 0.0, -0.9)))
+    q = dict(slant=squad.aslant, hips=(0, 0, 0), turn=(0, 0, 0), spine=(0, stoop - 13, 0), look=(0, chest, 0), shoulders=(-3, -3), left=fist,
+             shaft=squad.carried_low(f, along, out=0.12, ahead=0.05, straight=0.96))
     f.loop("Walk", walk, q, base="Walk_Loop", base_time=lambda t: t * 1.33333 / walk, tune=gait(walk, sway, twist, 2.5, 0.004, bob=bounce, line=line, right=0.05, left=0.055, more=more))
-    q = dict(hips=(0, 0, 0), turn=(0, 0, 0), spine=(0, stoop - 16, 0), look=(0, chest, 0), shoulders=(2, 2),
+    q = dict(slant=squad.aslant, hips=(0, 0, 0), turn=(0, 0, 0), spine=(0, stoop - 16, 0), look=(0, chest, 0), shoulders=(2, 2),
              left=dict(at=(0.175, 0.585, 0.10), pole=(0.7, 0.05, -1), fingers=(-0.30, 0.25, 0.95), thumb=(-0.2, 0.95, -0.2), grip=0.85, on="chest"),
              shaft=dict(at=(-0.195, 0.545, 0.065), along=carried, edge=(0, -0.95, 0.2), on="chest", right_pole=(-0.7, 0.0, -1)))
     if knees:
@@ -174,16 +201,33 @@ def swing(f, ready, name="Swing", length=1.0, impact=0.41, wide=1.0, stumble=1.0
     back = change(drawn, hips=(-0.018, -0.035 - crouch, -0.045), turn=(-26 * wide, -5, 0), spine=(-24 * wide, -11, -5), look=(4, 5, 0), shoulders=(6, 12), shaft=dict(at=(-0.215, 0.935, -0.040), along=(0.10, 0.18, -1), edge=(-0.2, 0.95, 0.15), right_pole=(-0.95, -0.25, 0.25)),
                   left=dict(at=(0.11, 0.66, 0.245), fingers=(-0.2, 0.4, 0.9)), right_foot=dict(lift=0.045, pitch=2, at=(rx, rz + 0.01)))
     over = change(back, hips=(-0.005, -0.055 - crouch, 0.015), turn=(-8 * wide, 6, 0), spine=(-6 * wide, 4, 2), shaft=dict(at=(-0.155, 0.905, 0.165), along=(-0.05, 0.90, 0.35), edge=(0.25, -0.4, 0.9)), right_foot=dict(lift=0.02, pitch=-6, at=(rx, rz + 0.05)))
-    hit = change(over, hips=(0.006, -0.10 - crouch, 0.055), turn=(12 * wide, 15, 2), spine=(14 * wide, 17, 4), look=(2, 10, 0), shoulders=(0, 0), shaft=dict(at=(-0.045, 0.665, 0.295), along=(0.10, 0.25, 0.97), edge=(0.55, -0.8, 0.15), right_pole=(-0.8, -0.7, 0.0)),
+    hit = change(over, slant=squad.outstretched, hips=(0.006, -0.10 - crouch, 0.055), turn=(12 * wide, 15, 2), spine=(14 * wide, 17, 4), look=(2, 10, 0), shoulders=(0, 0), shaft=dict(at=(-0.045, 0.665, 0.295), along=(0.10, 0.25, 0.97), edge=(0.55, -0.8, 0.15), right_pole=(-0.8, -0.7, 0.0)),
                  left=dict(at=(0.255, 0.60, 0.02), pole=(0.7, -0.4, -0.8), fingers=(0.6, 0.1, 0.6), thumb=(-0.1, 0.95, 0)), right_foot=dict(lift=0.0, pitch=0, at=(rx, rz + 0.065)), left_foot=dict(pitch=22, at=(lx, lz)))
     low = change(hit, hips=(0.022, -0.125 - crouch, 0.072 + 0.01 * stumble), turn=(24 * wide, 20, 5), spine=(28 * wide, 24, 8), look=(8, 24, 4), shaft=dict(at=(0.115, 0.535, 0.215), along=(0.50, -0.45, 0.75), edge=(0.5, -0.5, -0.6), right_pole=(-0.6, -0.8, 0.2)), left=dict(at=(0.285, 0.64, -0.06), fingers=(0.8, 0.3, 0.2)))
     # The left foot has to catch what the blow has thrown out of balance.
     caught = change(low, hips=(0.028 * stumble, -0.10 - crouch, 0.075), turn=(16, 14, -4 * stumble), spine=(16, 14, -6 * stumble), look=(4, 12, -3), shaft=dict(at=(0.045, 0.53, 0.245), along=(0.42, -0.35, 0.84), edge=(0.3, -0.75, -0.4)), left=dict(at=(0.30, 0.70, 0.02), fingers=(0.75, 0.45, 0.4)),
                     left_foot=dict(at=(lx + 0.055 * stumble, lz + 0.09 * stumble), pitch=0))
-    keys = [(0, ready), (0.13 * k, drawn, "flow"), (0.27 * k, back), (0.345 * k, over, "flow"), (0.41 * k, hit, "snap"), (0.41 * k + 0.10 * s, low), (0.41 * k + 0.27 * s, caught, "flow"), (0.41 * k + 0.41 * s, change(caught, hips=(0.0, -0.06 - crouch, 0.02), turn=(ready["turn"][0] * 0.7, 6, 1), spine=(0, 8, 1), look=(0, 4, 0), shaft=dict(at=(-0.075, 0.585, 0.275), along=(0.15, 0.1, 0.98), edge=(0, -0.95, 0.1)))), (length, ready)]
+    keys = [(0, ready), (0.13 * k, drawn, "flow"), (0.27 * k, back), (0.345 * k, over, "flow"), (0.41 * k, hit, "snap"), (0.41 * k + 0.10 * s, low), (0.41 * k + 0.27 * s, caught, "flow"), (0.41 * k + 0.41 * s, change(caught, slant=squad.held_up, hips=(0.0, -0.06 - crouch, 0.02), turn=(ready["turn"][0] * 0.7, 6, 1), spine=(0, 8, 1), look=(0, 4, 0), shaft=dict(at=(-0.075, 0.585, 0.275), along=(0.15, 0.1, 0.98), edge=(0, -0.95, 0.1)))), (length, ready)]
     ends = [("left_foot", 0.41 * k + 0.09 * s, 0.41 * k + 0.25 * s, (lx, lz), (lx + 0.055 * stumble, lz + 0.09 * stumble), a["yaw"], a["yaw"] - 14, 0.035), ("left_foot", length - 0.24 * s, length - 0.05 * s, (lx + 0.055 * stumble, lz + 0.09 * stumble), (lx, lz), a["yaw"] - 14, a["yaw"], 0.03),
             ("right_foot", length - 0.36 * s, length - 0.18 * s, (rx, rz + 0.065), (rx, rz), b["yaw"], b["yaw"], 0.025)]
     f.blow(name, keys, hips=0.045, spine=0.025, look=0.03, steps=ends, tune=lambda t, q: nudge(q, spine=(0, shake(t, 0.42 * k, 1.5), 0), shaft=(0, 0.004 * shake(t, 0.42 * k), 0)))
+
+
+def struck(f, ready, force=1.0, length=0.42):
+    """Hit and HitHead: a blow against the chest and one against the head. The sword stays clear of the body, and he catches himself."""
+    from act import change
+    from brawls import told
+    from fights import nudge, shake
+
+    lx, lz = ready["left_foot"]["at"]
+    rx, rz = ready["right_foot"]["at"]
+    for name, chest, head in (("Hit", 1.0, 0.45), ("HitHead", 0.45, 1.0)):
+        back = nudge(ready, hips=(0.006 * head, -0.020 * force, -0.050 * chest * force), turn=(-8 * head, -7 * chest * force, 0), spine=(-14 * head * force, (20 * chest - 18 * head) * force, -7 * head), look=(-34 * head, 16 * chest - 26 * head, -12 * head), shoulders=(12, 10),
+                     shaft=(-0.035, -0.020 + 0.030 * head, -0.020), left=(-0.060 * chest + 0.030 * head, -0.030 * chest + 0.030 * head, 0.030))
+        back = change(back, left_foot=dict(pitch=-12 * force, lift=0.006))
+        slack = nudge(back, hips=(0, -0.012, -0.010), spine=(0, 5, 0), look=(6 * head, 8, 4 * head))
+        f.flail(name, [(0, ready), (0.07, told(f, back), "snap"), (0.15, told(f, slack), "flow"), (0.28, told(f, nudge(ready, hips=(0, -0.018, 0.010), spine=(0, 6, 0), look=(0, 5, 0))), "flow"), (length, ready)], hips=0, spine=0, look=-0.012,
+                tune=lambda t, q: nudge(q, spine=(shake(t, 0.07, 2.2 * force), 0, 0)))
 
 
 def guard(f, pose, length=1.6, hit=0.4, fear=0.0, push=1.0):
@@ -208,12 +252,11 @@ def acts(p, libraries):
     from fights import Fighter, lifted, nudge, shake, tremble
     from gestures import bump, hand
     from moves import wave
-    import squad
 
-    f = Fighter(p, libraries, 0.775)
+    f = Fighter(p, libraries, 0.775, squad.held_up)
     rest = f.rest
-    stand = change(rest, hips=(-0.014, -0.014, 0.004), turn=(6, 4, 3), spine=(-3, 15, -5), look=(3, 7, 1), shoulders=(-7, -6),
-                   shaft=dict(at=(-0.172, 0.452, 0.050), along=(-0.04, -0.70, 0.71), edge=(0, -0.71, -0.70), on="chest", right_pole=(-0.7, 0.1, -0.8)),
+    stand = change(rest, slant=squad.aslant, hips=(-0.014, -0.014, 0.004), turn=(6, 2, 3), spine=(-3, 8, -4), look=(3, 2, 1), shoulders=(-4, -3),
+                   shaft=squad.carried_low(f, (-0.05, -0.72, 0.69), out=0.06, ahead=0.05),
                    left=dict(at=(0.168, 0.502, 0.030), pole=(0.6, 0.0, -1), fingers=(-0.02, -1, 0.16), thumb=(-0.35, 0.12, 1), grip=0.42, on="chest"),
                    left_foot=dict(at=(0.092, 0.040), yaw=22), right_foot=dict(at=(-0.062, -0.018), yaw=-10))
     stand = f.settled(stand)
@@ -246,15 +289,17 @@ def acts(p, libraries):
     f.add("Ready", 2.4, ready, tune=scared)
     gaits(f, walk=1.2, run=0.73333, stoop=7, sway=4, twist=8)
     swing(f, ready)
+    struck(f, ready, 1.15)
     guard(f, change(ready, clasp=1.0, hips=(0.0, -0.075, -0.025), turn=(16, 5, 0), spine=(-6, 14, 0), look=(4, 10, 6), shoulders=(8, 8),
                     shaft=dict(at=(-0.090, 0.700, 0.245), along=(0.58, 0.80, 0.06), edge=(-0.05, 0.0, 1), left=-0.072, right_pole=(-0.9, -0.7, 0.0), left_pole=(0.7, -0.9, -0.2))), fear=1.0)
 
     # Wounded: the left hand on his side, the sword too heavy to lift.
     held = dict(at=(0.140, 0.560, 0.070), pole=(0.9, 0.0, -0.8), fingers=(-0.80, -0.22, 0.55), thumb=(0.05, 0.95, 0.35), grip=0.32, on="chest")
-    hurt = change(rest, hips=(-0.026, -0.052, -0.018), turn=(10, 17, 7), spine=(4, 26, 12), look=(4, 22, 6), shoulders=(2, -8),
+    hurt = change(rest, slant=squad.aslant, hips=(-0.026, -0.052, -0.018), turn=(10, 17, 7), spine=(4, 26, 12), look=(4, 22, 6), shoulders=(2, -8),
                   shaft=dict(at=(-0.215, 0.383, 0.045), along=(-0.12, -0.90, 0.42), edge=(0, -0.42, -0.9), on="world", right_pole=(-0.8, 0.2, -0.7)), left=held,
                   left_foot=dict(at=(0.080, 0.055), yaw=16, pole=(0.2, 0, 1)), right_foot=dict(at=(-0.085, -0.030), yaw=-20))
-    hurt = f.settled(hurt)
+    hurt = f.touching(f.settled(hurt), "trunk")
+    held = hurt["left"]
 
     def panting(t, q):
         a = wave(t, 1.5)
@@ -268,13 +313,13 @@ def acts(p, libraries):
         a, b = wave(t, 1.4, 0.24), wave(t, 1.4, 0.0)
         q = nudge(q, hips=(-0.010 - 0.012 * b, -0.030 - 0.022 * max(b, 0) + 0.004 * a, 0), turn=(-3 * a, 3 * max(b, 0), 3 * b), spine=(6 * a, 7 * max(b, 0), 4 * max(b, 0)), look=(0, 4 * b, -2 * b))
         return nudge(q, shaft=(0, 0.008 * wave(t, 1.4, 0.1, 2), 0.014 * a))
-    limp = dict(hips=(0, 0, 0), turn=(4, 9, 4), spine=(0, 10, 10), look=(2, 14, 5), shoulders=(2, -8), left=held,
+    limp = dict(slant=squad.aslant, hips=(0, 0, 0), turn=(4, 9, 4), spine=(0, 10, 10), look=(2, 14, 5), shoulders=(2, -8), left=held,
                 shaft=dict(at=(-0.215, 0.375, 0.030), along=(-0.16, -0.87, 0.30), edge=(0, -0.3, -0.9), on="world", right_pole=(-0.8, 0.2, -0.7)))
     f.loop("Limp", 1.4, limp, base="Walk_Loop", base_time=lambda t: (t + 0.055 * math.sin(2 * math.pi * t / 1.4 + 0.9) - 0.055 * math.sin(0.9)) % 1.4 * 1.33333 / 1.4, tune=limping)
 
     # On his knees around the stone.
     kneel = dict(left_foot=dict(at=(0.085, -0.245), lift=0.0, yaw=-10, pitch=78, pole=(0.35, -0.6, 1)), right_foot=dict(at=(-0.085, -0.255), lift=0.0, yaw=12, pitch=80, pole=(-0.35, -0.6, 1)))
-    dying = change(rest, hips=(0.004, -0.352, -0.115), turn=(4, 26, 3), spine=(3, 40, 6), look=(8, 60, 8), shoulders=(8, 8),
+    dying = change(rest, slant=squad.aslant, hips=(0.004, -0.352, -0.115), turn=(4, 26, 3), spine=(3, 40, 6), look=(8, 60, 8), shoulders=(8, 8),
                    shaft=dict(at=(-0.018, 0.650, 0.158), along=(-0.55, -0.62, 0.42), edge=(-0.2, -0.5, -0.8), on="chest", right_pole=(-0.8, -0.8, 0.1)),
                    left=hand("Left", (0.062, 0.655, 0.150), (-0.90, -0.10, 0.25), (-0.25, 0.10, -1), pole=(0.8, -0.8, 0.1), grip=0.55), **kneel)
     # The blade has sunk to the floor beside him.

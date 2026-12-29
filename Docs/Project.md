@@ -41,6 +41,7 @@ xvfb-run -a -s "-screen 0 1600x900x24" godot --audio-driver Dummy --path . -- --
 | `creator` | The maker of the hero | |
 | `hall` | Everybody in the hall of heroes, from the front, from behind and near | `--only=<files>`, `--seconds=<time per movement>` to show those as well |
 | `film` | Every movement of everybody in six pictures each | `--only=<files>`, `--clips=<names>` |
+| `study` | Somebody without the menus, held still in the middle of a movement, from all sides and close up | `--only=<files>`, `--clips=<names>` (else `Idle`), `--every=<seconds between moments>`, `--views=<front, left, right, back, face, cheek, profile, crown, chest, shoulders, boots, heels, sword, hand>` |
 | `measure` | Heights, paces, lengths of movements and reach of weapons, as text | `--only=<files>` |
 | `fight` | A fight without the story | `--only=soldier` for the hero as he was |
 | `look` | The rooms of the temple | `--only=Before` or `After`, `--at=x,y,z,degrees;...` for places of your own |

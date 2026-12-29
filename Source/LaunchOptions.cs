@@ -29,6 +29,9 @@ internal sealed class LaunchOptions
     /// <summary>The movements a scripted scenario shows, or an empty list for all.</summary>
     public IReadOnlyList<string> Clips => (values.GetValueOrDefault("clips") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
 
+    /// <summary>The sides from which a scripted scenario looks at somebody, or an empty list for all.</summary>
+    public IReadOnlyList<string> Views => (values.GetValueOrDefault("views") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+
     /// <summary>The places a scripted scenario goes to, each as x, y, z and a turn in degrees, or an empty list.</summary>
     public IReadOnlyList<(Vector3 Place, float Yaw)> Places => [.. (values.GetValueOrDefault("at") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries).Select(text => text.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray()).Select(parts => (new Vector3(parts[0], parts[1], parts[2]), Mathf.DegToRad(parts[3])))];
 

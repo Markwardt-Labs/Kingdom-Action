@@ -78,7 +78,7 @@ def flex(pose, **turns):
 class Fighter:
     """Makes the clips of one body."""
 
-    def __init__(self, p, libraries, sword=0.775):
+    def __init__(self, p, libraries, sword=0.775, slant=0.0):
         self.p = p
         self.clips = Clips(p, libraries)
         self.who = firm(self.clips.actor)
@@ -88,7 +88,9 @@ class Fighter:
         for side, x in (("left", 1), ("right", -1)):
             # Told in full, so that nothing one pose says is left standing in the next.
             self.rest[f"{side}_foot"].update(lift=0.0, pitch=0.0, pole=(0.12 * x, 0, 1))
-            self.rest[side].update(point=0.0, thumb_grip=1.0)
+            self.rest[side].update(point=0.0, thumb_grip=1.0, hips=0.0, head=0.0)
+        # How far what the right hand holds leans forward in the fist.
+        self.rest["slant"] = slant
         self.tall = self.who.tall
         self.sword = sword / self.tall
         self.points = {}
@@ -135,8 +137,8 @@ class Fighter:
         if clasp > 0.998:
             return full
         there = full["left"]
-        if there.get("on", "chest") != free.get("on", "chest"):
-            there = respace(self.who, {k: v for k, v in full.items() if k != "shaft"}, "Left", free.get("on", "chest"))
+        if there.get("on", "chest") != free.get("on", "chest") or free.get("hips") or free.get("head"):
+            there = respace(self.who, {k: v for k, v in full.items() if k != "shaft"}, "Left", free.get("on", "chest"), hips=free.get("hips", 0.0), head=free.get("head", 0.0))
         t = smoothstep(0, 1, clasp)
         goal = dict(free)
         for k in ("at", "pole", "thumb", "fingers"):
@@ -183,6 +185,95 @@ class Fighter:
             return pose
         x, y, z = pose["hips"]
         return change(pose, hips=(x, y - gap * sink, z))
+
+    # Hands that touch.
+
+    def covering(self, bones):
+        """The skin and everything worn over it that goes with some bones, with its faces, as seen from the bones."""
+        key = ("covering", *bones)
+        if key not in self.points:
+            sk, count = self.p.sk, len(rig.names)
+            v, f, w, total = [], [], [], 0
+            for points, faces, weights in [(self.p.v, self.p.quads, self.p.vw)] + [(q.v, q.f, q.w) for q in self.p.pieces if q.surface in ("Outfit", "Cloth", "Hair")]:
+                weights = weights.copy()
+                for i in range(weights.shape[1] - 1, count - 1, -1):
+                    # What swings by itself goes with what it hangs from.
+                    weights[:, sk.parents[i]] += weights[:, i]
+                v.append(points)
+                f.append(np.where(faces >= 0, faces + total, -1))
+                w.append(weights[:, :count])
+                total += len(points)
+            v, f, w = np.concatenate(v), np.concatenate(f), np.concatenate(w)
+            mine = w[:, [I[b] for b in bones]].sum(1) > 0.6
+            f = f[mine[f[:, :3]].all(1)]
+            used, inverse = np.unique(f[f >= 0], return_inverse=True)
+            g = np.full(f.shape, -1)
+            g[f >= 0] = inverse
+            self.points[key] = self.seen(v[used], w[used]), [[int(i) for i in row if i >= 0] for row in g]
+        return self.points[key]
+
+    def seen(self, v, w):
+        """Points as seen from the three bones that move them most, in the T pose."""
+        sk = self.p.sk
+        order = np.argsort(-w, 1)[:, :3]
+        w = np.take_along_axis(w, order, 1)
+        return order, w / w.sum(1, keepdims=True), np.einsum("nkij,nkj->nki", sk.turn[order], v[:, None] - sk.shaped[order])
+
+    def posed(self, seen, D, root):
+        order, w, local = seen
+        spots, turns = self.who.spots(D, root), np.stack(D[:len(rig.names)])
+        return ((np.einsum("nkij,nkj->nki", turns[order], local) + spots[order]) * w[..., None]).sum(1)
+
+    def touching(self, pose, against="trunk", side="Left", toward=None, deep=0.003, curl=True, grips=(0.05, 0.75), base=None):
+        """The same pose with one hand laid onto the body: it moves the way its palm looks (or toward a direction in the world) until it rests on skin, cloth or hair, and the fingers close until they lie there too.
+        Against is "trunk", "legs" or "head"."""
+        from mathutils import Vector
+        from mathutils.bvhtree import BVHTree
+
+        bones = {"trunk": ("Hips", "Spine", "Chest", "UpperChest", "LeftUpperLeg", "RightUpperLeg", "Neck"), "legs": ("Hips", "LeftUpperLeg", "RightUpperLeg"), "head": ("Head", "Neck", "UpperChest")}[against]
+        surface, faces = self.covering(bones)
+        parts = {k: [i for i, n in enumerate(rig.names) if n.startswith(side) and any(x in n for x in names)] for k, names in (("hand", ("Hand", "Thumb", "Index", "Middle", "Ring", "Little")), ("tips", ("IndexDistal", "MiddleDistal", "RingDistal", "LittleDistal")))}
+        cloud = {}
+        for k, chosen in parts.items():
+            pick = np.nonzero(self.p.vw[:, chosen].sum(1) > 0.8)[0]
+            pick = pick[:: max(len(pick) // 260, 1)]
+            cloud[k] = self.seen(self.p.v[pick], self.p.vw[pick, :len(rig.names)])
+        name, s = side.lower(), 1 if side == "Left" else -1
+        D, root = self.who.solve(self.gripped(pose, base), base)
+        tree = BVHTree.FromPolygons([Vector(q) for q in self.posed(surface, D, root)], faces)
+
+        def nearest(points):
+            return np.array([tree.find_nearest(Vector(q))[3] for q in points])
+
+        def settle(pose, back=0.09):
+            # From well outside the hand comes closer by no more than what is free before it, until something touches.
+            D, root = self.who.solve(self.gripped(pose, base), base)
+            goal = pose[name]
+            bend, _, around = self.who.space(D, self.who.spots(D, root), goal)
+            way = unit(np.asarray(toward, float)) if toward is not None else around @ unit(np.cross(goal["fingers"], goal["thumb"]) * s)
+            inward = np.linalg.inv(bend) @ way / self.tall
+            begin, gone = np.asarray(goal["at"], float), -back
+            for _ in range(40):
+                now = change(pose, **{name: dict(at=tuple(begin + inward * gone))})
+                D, root = self.who.solve(self.gripped(now, base), base)
+                free = nearest(self.posed(cloud["hand"], D, root)).min()
+                if free < 0.0012 or gone > 0.12:
+                    break
+                gone += max(free * 0.92, 0.0008)
+            return change(pose, **{name: dict(at=tuple(begin + inward * (gone + deep)))}), gone
+        rested, gone = settle(pose)
+        if curl:
+            best = None
+            for grip in np.linspace(*grips, 8):
+                way, far = settle(change(pose, **{name: dict(grip=float(grip))}))
+                D, root = self.who.solve(self.gripped(way, base), base)
+                cost = nearest(self.posed(cloud["hand"], D, root)).mean() + 0.5 * nearest(self.posed(cloud["tips"], D, root)).mean()
+                if best is None or cost < best[0]:
+                    best = cost, way, far
+            _, rested, gone = best
+        if gone > 0.1:
+            print(f"  a hand of {self.p.name} finds nothing to rest on")
+        return rested
 
     # Making clips.
 

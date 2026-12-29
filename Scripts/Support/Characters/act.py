@@ -6,9 +6,11 @@ X is the character's left, Z is ahead, angles are degrees. A pose is a dictionar
     hips    (x, y, z) from where they stand in rest, turn (yaw, pitch, roll): yaw to the left, pitch forward, roll to the character's left side
     spine   (yaw, pitch, roll) on top of the hips, spread over three joints
     look    (yaw, pitch, roll) of the head in the world, or relative to the chest with look_on="chest"
-    left, right   hands: at (x, y, z), pole (where the elbow points), thumb and fingers (directions), grip 0 to 1, on "chest", "hips" or "world"
+    left, right   hands: at (x, y, z), pole (where the elbow points), thumb and fingers (directions), grip 0 to 1, on "chest", "hips", "head" or "world";
+            a hand on the chest can say with hips or head (0 to 1) how far it goes with those instead, which moves smoothly from one to the other
     left_foot, right_foot   at (x, z), lift, yaw, pitch (heel up is positive), pole (where the knee points), toes (the pitch of the toes, for feet that do not stand)
     weapon_r, weapon_l   (yaw, pitch, roll) of what is held, in the hand's own space
+    slant   degrees that what the right hand holds leans forward in the fist, from the thumb toward the knuckles, as a sword does that lies across the palm
     shoulders   (left, right) degrees they are raised
 """
 import math
@@ -62,6 +64,7 @@ class Actor:
     def __init__(self, person, libraries):
         self.sk = person.sk
         self.libraries = libraries
+        self.aslant = getattr(person, "aslant", 0.0)
         self.t = person.sk.t
         self.tall = person.sk.t[I["Head"]][1] / 0.885
         # The fist and the loose hand are taken from the library.
@@ -144,16 +147,10 @@ class Actor:
             goal = goal or self.rest_pose()[side.lower()]
             lift = pose.get("shoulders", (0, 0))[k]
             at = np.asarray(goal["at"], float) * H
-            on = goal.get("on", "chest")
             # Where the goal lies once the body has moved.
-            anchor = {"chest": "UpperChest", "hips": "Hips"}.get(on)
             spots = self.spots(D, root)
-            if anchor:
-                i = I[anchor]
-                target = spots[i] + D[i] @ (at - self.t[i])
-                around = D[i]
-            else:
-                target, around = at, np.eye(3)
+            bend, start, around = self.space(D, spots, goal)
+            target = bend @ at + start
             high = (target - spots[I[f"{side}UpperArm"]]) @ (0, 1, 0) / (0.35 * H)
             D[I[f"{side}Shoulder"]] = chest @ rotation(0, 0, -(lift + 14 * max(high, 0)) * s)
             spots = self.spots(D, root)
@@ -189,6 +186,25 @@ class Actor:
             toe = flat @ rotation(0, goal["toes"], goal.get("roll", 0)) if "toes" in goal else flat if pitch > 0 else turned
             self.step(D, side, self.spots(D, root)[I[f"{side}UpperLeg"]], ankle, turned, toe, flat @ unit(np.asarray(pole, float)))
         return D, root
+
+    def space(self, D, spots, goal):
+        """The space the place of a hand is told in: what turns it, where it starts, and how directions are turned in it."""
+        on = goal.get("on", "chest")
+        if on == "world":
+            return np.eye(3), np.zeros(3), np.eye(3)
+        shares = {on: 1.0}
+        if on == "chest":
+            hips, head = float(np.clip(goal.get("hips", 0.0), 0, 1)), float(np.clip(goal.get("head", 0.0), 0, 1))
+            shares = {"chest": 1 - hips - head, "hips": hips, "head": head}
+        bend, start, around = np.zeros((3, 3)), np.zeros(3), None
+        for name, share in shares.items():
+            if abs(share) < 1e-6:
+                continue
+            i = I[{"chest": "UpperChest", "hips": "Hips", "head": "Head"}[name]]
+            bend = bend + share * D[i]
+            start = start + share * (spots[i] - D[i] @ self.t[i])
+            around = D[i] if around is None else around @ part(around.T @ D[i], share)
+        return bend, start, around
 
     def spots(self, D, root):
         P = np.zeros((len(rig.names), 3))
@@ -392,6 +408,8 @@ class Clips:
                 i = sk.names.index(h)
                 rest = sk.rest[sk.parents[i]].T @ sk.rest[i]
                 turn = now.get("weapon_r" if h == "WeaponR" else "weapon_l", (0, 0, 0)) if h.startswith("Weapon") else now.get("moving", {}).get(h, (0, 0, 0))
+                if h == "WeaponR" and "slant" in now:
+                    rest = rest @ rotation(0, now["slant"] - getattr(self.person, "aslant", 0.0), 0)
                 row.append(rest @ rotation(*turn))
             hands.append(np.stack(row) if row else np.zeros((0, 3, 3)))
         rotations = np.stack(rotations)

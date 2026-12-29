@@ -67,6 +67,8 @@ class Piece:
         self.sharp = looks.pop("sharp", None)
         # Which way strands of hair run at each vertex, for hair and fur.
         self.along = None
+        # Where a lock of a beard grows, which it moves with.
+        self.anchor = None
 
     def copy(self):
         p = Piece(self.v.copy(), self.f.copy(), None if self.w is None else self.w.copy(), None if self.uv is None else self.uv.copy(), self.fit.copy(), self.material, self.surface, **self.looks)

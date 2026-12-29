@@ -5,6 +5,7 @@ Supports build.py and is not run directly.
 import math
 
 import numpy as np
+from mathutils import Vector
 
 import surface
 from surface import lerp, smoothstep, unit
@@ -466,6 +467,54 @@ def follow(p, piece, share=0.35, parts=(0.05, 0.6), middle=0.05):
     w[:, p.sk.names.index("LeftUpperLeg")] += down * left
     w[:, p.sk.names.index("RightUpperLeg")] += down * (1 - left)
     piece.w = w
+    return piece
+
+
+def press(p, piece, covers, gap=0.005, reach=0.035, least=0.0015, rounds=4):
+    """Presses a garment in below what is worn over it, such as a sleeve below a bracer or trousers below the cuff of a boot, so that it never comes through. Gap is the room left between them."""
+    cover = surface.join([surface.Piece(q.v, q.f) for q in covers])
+    body = surface.Body(cover.v, cover.f, np.ones((len(cover.v), 1)))
+    low, high = cover.v.min(0) - reach, cover.v.max(0) + reach
+    near = np.nonzero(((piece.v > low) & (piece.v < high)).all(1))[0]
+    if not len(near):
+        return piece
+    skin, out, _ = p.body.nearest(piece.v[near])
+    # Seen from the skin the garment ends before whatever lies over it.
+    pushed = np.zeros(len(piece.v))
+    away = ((piece.v[near] - skin) * out).sum(1)
+    for i, k in enumerate(near):
+        hits = [h for shift in ((0, 0, 0), (0, 0.004, 0), (0, -0.004, 0)) if (h := body.tree.ray_cast(Vector(skin[i] + np.asarray(shift) - out[i] * 0.004), Vector(out[i]), max(away[i], 0) + gap + 0.012)[3]) is not None]
+        if hits:
+            pushed[k] = max(away[i] - max(min(hits) - 0.004 - gap, least), 0)
+    # The cloth beside the edge gives way with it.
+    e = np.unique(np.sort(piece.edges(), 1), axis=0)
+    e = e[(e >= 0).all(1)]
+    spread = pushed.copy()
+    for _ in range(rounds):
+        more = spread.copy()
+        np.maximum.at(more, e[:, 0], spread[e[:, 1]] * 0.72)
+        np.maximum.at(more, e[:, 1], spread[e[:, 0]] * 0.72)
+        spread = more
+    move = np.nonzero(spread > 1e-5)[0]
+    spots, normals, _ = p.body.nearest(piece.v[move])
+    free = np.maximum(((piece.v[move] - spots) * normals).sum(1) - least, 0)
+    piece.v[move] -= normals * np.minimum(spread[move], free)[:, None]
+    return piece
+
+
+def rigid(piece, bone):
+    """Lets hard armor on the chest stay as it is when the arms move: what the arms would carry goes with one bone of the trunk instead."""
+    import rig
+    arms = [i for i, n in enumerate(rig.names) if any(x in n for x in ("Shoulder", "Arm", "Hand", "Neck"))]
+    given = piece.w[:, arms].sum(1)
+    piece.w = piece.w.copy()
+    piece.w[:, arms] = 0
+    piece.w[:, rig.index[bone]] += given
+    for loop in piece.loops:
+        given = loop["w"][:, arms].sum(1)
+        loop["w"] = loop["w"].copy()
+        loop["w"][:, arms] = 0
+        loop["w"][:, rig.index[bone]] += given
     return piece
 
 

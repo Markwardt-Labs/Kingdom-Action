@@ -28,7 +28,7 @@ What the soldier tells stands outside the world: under a painting of the opening
 
 - A scene first turns its picture away with a cut, not a blend, brings them in, and lets the picture rest there for a moment before it cuts to them.
 - `Arrive` is for places the player usually has behind them. It waits until none is in the picture, and after a few seconds of being watched makes a short scene of it.
-- `Reinforce` is for places in front of the player: that short scene at once, looking back at whoever sees them come.
+- `Reinforce` is for places in front of the player: that short scene at once, looking back at whoever sees them come. Only a hero who stands among those places is waited for until he steps away, since the picture would show them there.
 - `Post` is for those who stand in wait (`AmbushBook`). Their places are too open to fill while the player is near, so a part well before theirs brings them in from where walls hide them. It does nothing when they are there already, so every part they may first be needed in calls it.
 
 Moving a shot, a fight or an ambush can break this, which a playthrough in the integration tests checks.

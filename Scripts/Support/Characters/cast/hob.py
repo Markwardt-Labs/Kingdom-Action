@@ -19,7 +19,7 @@ def make(source, aim):
                      dict(skin="#dba47f", stubble=0.12, stubble_color="#8a6a48", blush=0.45, nose=0.75, lips="#c07a68", freckles=0.15, brow=dict(color="#543a1e", width=0.15, line=[(-0.70, 1.16), (-0.25, 1.10), (0.35, 0.94), (0.95, 0.58)]), layers=[squad.wrinkled(0.0, 0.35)]),
                      eyes="#6f8a5a", head=1.08, hands=1.18, feet=1.18, tall=1.95, seed=5, sole=0.018)
     p.eye_bones()
-    p.weapon_bones()
+    p.weapon_bones(squad.aslant)
     legs = soldier.trousers(p, "#6b5a3e", bag=0.020, end=0.50, wrinkle=0.014)
     worn = soldier.shirt(p, "#c3b593", bag=0.020, sleeve=0.42, tuck="hip+0.142", wrinkle=0.012, hanging=True)
     squad.neckline(p, worn, "#a89873")
@@ -68,12 +68,12 @@ def acts(p, libraries):
     from moves import wave
     from squad import carried_low, free
 
-    f = Fighter(p, libraries, 0.775)
+    f = Fighter(p, libraries, 0.775, squad.held_up)
     at_scarf = free((0.066, 0.690, 0.150), (-0.62, 0.62, 0.10), (-0.25, -0.1, -0.95), (0.7, -0.9, 0.0), 0.7)
-    stand = change(f.rest, hips=(0.012, -0.014, 0.004), turn=(-6, 1, -3), spine=(4, 13, 4), look=(-2, 1, 4), shoulders=(11, 10), shaft=carried_low((-0.140, 0.468, 0.080), (-0.14, -0.55, 0.82)), left=at_scarf,
+    stand = change(f.rest, slant=squad.aslant, hips=(0.012, -0.014, 0.004), turn=(-6, 1, -3), spine=(4, 13, 4), look=(-2, 1, 4), shoulders=(11, 10), shaft=carried_low(f, (-0.10, -0.76, 0.64), out=0.04, ahead=0.05, straight=0.955), left=at_scarf,
                    left_foot=dict(at=(0.050, 0.030), yaw=2, pole=(-0.05, 0, 1)), right_foot=dict(at=(-0.058, -0.012), yaw=4, pole=(0.05, 0, 1)))
-    stand = f.settled(stand)
-    at_hem = free((0.088, 0.600, 0.120), (-0.45, -0.80, 0.25), (-0.5, 0.1, -0.85), (0.9, -0.3, -0.4), 0.75)
+    stand = f.touching(f.settled(stand), "trunk", deep=0.006, grips=(0.3, 0.9))
+    at_hem = f.touching(change(stand, left=free((0.088, 0.600, 0.120), (-0.45, -0.80, 0.25), (-0.5, 0.1, -0.85), (0.9, -0.3, -0.4), 0.75, hips=1.0), look=(2, 24, 2), spine=(4, 17, 3)), "trunk", grips=(0.3, 0.9))["left"]
 
     def fidgets(t, q):
         q = breathe(q, t, 1.66667, 1.6)
@@ -102,9 +102,10 @@ def acts(p, libraries):
                                           (1.15, dict(left=points(0.735), look=(-14, 6, -4), spine=(0, 14, 0)), "flow"), (1.35, dict(left=points(0.700), look=(-14, 13, -4), spine=(0, 16, 0)), "flow"), (1.55, dict(left=points(0.735), look=(-8, 5, -2), spine=(0, 14, 0)), "flow"), (1.75, dict(left=points(0.700), look=(-6, 12, 0), spine=(1, 16, 0)), "flow"),
                                           (2.10, dict(left=flat(0.190, 0.655), look=(12, -4, 10), spine=(8, 6, 5), shoulders=(22, 20)), "flow"), (2.45, dict(left=flat(0.120, 0.690, 0.185), look=(4, 4, 6)), "flow")],
                   tune=lambda t, q: nudge(breathe(q, t, 1.0, 1.2), hips=(0.006 * wave(t, 1.5), 0.002 * wave(t, 0.75), 0), turn=(0, 0, 1.2 * wave(t, 1.5))))
-    soldier.gaits(f, walk=1.13333, run=0.7, stoop=12, sway=5, twist=11, along=(-0.10, -0.35, 0.93), carried=(-0.30, 0.55, 0.78), chest=-3, bounce=0.006, line=0.75,
+    soldier.gaits(f, walk=1.13333, run=0.7, stoop=12, sway=5, twist=11, along=(-0.10, -0.62, 0.78), carried=(-0.30, 0.55, 0.78), chest=-3, bounce=0.006, line=0.75,
                   more=lambda t, q: nudge(q, look=(0, 0, 0)))
     soldier.swing(f, ready, wide=1.25, stumble=1.6)
+    soldier.struck(f, ready, 1.4)
     soldier.guard(f, change(ready, clasp=1.0, hips=(0.0, -0.090, -0.050), turn=(16, -2, 0), spine=(-6, 16, 0), look=(4, 16, 10), shoulders=(20, 20), shaft=dict(at=(-0.092, 0.765, 0.215), along=(0.66, 0.74, 0.12), edge=(-0.05, 0.0, 1), left=-0.072, right_pole=(-0.9, -0.7, 0.0), left_pole=(0.7, -0.9, -0.2))),
                   length=1.2, fear=2.0, push=1.4)
 

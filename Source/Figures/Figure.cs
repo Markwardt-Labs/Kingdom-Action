@@ -36,8 +36,8 @@ internal sealed partial class Figure : Node3D
                 mesh.SetSurfaceOverrideMaterial(surface, material);
                 tinted.Add((material, part));
 
-                // The shadows of locks on a face look like dirt.
-                if (part == "Hair")
+                // The shadows of locks on a face look like dirt. A beard is part of the face and one smooth mass.
+                if (part == "Hair" && mesh.Name != "Face")
                 {
                     mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
                 }

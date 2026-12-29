@@ -194,7 +194,9 @@ def boots(p, top=0.7, offset=0.008, rows=22, columns=26, wrinkle=0.004, sole=0.0
             ankle = p.joint[side + "Foot"][1]
             near = np.exp(-((y - ankle - 0.08) / 0.09) ** 2) + 0.35
             foot = np.where(np.arange(n)[:, None] >= k + 3, 0.15, 1.0)
-            return fold(v, (0.5, 2.2, 0.5), 11) * wrinkle * near * foot
+            # Leather breaks in round rolls: what stands out is kept low and soft.
+            roll = fold(v, (0.5, 2.0, 0.5), 9)
+            return np.where(roll > 0, 0.45 * np.tanh(roll / 0.45), roll) * wrinkle * near * foot
 
         boot = p.loft(leg, path, off, columns, tilt=tilts, even=3, wrinkle=crumple if wrinkle else None, squash=cap, ends=0.008, least=0.012, reach=0.3, closed_end=True, material=material, color=color, **looks)
         made.append(boot)
@@ -291,8 +293,8 @@ def fold_over(p, side, bone, t, depth, flare=0.022, offset=0.012, columns=28, wa
 
 # Hanging cloth.
 
-def panel(p, name, angles, height, length, flare=1.0, columns=13, rows=18, chains=2, joints=5, folds=3.0, fold_depth=0.018, clear=0.016, lift=0.012, hem=None, path=None, parent="Hips", gather=0.0, cut=None, out=0.0, thick=0.0, body=None, center_pull=0.0, weights_top=0.05, seed=0, **looks):
-    """Cloth that hangs from the belt between two angles, with bones that let it swing. Hem gives how much shorter it is for each u, cut trims the sides for each v."""
+def panel(p, name, angles, height, length, flare=1.0, columns=13, rows=18, chains=2, joints=5, folds=3.0, fold_depth=0.018, clear=0.016, lift=0.012, hem=None, path=None, parent="Hips", gather=0.0, cut=None, out=0.0, thick=0.0, body=None, center_pull=0.0, still=0.0, seed=0, **looks):
+    """Cloth that hangs from the belt between two angles, with bones that let it swing. Hem gives how much shorter it is for each u, cut trims the sides for each v, still is the share at the top that lies on what is below it and does not swing."""
     body = body or p.limb_body("", "torso_legs")
     u = np.linspace(0, 1, columns)
     v = np.linspace(0, 1, rows)
@@ -341,7 +343,9 @@ def panel(p, name, angles, height, length, flare=1.0, columns=13, rows=18, chain
     grid += facing * (depth - grid @ facing)[..., None]
     points = grid.reshape(-1, 3)
     f = grid_faces(rows, columns)
-    uv = grid_uv(rows, columns) * (np.ptp(x), length)
+    # A torn hem is cut off, the weave above it stays level.
+    uv = grid_uv(rows, columns) * (np.ptp(x), 1)
+    uv[..., 1] *= lengths[np.minimum(f % columns, columns - 1)]
     fit = np.stack([np.tile(u, rows), np.repeat(1 - v, columns)], 1)
     # The chains of bones.
     w = np.zeros((len(points), len(p.sk.names) + chains * joints))
@@ -350,7 +354,7 @@ def panel(p, name, angles, height, length, flare=1.0, columns=13, rows=18, chain
         cu = (c + 0.5) / chains
         last = parent
         for j in range(joints):
-            s = j / joints
+            s = lerp(still, 1, j / joints)
             row, column = s * (rows - 1), cu * (columns - 1)
             i, k = int(row), int(column)
             q = lerp(grid[i, k], grid[i, min(k + 1, columns - 1)], column - k)
@@ -365,7 +369,7 @@ def panel(p, name, angles, height, length, flare=1.0, columns=13, rows=18, chain
     cs = np.clip(U * chains - 0.5, 0, chains - 1)
     c0 = np.floor(cs).astype(int)
     fc = smoothstep(0, 1, cs - c0)
-    js = V * joints - 0.5
+    js = np.maximum(V - still, 0) / (1 - still) * joints - 0.5
     for c, share_c in ((c0, 1 - fc), (np.minimum(c0 + 1, chains - 1), fc)):
         j0 = np.floor(js).astype(int)
         fj = js - j0

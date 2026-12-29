@@ -4,13 +4,13 @@ import math
 import numpy as np
 
 import garments as g
+import groom
 import hair as hairs
 import squad
 import surface
 from cast import soldier
-from cast.hadric import beard
 from finery import head_cloth
-from fitting import soften, thinned
+from fitting import press, soften, thinned
 from surface import smoothstep, sweep, unit
 
 grey, leather, dark = "#6f7075", "#5b3a22", "#33200f"
@@ -20,26 +20,34 @@ def make(source, aim):
     p = soldier.body(source, aim, "wat",
                      dict(muscle=0.72, weight=0.86, height=0.22, proportions=0.2, age=0.74, details={
                          "torso/torso-vshape": 0.0, "torso/torso-scale-horiz": 1.0, "torso/torso-scale-depth": 0.7, "torso/measure-shoulder-dist": 0.5, "stomach/stomach-pregnant": 0.25, "hip/hip-scale-horiz": 0.4, "arms/lowerarm-muscle": 0.6, "arms/upperarm-muscle": 0.5, "neck/neck-scale-horiz": 0.7, "neck/neck-scale-vert": -0.5,
-                         "legs/measure-upperleg-height": -0.4, "legs/measure-lowerleg-height": -0.3, "head/head-square": 0.7, "head/head-round": 0.3, "chin/chin-width": 0.8, "chin/chin-jaw-drop": 0.2, "cheek/cheek-bones": 0.5, "cheek/cheek-volume": 0.2, "nose/nose-width2": 0.8, "nose/nose-point-width": 0.9, "nose/nose-volume": 0.8, "nose/nose-hump": 0.35, "nose/nose-flaring": 0.4,
-                         "eyes/eye-scale": 0.1, "eyes/eye-bag": 0.7, "eyes/eye-eyefold-angle": 0.7, "eyebrows/eyebrows-trans": -0.6, "eyebrows/eyebrows-angle": -0.5, "ears/ear-scale": 0.5, "ears/r-ear-scale": -2.6, "ears/r-ear-wing": -1.0, "mouth/mouth-angles": -0.4}),
-                     dict(skin="#b87f5e", stubble=1.0, stubble_color="#77736c", blush=0.4, nose=0.7, lips="#9a6351", muscle=0.4, brow=dict(color="#a29c90", width=0.24, line=[(-0.74, 0.54), (-0.2, 0.72), (0.35, 0.86), (1.02, 0.50)]), layers=[squad.wrinkled(0.9, 0.9), scars]),
+                         "legs/measure-upperleg-height": -0.4, "legs/measure-lowerleg-height": -0.3, "head/head-square": 0.7, "head/head-round": 0.3, "chin/chin-width": 0.8, "chin/chin-jaw-drop": 0.2, "cheek/cheek-bones": 0.5, "cheek/cheek-volume": 0.2, "nose/nose-width2": 0.45, "nose/nose-point-width": 0.55, "nose/nose-volume": 0.35, "nose/nose-hump": 0.25, "nose/nose-flaring": 0.2,
+                         "eyes/eye-scale": 0.4, "eyes/eye-bag": 0.45, "eyes/eye-eyefold-angle": 0.5, "eyebrows/eyebrows-trans": -0.35, "eyebrows/eyebrows-angle": -0.15, "ears/ear-scale": 0.5, "ears/r-ear-scale": -2.6, "ears/r-ear-wing": -1.0, "mouth/mouth-angles": -0.2}),
+                     dict(skin="#b87f5e", stubble=1.0, stubble_color="#77736c", blush=0.28, nose=0.4, lips="#9a6351", muscle=0.4, brow=dict(color="#6b5b4a", width=0.15, line=[(-0.74, 0.54), (-0.2, 0.72), (0.35, 0.86), (1.02, 0.50)]), layers=[squad.wrinkled(0.6, 0.45), scars]),
                      eyes="#6d7a84", head=1.15, hands=1.18, feet=1.12, tall=1.71, seed=8, sole=0.02)
     # His belly reaches further ahead than his chest does.
     p.marks["bust"], p.marks["under"] = p.y("pit-0.09"), p.y("pit-0.13")
     p.eye_bones()
-    p.weapon_bones()
+    p.weapon_bones(squad.aslant)
     legs = soldier.trousers(p, "#54483c", bag=0.030, end=0.46, wrinkle=0.017)
     worn = soldier.shirt(p, "#a79c84", chest=0.35, bag=0.022, sleeve=0.42, slit=False, neck=[(0, "neck-0.045"), (35, "neck-0.022"), (80, "neck+0.004"), (140, "neck+0.016"), (180, "neck+0.014")])
     thinned(p, legs, 0.35)
     thinned(p, worn, 0.4)
+    before = len(p.pieces)
     for side, _ in g.sides:
         guard(p, side)
+    press(p, worn, p.pieces[before:], 0.006)
+    before = len(p.pieces)
     jerkin(p)
+    press(p, worn, p.pieces[before:], 0.006)
+    press(p, legs, p.pieces[before:], 0.008)
     belt(p)
+    before = len(p.pieces)
     squad.boots(p, "#4a3222", top=0.56, wrinkle=0.012, bulk=0.007)
+    press(p, legs, p.pieces[before:], 0.004)
     p.loose_below = p.y("chin")
     hair(p)
-    beard(p, 760, tones=("#3f3d39", "#63605b", "#96938c"), below=("#35332f", "#53504b"), size=1.35, seed=4, sides=3, width=0.95, rise=0.8)
+    groom.brows(p, ("#4a443b", "#857d70", "#b3aa9a"))
+    groom.beard(p, tones, cheeks=0.22, thick=0.0095, chin=0.015, long=0.042, ahead=0.30, lock=0.0115, depth=0.0036, tips=46, tip_length=0.045, seed=4, low=0.1, mustache=1.5, reach=0.08)
     cap(p)
     g.hold(p, g.sword())
     return p
@@ -90,6 +98,8 @@ def jerkin(p):
 
     s = p.shell(field, offset=padded, smooth=34, least=0.012, shape=quilt, material="cloth", color=grey, wear=0.8, dirt=1.0)
     soften(p, s, (0.112, p.y("pit-0.075"), p.joint["UpperChest"][2] + 0.14), 0.055, 30)
+    for down in (0.0, 0.045):
+        soften(p, s, p.apex + (0, -down, 0.03), 0.075, 60)
     p.trim(s, width=0.016, thick=0.010, material="leather", color=leather, wear=0.8)
     body = surface.Body(s.v, s.f, s.w)
     # It opens in front with four toggles, one of them lost.
@@ -122,16 +132,18 @@ def belt(p):
     p.place(g.stud(0.006, material="gold", color="#a8843e"), b.path[k] + b.out[k] * 0.060 + (0, -0.012, 0), out=b.out[k], snap=False, w=b.path_w[k])
 
 
+tones = ("#3b3833", "#7d776d", "#b9b2a4")
+
+
 def hair(p):
     """Grey hair that hangs out under the cap to the collar."""
-    h = hairs.Hair(p, "#66645f", tip="#8f8c86", root="#3e3c38", seed=6)
-    h.cap(shade=0.6)
-    roots = h.roots(170, high=30, front=88, jitter=0.5, margin=2)
-    away = lambda q, n: unit(np.stack([np.sign(q[:, 0]) * 0.18, -1.0 * np.ones(len(q)), -0.25 * np.ones(len(q))], 1))
-    r = h.random
-    paths = h.grow(roots, 0.115 * r.uniform(0.75, 1.2, len(roots)), lambda q, n: away(q, n) * 0.9 + n * 0.35 + r.normal(size=q.shape) * 0.14, away, gravity=0.25, clearance=0.014, stiff=0.75, step=0.011, face=False, spread=0.3)
-    h.locks(paths, 0.024, flat=0.40, segments=6, sides=5, wave=0.004, waves=1.6, taper=(0.6, 0.2), tip=0.0)
-    h.add()
+    line = ((0, 2.60), (22, 2.55), (30, 2.0), (37, 1.35), (42, 0.95), (45, 0.35), (48, -0.75), (56, -0.80), (59, 0.35), (68, 0.80), (86, 0.80), (97, 0.0), (106, -1.2), (119, -2.4), (150, -3.0), (180, -3.15))
+    comb = lambda q: np.stack([0.15 * q.side, -1.0 + 0 * q.x, -0.45 * smoothstep(130, 60, q.angle)], 1)
+    below = lambda q: smoothstep(1.7, 0.9, q.high)
+    mass = groom.crop(p, tones, line, comb, lambda q: 0.002 + 0.0085 * below(q) * smoothstep(40, 62, q.angle), lock=0.012, depth=0.0036, reach=0.08, seed=6)
+    way = lambda q, m: unit(np.stack([np.sign(q[:, 0]) * 0.12, -1.0 + 0 * q[:, 0], -0.25 + 0 * q[:, 0]], 1))
+    eye = p.h.joint("joint-l-eye")
+    groom.layers(p, mass, way, tones, ((-0.4, 1.2, 40, 0.085, 0.0135, 0.0015, dict(where=lambda v: v[:, 2] < eye[2] - 0.115)), (-2.8, -0.4, 34, 0.070, 0.0125, 0.0012, dict(away=0.10))), seed=6)
 
 
 def cap(p):
@@ -139,13 +151,13 @@ def cap(p):
     h = hairs.Hair(p, "#808080", seed=1)
     edge = lambda a: np.interp(abs(a), [0, 40, 75, 100, 130, 180], [30, 29, 27, 25, 12, 4]) + 4 * math.sin(math.radians(a))
     ridge = lambda q: np.exp(-(np.abs(q[:, 0] - h.center[0]) / 0.007) ** 2) + np.exp(-(np.abs(q[:, 2] - h.center[2]) / 0.007) ** 2)
-    head_cloth(p, h, edge, lambda q, v: 0.020 + 0.006 * np.sin(np.pi * v) + 0.0035 * ridge(q), rows=16, columns=72, thick=0.005, material="leather", color=leather, wear=0.9, dirt=0.9)
+    head_cloth(p, h, edge, lambda q, v: 0.011 + 0.009 * np.sin(np.pi * v) + 0.0035 * ridge(q), rows=16, columns=72, thick=0.005, material="leather", color=leather, wear=0.9, dirt=0.9)
     a = np.linspace(-180, 180, 64, endpoint=False)
     rim, out = [], []
     for x in a:
         e, y = math.radians(edge(x) + 1.5), math.radians(x)
         d = np.array([math.sin(y) * math.cos(e), math.sin(e), math.cos(y) * math.cos(e)])
-        rim.append(h.center + d * ((h.head.outer(h.center, d, 0.4) or 0.1) + 0.022))
+        rim.append(h.center + d * ((h.head.outer(h.center, d, 0.4) or 0.1) + 0.012))
         out.append(d)
     rim, out = np.array(rim), np.array(out)
     for _ in range(3):
@@ -158,7 +170,7 @@ beats = {"Swing": 0.41, "BlockHit": 0.05, "Overrun": (0.26, 0.96, 1.76), "Fall":
 
 
 def acts(p, libraries):
-    """Feet apart, belly first, nothing to prove. When it starts he is lower, closer and quicker than anybody expects."""
+    """Feet apart, square on both of them, nothing to prove. When it starts he is lower, closer and quicker than anybody expects."""
     import brawls
     from act import breathe, change
     from brawls import told
@@ -167,20 +179,21 @@ def acts(p, libraries):
     from moves import wave
     from squad import carried_low, free
 
-    f = Fighter(p, libraries, 0.775)
-    thumb_in_belt = free((0.172, 0.590, 0.135), (-0.62, -0.60, 0.50), (-0.6, 0.1, -0.8), (1.0, 0.0, -0.45), 0.55)
-    stand = change(f.rest, hips=(0.0, -0.020, 0.016), turn=(6, -5, 0), spine=(-3, -1, 0), look=(-2, 9, -4), shoulders=(-2, -2), shaft=carried_low((-0.215, 0.440, 0.050), (0.02, -0.62, 0.78), (-0.9, 0.1, -0.5)), left=thumb_in_belt,
-                   left_foot=dict(at=(0.118, 0.020), yaw=30, pole=(0.3, 0, 1)), right_foot=dict(at=(-0.112, 0.0), yaw=-28, pole=(-0.3, 0, 1)))
-    stand = f.settled(stand)
-    in_beard = free((0.070, 0.755, 0.175), (-0.45, 0.85, 0.00), (-0.25, -0.05, -0.95), (0.8, -0.8, 0.1), 0.35)
+    f = Fighter(p, libraries, 0.775, squad.held_up)
+    thumb_in_belt = free((0.172, 0.590, 0.135), (-0.62, -0.60, 0.50), (-0.6, 0.1, -0.8), (1.0, 0.0, -0.45), 0.55, hips=1.0)
+    stand = change(f.rest, slant=squad.aslant, hips=(0.0, -0.007, 0.0), turn=(6, 1, 0), spine=(-3, 7, 0), look=(-2, 4, -3), shoulders=(-2, -2), shaft=carried_low(f, (-0.05, -0.78, 0.62), out=0.20, pole=(-0.8, 0, -0.8)), left=thumb_in_belt,
+                   left_foot=dict(at=(0.100, 0.022), yaw=24, pole=(0.2, 0, 1)), right_foot=dict(at=(-0.094, 0.0), yaw=-22, pole=(-0.2, 0, 1)))
+    stand = f.touching(f.settled(stand), "trunk")
+    # The hand goes with the head while it is in the beard.
+    in_beard = f.touching(change(stand, left=free((0.062, 0.782, 0.170), (-0.72, 0.62, -0.10), (-0.25, 0.10, -0.95), (0.8, -0.8, 0.1), 0.35, head=1.0), look=(3, 5, 5)), "head", deep=0.008, grips=(0.2, 0.8))["left"]
 
     def waits(t, q):
         q = breathe(q, t, 3.0, 2.0)
         rock = bump(t, 0.3, 1.9, 0.35)
         scratch = bump(t, 2.95, 3.85, 0.15)
         look = bump(t, 4.6, 5.7, 0.3)
-        return nudge(q, hips=(0.004 * wave(t, 6.0), 0, 0.012 * rock * wave(t, 0.8)), turn=(0, 1.5 * rock * wave(t, 0.8), 0), look=(24 * look, 2 * scratch, 4 * scratch - 3 * look), left=(0, 0.007 * scratch * wave(t, 0.2), 0.003 * scratch * wave(t, 0.2, 0.25)))
-    f.add("Idle", 6.0, squad.round_of([(0, stand, "flow"), (2.15, stand, "hold"), (2.80, change(stand, left=in_beard, look=(4, 2, 6)), "hold"), (3.95, change(stand, left=in_beard, look=(-2, 4, 5)), "hold"), (4.6, stand, "hold"), (6.0, stand, "flow")]), tune=waits)
+        return nudge(q, hips=(0.004 * wave(t, 6.0) + 0.010 * rock * wave(t, 1.6), 0, 0.004 * rock * wave(t, 0.8)), turn=(0, 0.6 * rock * wave(t, 0.8), 1.2 * rock * wave(t, 1.6)), look=(24 * look, 2 * scratch, 4 * scratch - 3 * look), left=(0.002 * scratch * wave(t, 0.4), 0.006 * scratch * wave(t, 0.4, 0.25), 0))
+    f.add("Idle", 6.0, squad.round_of([(0, stand, "flow"), (2.15, stand, "hold"), (2.80, change(stand, left=in_beard, look=(4, 3, 5)), "hold"), (4.05, change(stand, left=in_beard, look=(-2, 5, 4)), "hold"), (4.6, stand, "hold"), (6.0, stand, "flow")]), tune=waits)
 
     fist_up = free((0.195, 0.725, 0.215), (-0.35, 0.60, 0.70), (-0.75, 0.05, -0.65), (0.8, -0.8, -0.1), 1.0)
     ready = change(f.rest, hips=(0.0, -0.088, -0.004), turn=(28, 12, 0), spine=(-12, 14, 0), look=(0, 4, 4), shoulders=(8, 6), shaft=dict(at=(-0.128, 0.610, 0.235), along=(0.10, 0.62, 0.78), edge=(0, -0.78, 0.62), on="chest", right_pole=(-0.9, -0.6, -0.3)), left=fist_up,
@@ -194,6 +207,7 @@ def acts(p, libraries):
                   tune=lambda t, q: breathe(q, t, 1.8, 1.4))
     soldier.gaits(f, walk=1.2, run=0.76667, stoop=0, sway=8, twist=8, chest=4, line=0.25, bounce=0.005, knees=0.05, more=lambda t, q: nudge(q, turn=(0, 0, 2.5 * wave(t, 1.2 if q["shaft"]["at"][1] < 0.52 else 0.76667, 0.5)), spine=(0, 0, 0)))
     soldier.swing(f, ready, wide=0.95, stumble=0.35, crouch=0.03)
+    soldier.struck(f, ready, 0.75)
     block = change(ready, clasp=1.0, hips=(0.0, -0.105, 0.0), turn=(18, 12, 0), spine=(-6, 16, 0), look=(4, 4, 6), shoulders=(8, 8), shaft=dict(at=(-0.098, 0.725, 0.250), along=(0.66, 0.74, 0.10), edge=(-0.05, 0.0, 1), left=-0.072, right_pole=(-0.9, -0.7, 0.0), left_pole=(0.7, -0.9, -0.2)))
     soldier.guard(f, block, length=1.8, push=0.45)
 

@@ -53,7 +53,13 @@ def fist(actor, side, spot, thumb, fingers, **more):
     s = 1 if side == "Left" else -1
     turned = frame_map(ahead, np.array([s, 0, 0.0]), thumb, fingers)
     at = np.asarray(spot, float) - turned @ fist_offset(actor.sk, side) / actor.tall
-    return {**dict(at=tuple(at), thumb=tuple(unit(thumb)), fingers=tuple(unit(fingers)), lead="thumb", grip=1.0), **more}
+    return {**dict(at=tuple(at), thumb=tuple(unit(thumb)), fingers=tuple(unit(fingers)), lead="thumb", grip=1.0, hips=0.0, head=0.0), **more}
+
+
+def leaning(along, knuckles, slant):
+    """Where the thumb and the knuckles of a fist point that holds a shaft leaning forward by some degrees."""
+    c, s = math.cos(math.radians(slant)), math.sin(math.radians(slant))
+    return along * c - knuckles * s, along * s + knuckles * c
 
 
 def angle_about(axis, start, end):
@@ -78,8 +84,15 @@ def two_hands(actor, pose, base=None):
         hands.append(("Left", spot + along * k["left"] / actor.tall, along * (1 - 2 * k.get("left_flip", 0)), k.get("left_roll"), tuple(k.get("left_pole", (0.5, -0.7, -0.4)))))
     rolls = [h[3] if h[3] is not None else 0.0 for h in hands]
     out = pose
+    slant = pose.get("slant", 0.0)
     for turn in range(3):
-        out = change(out, **{side.lower(): fist(actor, side, there, thumb, turn_about(along, roll) @ edge, pole=pole, on=on) for (side, there, thumb, _, pole), roll in zip(hands, rolls)}, weapon_r=(-rolls[0], old[1], old[2]))
+        goals = {}
+        for (side, there, thumb, _, pole), roll in zip(hands, rolls):
+            knuckles = turn_about(along, roll) @ edge
+            if side == "Right" and slant:
+                thumb, knuckles = leaning(thumb, knuckles, slant)
+            goals[side.lower()] = fist(actor, side, there, thumb, knuckles, pole=pole, on=on)
+        out = change(out, **goals, weapon_r=(-rolls[0], old[1], old[2]))
         if turn == 2 or all(h[3] is not None for h in hands):
             break
         D, root = actor.solve(out, base)
@@ -108,22 +121,19 @@ def with_shaft(actor, tune=None):
 
 
 def respace(actor, pose, side, on, **more):
-    """The same place of a hand, told in another space: to go from a pose on the chest to one in the world without a jump."""
+    """The same place of a hand, told in another space: to go from a pose on the chest to one in the world without a jump. Hips and head are the shares of a hand on the chest that go with those."""
     full = two_hands(actor, pose)
     D, root = actor.solve(full)
     spots = actor.spots(D, root)
     hand = I[f"{side}Hand"]
     s = 1 if side == "Left" else -1
-    anchor = {"chest": I["UpperChest"], "hips": 0}.get(on)
-    if anchor is None:
-        around, at = np.eye(3), spots[hand]
-    else:
-        around = D[anchor]
-        at = actor.t[anchor] + around.T @ (spots[hand] - spots[anchor])
+    shares = {k: more.pop(k, 0.0) for k in ("hips", "head")}
+    bend, start, around = actor.space(D, spots, dict(on=on, **shares))
+    at = np.linalg.inv(bend) @ (spots[hand] - start)
     upper, lower = I[f"{side}UpperArm"], I[f"{side}LowerArm"]
     middle = (spots[upper] + spots[hand]) / 2
     elbow = spots[lower] - middle
-    goal = {k: v for k, v in full[side.lower()].items() if k in ("grip", "point", "thumb_grip", "lead")}
+    goal = {**{k: v for k, v in full[side.lower()].items() if k in ("grip", "point", "thumb_grip", "lead")}, **shares}
     goal.update(at=tuple(at / actor.tall), thumb=tuple(around.T @ D[hand] @ ahead), fingers=tuple(around.T @ D[hand] @ np.array([s, 0, 0.0])), pole=tuple(around.T @ unit(elbow)), on=on)
     return {**goal, **more}
 
@@ -135,7 +145,7 @@ def shaft_of(actor, pose, on="world"):
     spots = actor.spots(D, root)
     hand = I["RightHand"]
     at = spots[hand] + D[hand] @ fist_offset(actor.sk, "Right")
-    rest = D[hand] @ actor.sk.rest[actor.sk.names.index("WeaponR")] @ rotation(*full.get("weapon_r", (0, 0, 0)))
+    rest = D[hand] @ actor.sk.rest[actor.sk.names.index("WeaponR")] @ rotation(0, full.get("slant", actor.aslant) - actor.aslant, 0) @ rotation(*full.get("weapon_r", (0, 0, 0)))
     anchor = {"chest": I["UpperChest"], "hips": 0}.get(on)
     if anchor is not None:
         around = D[anchor]

@@ -2,12 +2,12 @@
 import numpy as np
 
 import garments as g
-import hair as hairs
+import groom
 import squad
 from cast import soldier
 from cast.jory import twin
 from fitting import fringe, thinned
-from surface import smoothstep, unit
+from surface import lerp, smoothstep
 
 red = "#a32a1e"
 
@@ -15,7 +15,7 @@ red = "#a32a1e"
 def make(source, aim):
     p = twin(source, aim, "tam")
     p.eye_bones()
-    p.weapon_bones()
+    p.weapon_bones(squad.aslant)
     legs = soldier.trousers(p, "#59493a", bag=0.024, wrinkle=0.015)
     worn = vest(p)
     thinned(p, legs, 0.4)
@@ -59,14 +59,9 @@ def kerchief(p):
 
 def cropped(p):
     """Hair as short as a brush."""
-    h = hairs.Hair(p, "#7e3f1c", tip="#a7622f", root="#5c2a10", seed=11)
-    h.cap(lift=0.0045, shade=0.95)
-    roots = h.roots(620, jitter=0.6, margin=1.0)
-    r = h.random
-    ahead = lambda q, n: unit(np.stack([q[:, 0] * 0, -0.15 + 0 * q[:, 0], 0.35 * smoothstep(-0.05, 0.05, q[:, 2] - h.center[2])], 1) + n * 0.9)
-    paths = h.grow(roots, 0.017 * r.uniform(0.7, 1.25, len(roots)), lambda q, n: ahead(q, n) + r.normal(size=q.shape) * 0.22, ahead, gravity=0.0, clearance=0.003, stiff=0.9, step=0.005, face=False, spread=0.1)
-    h.locks(paths, 0.0085, flat=0.8, segments=3, sides=4, taper=(0.9, 0.35), tip=0.0)
-    h.add()
+    line = ((0, 2.35), (12, 2.48), (22, 2.40), (30, 1.95), (37, 1.35), (42, 0.95), (46, 0.35), (49, -0.35), (56, -0.40), (59, 0.35), (68, 0.85), (86, 0.85), (97, 0.05), (106, -1.2), (119, -2.4), (150, -2.8), (180, -2.9))
+    comb = lambda q: np.stack([0.1 + 0 * q.x, lerp(-0.6 + 0.4 * smoothstep(1.2, 2.8, q.high), 1.0, smoothstep(105, 150, q.angle)), 1.0 + 0 * q.x], 1)
+    groom.crop(p, ("#4a210e", "#7e3f1c", "#a3622f"), line, comb, lambda q: 0.0042 + 0.0035 * smoothstep(1.0, 3.0, q.high), lock=0.0052, depth=0.0016, reach=0.017, ragged=0.0035, seed=11)
 
 
 beats = {"Swing": 0.41, "BlockHit": 0.05, "Fall": 0.62}
@@ -82,12 +77,13 @@ def acts(p, libraries):
     from moves import wave
     from squad import carried_low, free
 
-    f = Fighter(p, libraries, 0.775)
+    f = Fighter(p, libraries, 0.775, squad.held_up)
     hanging = free((0.205, 0.498, 0.030), (-0.02, -0.97, 0.22), (-0.95, 0.0, 0.1), (0.7, 0.1, -0.9), 0.75)
-    stand = change(f.rest, hips=(0.0, -0.012, 0.004), turn=(8, 2, 0), spine=(-2, 5, 0), look=(4, 8, 0), shoulders=(-4, -4), shaft=carried_low((-0.205, 0.470, 0.045), (-0.02, -0.72, 0.68)), left=hanging,
+    stand = change(f.rest, slant=squad.aslant, hips=(0.0, -0.012, 0.004), turn=(8, 2, 0), spine=(-2, 5, 0), look=(4, 8, 0), shoulders=(-4, -4), shaft=carried_low(f, (-0.04, -0.76, 0.65), out=0.18), left=hanging,
                    left_foot=dict(at=(0.092, 0.012), yaw=20, pole=(0.2, 0, 1)), right_foot=dict(at=(-0.092, 0.0), yaw=-20, pole=(-0.2, 0, 1)))
     stand = f.settled(stand)
     at_neck = free((0.105, 0.830, -0.030), (-0.75, 0.25, -0.60), (-0.45, 0.0, 0.9), (0.95, 0.30, 0.20), 0.25)
+    at_neck = f.touching(change(stand, left=at_neck, look=(14, 16, -7), spine=(-4, 8, 0)), "head", deep=0.004)["left"]
 
     def quiet(t, q):
         q = breathe(q, t, 2.5, 1.5)
@@ -103,14 +99,15 @@ def acts(p, libraries):
     squad.talking(f, "Talk", 4.0, stand, [(0.55, dict(look=(8, 12, 2), spine=(0, 7, 0)), "flow"), (1.00, dict(left=small(0.190, 0.590), look=(2, 2, 6), spine=(2, 5, 0), shoulders=(12, 10)), "flow"), (1.30, dict(left=small(0.205, 0.580), look=(0, 4, 8), spine=(2, 5, 0), shoulders=(16, 14)), "hold"), (1.80, dict(look=(6, 10, 0)), "flow"),
                                           (2.45, dict(left=at_neck, look=(16, 16, -8), spine=(-4, 8, 0)), "hold"), (2.75, dict(left=nudge(dict(left=at_neck), left=(0.008, -0.010, 0.0))["left"], look=(14, 17, -7), spine=(-4, 8, 0)), "flow"), (3.05, dict(left=at_neck, look=(10, 12, -6), spine=(-4, 7, 0)), "hold")],
                   tune=lambda t, q: breathe(q, t, 2.0, 1.2))
-    soldier.gaits(f, walk=1.16667, run=0.73333, stoop=6, sway=5, twist=8, chest=3, line=0.35, bounce=0.004, along=(0.0, -0.60, 0.80), carried=(-0.25, -0.10, 0.96),
+    soldier.gaits(f, walk=1.16667, run=0.73333, stoop=6, sway=5, twist=8, chest=3, line=0.35, bounce=0.004, along=(-0.04, -0.70, 0.71), carried=(-0.25, -0.10, 0.96),
                   left=dict(at=(0.210, 0.500, 0.045), pole=(0.8, 0.05, -0.9), fingers=(-0.05, -0.98, 0.2), thumb=(-0.35, 0.2, 1), grip=0.85, on="chest"))
     soldier.swing(f, ready, wide=1.05, stumble=0.6, crouch=0.015)
+    soldier.struck(f, ready, 0.85)
     soldier.guard(f, change(ready, clasp=1.0, hips=(0.0, -0.085, 0.0), turn=(16, 8, 0), spine=(-6, 13, 0), look=(4, 8, 4), shoulders=(10, 10), shaft=dict(at=(-0.095, 0.720, 0.250), along=(0.60, 0.79, 0.10), edge=(-0.05, 0.0, 1), left=-0.072, right_pole=(-0.9, -0.7, 0.0), left_pole=(0.7, -0.9, -0.2))), length=1.8, push=0.6)
 
     # On one knee, his hand up to his brother.
     up = free((0.030, 0.575, 0.375), (-0.10, 0.32, 0.94), (-0.55, -0.80, 0.20), (0.7, -0.7, 0.0), 0.08, on="world")
-    reach = change(f.rest, hips=(0.0, -0.262, -0.020), turn=(-12, 12, 0), spine=(-14, 14, -4), look=(-2, -12, 5), shoulders=(20, 2), shaft=dict(at=(-0.235, 0.235, 0.090), along=(-0.20, -0.22, 0.95), edge=(0, -0.95, -0.22), on="world", right_pole=(-0.8, 0.3, -0.6)), left=up,
+    reach = change(f.rest, slant=squad.aslant, hips=(0.0, -0.262, -0.020), turn=(-12, 12, 0), spine=(-14, 14, -4), look=(-2, -12, 5), shoulders=(20, 2), shaft=dict(at=(-0.235, 0.235, 0.090), along=(-0.20, -0.22, 0.95), edge=(0, -0.95, -0.22), on="world", right_pole=(-0.8, 0.3, -0.6)), left=up,
                    left_foot=dict(at=(0.095, 0.140), yaw=10, pole=(0.2, 0, 1)), right_foot=dict(at=(-0.092, -0.265), yaw=-8, pitch=72, pole=(-0.25, -0.5, 1)))
 
     def stretching(t, q):

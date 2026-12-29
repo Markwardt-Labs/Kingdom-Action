@@ -46,7 +46,10 @@ internal sealed class Playhouse
     {
         SceneTree tree = scene.GetTree();
 
-        for (double passed = 0; passed < seconds; passed += scene.GetProcessDeltaTime())
+        // The world passes over no more than this in one frame either, however slow the machine is.
+        double most = 0.1;
+
+        for (double passed = 0; passed < seconds; passed += Math.Min(scene.GetProcessDeltaTime(), most))
         {
             if (isDone())
             {
