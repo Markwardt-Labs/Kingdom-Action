@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>First blood: the first of the Chain legion on the balcony of the great stair, and the knight who stays behind on it.</summary>
 internal sealed class FirstBloodBeat : IBeat

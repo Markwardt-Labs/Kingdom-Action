@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A weight on a short spring that follows a place. It lags when the place changes its speed, swings past it and comes to rest on it again.</summary>
 /// <param name="rate">How many times a second it swings.</param>

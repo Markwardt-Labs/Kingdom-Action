@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The sword of an ordinary soldier without a hand around it. Its point is at the origin and its hilt above.</summary>
 internal sealed partial class SwordModel : Node3D

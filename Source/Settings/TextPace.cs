@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>How fast talk is written out.</summary>
 internal enum TextPace

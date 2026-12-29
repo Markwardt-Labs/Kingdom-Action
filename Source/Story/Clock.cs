@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The time of a world, which everything that waits in it waits by. When the world stands still, so do they.</summary>
 internal sealed class Clock

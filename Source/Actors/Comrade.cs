@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>One of the squad: follows the hero, fights beside him, and falls when the story says so.</summary>
 internal sealed partial class Comrade : Actor

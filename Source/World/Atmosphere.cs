@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Shows the air of a place: its sky, its light and its haze. Going from one place to another blends them.</summary>
 internal sealed partial class Atmosphere : Node3D

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>How the game sits on the screen.</summary>
 internal enum ScreenMode

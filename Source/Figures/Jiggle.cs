@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Lets the soft parts of a body bounce after it has moved, for a body that has bones for them.</summary>
 internal sealed class Jiggle

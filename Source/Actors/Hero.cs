@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The hero, first as an ordinary soldier and then as the champion the Wellstone made of him.</summary>
 internal sealed partial class Hero : Actor

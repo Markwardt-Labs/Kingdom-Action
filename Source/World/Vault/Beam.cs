@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The beam that bars the gate from inside, once the vault begins to come down.</summary>
 internal sealed partial class Beam : Node3D, IFixture

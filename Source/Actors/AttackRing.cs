@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Sees to it that only a few of a crowd strike at the same time.</summary>
 /// <param name="most">How many may strike at once.</param>

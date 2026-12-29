@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Shows painted pictures with a text below them, one after the other.</summary>
 /// <param name="kit">Everything the screens share.</param>

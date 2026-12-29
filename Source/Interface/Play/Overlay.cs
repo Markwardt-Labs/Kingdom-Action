@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Everything that is drawn over the world while the game is played.</summary>
 internal sealed partial class Overlay : CanvasLayer

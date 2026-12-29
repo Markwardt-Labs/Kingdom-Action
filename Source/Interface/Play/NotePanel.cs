@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Names the place the hero has come to, and tells when the game has been saved.</summary>
 /// <param name="kit">Everything the screens share.</param>

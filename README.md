@@ -2,7 +2,7 @@
 [![Build](https://github.com/Markwardt-Labs/Kingdom-Action/actions/workflows/build.yml/badge.svg)](https://github.com/Markwardt-Labs/Kingdom-Action/actions/workflows/build.yml)
 [![Coverage](.github/badges/badge_linecoverage.svg)](https://github.com/Markwardt-Labs/Kingdom-Action/actions/workflows/build.yml)
 
-# Kingdom Action
+# Maximum Might
 
 A third person action platformer in a heavy metal medieval fantasy, built with Godot 4.7.2 and C#. The kingdom of Valdrenn is falling, and six tired soldiers are sent into the Founder's Vault to fetch the one thing that might save it. One of them walks out again, a good deal larger. The prologue can be played from its first shot to the campfire outside the temple, and a hall of heroes shows every companion of the story to come with all of their movements. Everything in it is original. What it is built from is listed in [Assets/README.md](Assets/README.md) and [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
@@ -15,8 +15,8 @@ A third person action platformer in a heavy metal medieval fantasy, built with G
 
 Download the `.zip` for your platform from the latest [Release](https://github.com/Markwardt-Labs/Kingdom-Action/releases/latest) and extract the whole of it. The program needs the files and folders beside it.
 
-- **Windows** - extract `KingdomAction-windows.zip` and run `KingdomAction.exe`.
-- **Linux** - extract `KingdomAction-linux.zip`, mark the program executable if needed (`chmod +x KingdomAction.x86_64`), and run it.
+- **Windows** - extract `MaximumMight-windows.zip` and run `MaximumMight.exe`.
+- **Linux** - extract `MaximumMight-linux.zip`, mark the program executable if needed (`chmod +x MaximumMight.x86_64`), and run it.
 
 ## Documentation
 

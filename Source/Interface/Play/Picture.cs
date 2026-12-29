@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A painted picture and the text below it.</summary>
 /// <param name="Image">The picture.</param>

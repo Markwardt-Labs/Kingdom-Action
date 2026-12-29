@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A dark side of the picture that letters can be read on.</summary>
 /// <param name="isRight">Whether it is darkest at the right.</param>

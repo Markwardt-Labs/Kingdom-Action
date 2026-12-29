@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Draws the picture as the player has set it.</summary>
 internal interface IGraphics

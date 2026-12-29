@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Draws the bubbles that everything in the story is said in: parchment in a thick line of the speaker's color, with a bent tail to whoever speaks.</summary>
 /// <param name="ui">The colors and fonts.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Turns around the vertical, for telling which way somebody looks. The temple leads to the north, into the mountain.</summary>
 internal static class Compass

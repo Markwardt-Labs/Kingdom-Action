@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The pieces of music. Each is a file of the same name in <c>Assets/Audio/Music/</c>.</summary>
 internal enum Tune

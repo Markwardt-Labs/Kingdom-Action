@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A black sheet over everything, for going from one screen to another.</summary>
 internal sealed partial class Veil : CanvasLayer

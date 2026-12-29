@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What a swung blade leaves behind in the air for a moment.</summary>
 internal sealed partial class BladeTrail : MeshInstance3D

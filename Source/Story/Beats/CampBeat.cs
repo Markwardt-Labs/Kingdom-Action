@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The campfire: five swords in the ground, and a man who sits down between them. The end for now.</summary>
 internal sealed class CampBeat : IBeat

@@ -14,7 +14,7 @@ class Glb:
     """One file being put together."""
 
     def __init__(self):
-        self.json = {"asset": {"version": "2.0", "generator": "Kingdom Action"}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "accessors": [], "bufferViews": [], "buffers": [{}]}
+        self.json = {"asset": {"version": "2.0", "generator": "Maximum Might"}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "accessors": [], "bufferViews": [], "buffers": [{}]}
         self.parts, self.size = [], 0
         self.materials = {}
 

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The walls and floors of the temple, or of a few parts of it, in one of its two states. Parts that cannot be seen from where the hero is are not drawn.</summary>
 internal sealed partial class VaultShell : Node3D

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Letters to pick with a gamepad, for those who have no keyboard at hand.</summary>
 internal sealed partial class LetterBoard : SheetPanel

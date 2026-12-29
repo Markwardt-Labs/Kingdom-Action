@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Reborn: the first fight in the new body, one or two at a time, and then all of them.</summary>
 internal sealed class RebornBeat : IBeat

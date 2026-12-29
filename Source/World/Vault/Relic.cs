@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The Wellstone: glows as long as there is something in it.</summary>
 internal sealed partial class Relic : Node3D, IFixture

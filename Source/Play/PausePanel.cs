@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What can be done while the game stands still.</summary>
 internal sealed partial class PausePanel : Control

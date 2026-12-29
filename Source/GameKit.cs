@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Everything the screens of the game share.</summary>
 /// <param name="Settings">What the player has set.</param>

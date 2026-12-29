@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A few minions who stand about until the hero comes near enough, and then go for him together.</summary>
 internal sealed partial class Ambush : Node3D, IFixture

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Explains the controls when they are needed, and says what can be done with something nearby.</summary>
 /// <param name="kit">Everything the screens share.</param>

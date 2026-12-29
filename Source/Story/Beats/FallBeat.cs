@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The fall: painted pictures of how it came to this.</summary>
 internal sealed class FallBeat : IBeat

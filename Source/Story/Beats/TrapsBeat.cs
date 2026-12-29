@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The way out begins: darts, blades and broken floors in the rooms he ran through before.</summary>
 internal sealed class TrapsBeat : IBeat

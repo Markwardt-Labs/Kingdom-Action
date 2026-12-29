@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Which files each sound picks from, and how loud they are.</summary>
 internal sealed class NoiseBook

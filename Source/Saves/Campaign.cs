@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>One playthrough, as it is kept on disk.</summary>
 internal sealed record Campaign

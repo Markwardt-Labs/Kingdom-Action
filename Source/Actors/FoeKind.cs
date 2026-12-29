@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>One kind of minion.</summary>
 /// <param name="Who">Whose body it has.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The safe points of the story, in order. They are kept in campaigns, so new ones go at the end of a chapter with a number of their own and none is given another meaning.</summary>
 internal enum StoryPoint

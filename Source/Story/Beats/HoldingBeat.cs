@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Holding the line: the platform on the causeway, where Hob does not raise his sword and Old Wat does.</summary>
 internal sealed class HoldingBeat : IBeat

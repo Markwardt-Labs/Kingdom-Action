@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A plain soldier's sword that stands in the ground, or lies where somebody has dropped it.</summary>
 internal sealed partial class PlantedSword : Node3D, IFixture

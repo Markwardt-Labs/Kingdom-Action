@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Plays the whole story by itself: knows the way in and the way out, jumps where it has to, waits for blades, fights and does what is offered.</summary>
 internal sealed class Walker : IPilot

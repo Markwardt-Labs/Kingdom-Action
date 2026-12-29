@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Everybody who has a body in the game, in the order the hall of heroes shows them.</summary>
 internal interface ICastBook

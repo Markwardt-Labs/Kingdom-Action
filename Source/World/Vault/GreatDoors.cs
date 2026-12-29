@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The two leaves of the temple's gate.</summary>
 internal sealed partial class GreatDoors : Node3D, IFixture

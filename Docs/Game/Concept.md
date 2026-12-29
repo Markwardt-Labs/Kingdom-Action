@@ -1,6 +1,6 @@
 # Concept
 
-**Working title:** Kingdom Action
+**Title:** Maximum Might
 
 ## The documents
 

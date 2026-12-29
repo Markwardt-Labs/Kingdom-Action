@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Everything in the temple that moves or burns, put up for one of its two states.</summary>
 /// <param name="world">The world the temple stands in.</param>

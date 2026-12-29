@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>One way to strike.</summary>
 /// <param name="Clip">The movement.</param>

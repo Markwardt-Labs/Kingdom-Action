@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The camera that follows the hero, keeps out of the walls, watches whoever he has locked on to, and shows the pictures of scenes.</summary>
 internal sealed partial class ChaseCamera : Camera3D

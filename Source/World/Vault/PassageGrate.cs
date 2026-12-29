@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A grate before one of the passages around the chamber of the Wellstone.</summary>
 internal sealed partial class PassageGrate : Node3D, IFixture

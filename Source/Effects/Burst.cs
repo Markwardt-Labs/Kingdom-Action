@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The kinds of small things that fly about for a moment.</summary>
 internal enum Burst

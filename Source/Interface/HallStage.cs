@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A place in the temple where somebody stands to be looked at from all sides.</summary>
 internal sealed partial class HallStage : Node3D

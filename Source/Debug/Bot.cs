@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Plays by itself: goes from place to place, and fights whoever is in the way.</summary>
 internal sealed class Bot : IPilot

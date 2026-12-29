@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The minions of the Chain legion.</summary>
 internal sealed class FoeBook

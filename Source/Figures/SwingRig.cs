@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Lets hair and cloth of a body swing, and keeps them out of it.</summary>
 internal sealed class SwingRig

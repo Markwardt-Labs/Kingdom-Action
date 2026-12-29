@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Lights fires: flames, sparks, the light they throw and the sound they make.</summary>
 /// <param name="sounds">Where the sounds go.</param>

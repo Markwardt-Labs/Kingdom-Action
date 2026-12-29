@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Notes what would be heard, and plays nothing.</summary>
 internal sealed class QuietSounds : ISounds

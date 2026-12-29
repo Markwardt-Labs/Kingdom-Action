@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The air and the light of a place, apart from its fires.</summary>
 internal sealed record Air

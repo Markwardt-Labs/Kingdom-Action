@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The bars above and below the picture while a scene plays, with the way to leave it.</summary>
 /// <param name="kit">Everything the screens share.</param>

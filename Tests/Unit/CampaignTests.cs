@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Tests how campaigns are named and written down.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

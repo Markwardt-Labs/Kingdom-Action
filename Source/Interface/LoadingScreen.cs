@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What is seen while models are loaded: the title, a bar and a few words.</summary>
 internal sealed partial class LoadingScreen : Control

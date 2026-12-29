@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Keeps the player's campaigns between runs of the game, in a few places.</summary>
 internal interface ICampaignStore

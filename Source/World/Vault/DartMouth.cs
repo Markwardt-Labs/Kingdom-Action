@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A stone mouth in the wall that spits a dart now and then, after it has glowed for a moment.</summary>
 internal sealed partial class DartMouth : Node3D, IFixture, IPeril

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What the safe points are called where campaigns are listed.</summary>
 internal interface IPlaceNames

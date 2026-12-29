@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The materials of characters: which shader draws which part, and how the player's colors are laid over it.</summary>
 /// <param name="palette">The colors the hero can be given.</param>

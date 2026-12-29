@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Makes the bodies of everybody in the game.</summary>
 internal interface IFigureStore

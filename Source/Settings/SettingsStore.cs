@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What the player has set, kept between runs of the game.</summary>
 internal interface ISettingsStore

@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Uses the game by itself and takes pictures of it, to look at everything without anybody playing.</summary>
 /// <param name="screens">The screens of the game.</param>

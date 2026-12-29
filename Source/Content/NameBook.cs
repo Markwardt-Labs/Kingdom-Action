@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Names for a soldier whose player has none in mind.</summary>
 internal sealed class NameBook

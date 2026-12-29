@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>How the hero, his comrades and the dark army strike.</summary>
 internal sealed class BlowBook

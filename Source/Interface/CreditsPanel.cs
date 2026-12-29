@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Who made the game, and what it is made with.</summary>
 internal sealed partial class CreditsPanel : SheetPanel

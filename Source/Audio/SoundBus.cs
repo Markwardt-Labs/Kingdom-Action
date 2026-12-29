@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The buses that sounds are mixed on.</summary>
 internal enum SoundBus

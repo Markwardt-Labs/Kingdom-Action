@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Settings that are kept in memory, so that no test touches what the player has set.</summary>
 internal sealed class MemorySettings : ISettingsStore

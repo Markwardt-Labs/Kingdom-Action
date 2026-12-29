@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The body of somebody: a model that moves, shows what it feels and wears its colors. It looks along its positive Z.</summary>
 internal sealed partial class Figure : Node3D

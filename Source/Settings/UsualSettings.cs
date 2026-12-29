@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The settings the game comes with.</summary>
 internal sealed class UsualSettings

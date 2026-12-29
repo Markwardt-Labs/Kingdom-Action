@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Collects what the engine reports as an error, which it otherwise only prints, so that a test can fail on it.</summary>
 internal sealed partial class ErrorWatch : Logger

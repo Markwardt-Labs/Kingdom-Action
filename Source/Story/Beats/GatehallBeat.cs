@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The gatehall: everybody who is left of them, and a beam across the doors.</summary>
 internal sealed class GatehallBeat : IBeat

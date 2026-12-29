@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A world without a story: the gatehall, and whoever is brought into it.</summary>
 internal sealed class Arena

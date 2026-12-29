@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What is known about clips by their names, whoever performs them.</summary>
 internal sealed class ClipBook

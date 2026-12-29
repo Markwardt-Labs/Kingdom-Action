@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Tests what the command line asks for.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A row of colors, one of which is worn. The keys move along it.</summary>
 internal sealed partial class SwatchRow : Control

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What is shown when the hero has fallen.</summary>
 internal sealed partial class DeathPanel : Control

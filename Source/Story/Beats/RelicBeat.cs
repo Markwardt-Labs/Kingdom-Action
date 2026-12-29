@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The relic: a fight that cannot be won, and what the Wellstone makes of the man who holds it.</summary>
 internal sealed class RelicBeat : IBeat
@@ -259,8 +259,8 @@ internal sealed class RelicBeat : IBeat
         stage.Hero.Figure.Flash(new Color(0.86f, 0.7f, 1, 0.95f), 0.8f);
         stage.World.Effects.Flash(place, violet, 26 * strength, 0.9f, 22);
         stage.World.Effects.Ring(stage.Hero.GlobalPosition + new Vector3(0, 0.12f, 0), 16 * strength, violet with { A = 0.9f }, 0.8f);
-        stage.World.Effects.Play(KingdomAction.Burst.Motes, place, Vector3.Up, violet, 2.6f * strength);
-        stage.World.Effects.Play(KingdomAction.Burst.Sparks, place, Vector3.Up, violet, 2 * strength);
+        stage.World.Effects.Play(MaximumMight.Burst.Motes, place, Vector3.Up, violet, 2.6f * strength);
+        stage.World.Effects.Play(MaximumMight.Burst.Sparks, place, Vector3.Up, violet, 2 * strength);
         stage.World.Effects.Dust(stage.Hero.GlobalPosition, 2.6f * strength);
         stage.World.Camera.Shake(1.1f * strength);
         stage.Kit.Sounds.Play(Noise.MagicBurst, place, 0, 0.7f);

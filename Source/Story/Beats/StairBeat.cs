@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Up the ruined stair, past the place where the knight stood.</summary>
 internal sealed class StairBeat : IBeat

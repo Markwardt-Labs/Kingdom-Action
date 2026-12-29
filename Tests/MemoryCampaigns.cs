@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Campaigns that are kept in memory, so that no test touches the player's own.</summary>
 internal sealed class MemoryCampaigns : ICampaignStore

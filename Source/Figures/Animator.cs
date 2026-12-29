@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>
 /// Moves a body. Below lies its gait or a single loop, over it an act that is played once, and over that the upper body may do something

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Something the player can put on another key or button.</summary>
 /// <param name="Action">The input action.</param>

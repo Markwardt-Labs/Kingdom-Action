@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The last of six: everything the soldier has learned, with nobody beside him.</summary>
 internal sealed class LastBeat : IBeat

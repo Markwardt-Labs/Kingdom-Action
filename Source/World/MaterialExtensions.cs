@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Short ways to set up materials.</summary>
 internal static class MaterialExtensions

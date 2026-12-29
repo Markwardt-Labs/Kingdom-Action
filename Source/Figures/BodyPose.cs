@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>How the bones of a body are turned at one moment, each seen from the one above it.</summary>
 /// <param name="count">How many bones there are.</param>

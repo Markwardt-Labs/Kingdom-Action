@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What is seen behind the main menu: the champion before the temple, and the burning kingdom under a storm.</summary>
 internal sealed partial class TitleScene : Node3D

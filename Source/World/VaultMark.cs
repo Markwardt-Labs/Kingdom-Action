@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A place that the builder of the temple has marked.</summary>
 /// <param name="Name">Its name, which begins with what belongs there.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Somebody in the world: a body with a figure, that stands on the ground, has health and can be sent somewhere.</summary>
 internal abstract partial class Actor : CharacterBody3D

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Shows what everybody says, each beside whoever says it.</summary>
 /// <param name="kit">Everything the screens share.</param>

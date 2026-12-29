@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A slab that trembles when somebody steps on it, breaks away, and is back after a while.</summary>
 internal sealed partial class Slab : Node3D, IFixture, IPeril

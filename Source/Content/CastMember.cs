@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What the game knows about somebody who has a body in it.</summary>
 /// <param name="Id">Who it is.</param>

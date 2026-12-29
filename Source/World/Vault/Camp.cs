@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The camp the pilgrims once slept in: a fire, two logs, and the swords that stand around them in the end.</summary>
 internal sealed partial class Camp : Node3D

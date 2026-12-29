@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Everything that flies, glows and puffs for a moment.</summary>
 internal sealed partial class Effects : Node3D

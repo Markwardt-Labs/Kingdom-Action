@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What is shown at the campfire, where the story ends for now.</summary>
 internal sealed partial class EndPanel : Control

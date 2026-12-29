@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What a level of difficulty changes.</summary>
 /// <param name="Name">What it is called.</param>

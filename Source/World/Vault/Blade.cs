@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A great blade that swings across the way.</summary>
 internal sealed partial class Blade : Node3D, IFixture, IPeril

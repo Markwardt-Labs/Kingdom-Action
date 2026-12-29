@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>All parts of the story, in order.</summary>
 internal sealed class StoryBook

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A line that tells which keys or buttons do what, for whatever the player uses.</summary>
 /// <param name="ui">The fonts and colors.</param>

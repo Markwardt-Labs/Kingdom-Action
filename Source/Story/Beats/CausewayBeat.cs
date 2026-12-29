@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The broken causeway: a bridge that falls, and the platform where the line did not hold.</summary>
 internal sealed class CausewayBeat : IBeat

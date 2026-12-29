@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Reddens the edges of the picture when the hero is hurt, and beats like a heart when little is left of him.</summary>
 /// <param name="kit">Everything the screens share.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Something that somebody says, as it is written out and gone again.</summary>
 internal sealed class Bubble

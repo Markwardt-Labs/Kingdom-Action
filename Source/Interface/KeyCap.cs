@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Draws keys and buttons the way they look on what the player holds.</summary>
 /// <param name="ui">The fonts and colors.</param>

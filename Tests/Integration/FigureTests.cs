@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Tests the bodies as they are in the game.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

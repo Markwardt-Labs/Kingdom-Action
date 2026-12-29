@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A question that is answered with yes or no.</summary>
 internal sealed partial class AskPanel : SheetPanel

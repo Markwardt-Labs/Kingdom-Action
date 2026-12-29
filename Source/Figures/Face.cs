@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Moves a face: it blinks, shows what somebody feels, follows with its eyes and moves its mouth in talk.</summary>
 internal sealed class Face

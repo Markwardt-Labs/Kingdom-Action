@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A part of a place that moves, such as a blade or a slab that breaks away.</summary>
 internal interface IFixture

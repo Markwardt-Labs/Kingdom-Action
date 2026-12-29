@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The files of a sound.</summary>
 /// <param name="File">Their name, without the number of the variant.</param>

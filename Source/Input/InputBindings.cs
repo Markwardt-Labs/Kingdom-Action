@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The names of the game's input actions and the keys and buttons they are on.</summary>
 internal interface IInputBindings

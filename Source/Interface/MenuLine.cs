@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A line of a large menu, in plain letters that catch fire when they are chosen, with a sword that points at them.</summary>
 internal sealed partial class MenuLine : Button

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What the story is told with: talk, moves, pictures, fights and hints. Everything waits by the clock of the world, and a scene that is skipped jumps to how it would have ended.</summary>
 internal sealed class Stage

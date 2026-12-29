@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The parts of the temple, from the camp outside to the chamber of the relic. Each is a file of the same name in <c>Assets/Vault/</c>.</summary>
 internal enum VaultArea

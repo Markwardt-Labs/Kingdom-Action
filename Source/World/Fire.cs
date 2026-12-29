@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A fire that flickers, with its light and its sound.</summary>
 internal sealed partial class Fire : Node3D

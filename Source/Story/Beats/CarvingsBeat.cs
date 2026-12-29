@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The hall of carvings, with pits in its floor and blades from its ceiling.</summary>
 internal sealed class CarvingsBeat : IBeat

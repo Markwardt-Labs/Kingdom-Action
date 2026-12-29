@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Alone: the undercroft, where one twin goes back for the other.</summary>
 internal sealed class AloneBeat : IBeat

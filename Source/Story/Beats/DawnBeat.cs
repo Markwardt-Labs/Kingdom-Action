@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Out in the open: the morning over the burning kingdom, and the path to the camp.</summary>
 internal sealed class DawnBeat : IBeat

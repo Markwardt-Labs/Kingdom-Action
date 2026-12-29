@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A sound without an end that is heard for a while and then dies away.</summary>
 internal sealed partial class Din : Node3D, IFixture

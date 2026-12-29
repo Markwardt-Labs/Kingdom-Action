@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>One movement, read once from an animation and kept as the turns of the bones at every frame.</summary>
 internal sealed class ClipReel

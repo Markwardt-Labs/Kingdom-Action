@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Steers the hero by whatever a test wants at the moment.</summary>
 internal sealed class ScriptedPilot : IPilot

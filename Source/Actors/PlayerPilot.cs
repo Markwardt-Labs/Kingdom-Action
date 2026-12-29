@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The hands of the player.</summary>
 /// <param name="keys">The input actions.</param>

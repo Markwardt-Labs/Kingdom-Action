@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The main menu.</summary>
 internal sealed partial class TitleScreen : Control

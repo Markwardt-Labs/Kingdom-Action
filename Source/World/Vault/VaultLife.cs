@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What burns, drips, crumbles and shines in the temple all the time.</summary>
 internal sealed partial class VaultLife : Node3D, IFixture

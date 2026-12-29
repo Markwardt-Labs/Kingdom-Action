@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What the levels of difficulty change.</summary>
 internal interface IDifficultyBook

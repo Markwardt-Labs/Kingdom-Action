@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A blow that lands.</summary>
 /// <param name="From">Who struck, or null for a trap.</param>

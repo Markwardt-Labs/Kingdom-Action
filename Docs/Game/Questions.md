@@ -29,7 +29,6 @@ These change or add to earlier proposals, and are the ones most worth a look.
 
 | Question | Assumption |
 | --- | --- |
-| Is "Kingdom Action" the final title? | It is a working title |
 | Are there other relics? | Yes: the ones that made the overlords and their tyrants, all spent |
 | Can the player change the hero's face? | No, only colors and later cosmetics |
 | Is anything lost on restarting after death? | Nothing found or earned. Armor, potions, mana and the meter return to how they were at the safe point |

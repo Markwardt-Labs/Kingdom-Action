@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Loads the models of places and things.</summary>
 internal interface ISceneryStore

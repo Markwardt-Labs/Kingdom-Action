@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Turns campaigns into text and back.</summary>
 internal sealed class CampaignText

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Makes the parts that menus are put together from, all of which sound alike.</summary>
 /// <param name="ui">The fonts and colors.</param>

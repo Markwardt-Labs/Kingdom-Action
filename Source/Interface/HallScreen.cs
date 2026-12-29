@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The hall of heroes: everybody in the game can be called up, turned, looked at closely and asked to show every movement they know.</summary>
 internal sealed partial class HallScreen : Control

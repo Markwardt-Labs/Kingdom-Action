@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A minion of the Chain legion.</summary>
 internal sealed partial class Foe : Actor

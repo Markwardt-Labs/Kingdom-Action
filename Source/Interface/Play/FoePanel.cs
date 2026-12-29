@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Shows whom the hero has locked on to, and how much is left of those he has just struck.</summary>
 /// <param name="kit">Everything the screens share.</param>

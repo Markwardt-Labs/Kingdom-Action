@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Everything the player can set.</summary>
 internal sealed partial class SettingsPanel : SheetPanel

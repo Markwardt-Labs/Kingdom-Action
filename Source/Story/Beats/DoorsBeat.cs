@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Into the temple: the squad before the great doors, and the way down past the carvings.</summary>
 internal sealed class DoorsBeat : IBeat

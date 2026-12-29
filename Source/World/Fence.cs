@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A border the hero does not cross for now, because of others who are still busy.</summary>
 internal sealed partial class Fence : StaticBody3D

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Goes from one screen of the game to another: behind a black sheet, and past a loading screen when something is not there yet.</summary>
 internal sealed partial class Screens : Node

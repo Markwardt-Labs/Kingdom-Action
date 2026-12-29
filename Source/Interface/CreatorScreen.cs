@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Lets the player name the hero, choose the colors of his skin, hair and eyes, and how hard the game is.</summary>
 internal sealed partial class CreatorScreen : Control

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>How a part of the story begins, for when the game goes on from there.</summary>
 /// <param name="Place">Where the hero stands.</param>

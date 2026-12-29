@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The place the story happens in, and everybody in it.</summary>
 internal sealed partial class World : Node3D
@@ -519,7 +519,7 @@ internal sealed partial class World : Node3D
                 float over = (least - far) * 0.35f;
                 float share = all[first] == Hero ? Hero.State == HeroState.Dodge ? 0 : 0.12f : 0.5f;
 
-                if (all[first] is not KingdomAction.Hero { State: HeroState.Hang or HeroState.Climb })
+                if (all[first] is not MaximumMight.Hero { State: HeroState.Hang or HeroState.Climb })
                 {
                     all[first].MoveAndCollide(way * -over * share);
                 }

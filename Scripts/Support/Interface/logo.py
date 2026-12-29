@@ -96,13 +96,57 @@ def text(body, size, at, extrude, bevel, material, offset=0.0, resolution=3):
     curve = bpy.data.curves.new(body, "FONT")
     curve.body, curve.font, curve.size = body, font, size
     curve.extrude, curve.bevel_depth, curve.bevel_resolution, curve.offset = extrude, bevel, resolution, offset
-    curve.resolution_u = 10
+    # The font sets its letters so tight that neighbouring stems read as one more letter.
+    curve.resolution_u, curve.space_character = 10, 1.1
     o = bpy.data.objects.new(body, curve)
     scene.collection.objects.link(o)
     o.location = at
     o.data.materials.append(material)
     bpy.context.view_layer.update()
-    return o
+    return blunted(o)
+
+
+def blunted(o):
+    """Widening an outline shoots a needle out of a corner that doubles back (X, A), so those tips are cut off first."""
+    letters = o.data.copy()
+    letters.extrude, letters.bevel_depth, letters.offset, letters.fill_mode = 0, 0, 0, "NONE"
+    bare = bpy.data.objects.new("Outline", letters)
+    scene.collection.objects.link(bare)
+    bpy.context.view_layer.update()
+    outline = bpy.data.meshes.new_from_object(bare.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(bare)
+    joined = {frozenset(e.vertices) for e in outline.edges}
+    curve = bpy.data.curves.new(o.name, "CURVE")
+    curve.dimensions, curve.fill_mode = "2D", "BOTH"
+    curve.extrude, curve.offset = o.data.extrude, o.data.offset
+    curve.bevel_depth, curve.bevel_resolution = o.data.bevel_depth, o.data.bevel_resolution
+    loop = []
+    for i, v in enumerate(outline.vertices):
+        if not loop or (v.co.xy - loop[-1]).length > 0.02:
+            loop.append(v.co.xy.copy())
+        # A loop is a run of neighbouring vertices, closed by an edge back to its first.
+        if frozenset((i, i + 1)) in joined:
+            continue
+        points = []
+        for k, here in enumerate(loop):
+            back, on = loop[k - 1] - here, loop[(k + 1) % len(loop)] - here
+            if back.angle(on, math.pi) < math.radians(30):
+                points += [here + back.normalized() * min(0.05, back.length / 2), here + on.normalized() * min(0.05, on.length / 2)]
+            else:
+                points.append(here)
+        spline = curve.splines.new("POLY")
+        spline.points.add(len(points) - 1)
+        for point, at in zip(spline.points, points):
+            point.co = (at.x, at.y, 0, 1)
+        spline.use_cyclic_u = True
+        loop = []
+    held = bpy.data.objects.new(o.name, curve)
+    scene.collection.objects.link(held)
+    held.location = o.location
+    curve.materials.append(o.data.materials[0])
+    bpy.data.objects.remove(o)
+    bpy.context.view_layer.update()
+    return held
 
 
 def ends(o):
@@ -181,23 +225,19 @@ def sword(x, y, tall):
     return parts
 
 
-# KINGDOM on top, ACTION below it, both as wide as they come out.
-k_face, k_back = word("KINGDOM", 2.0, 0, 0)
-left, right = ends(k_back)
+# MAXIMUM on top, MIGHT below it, both as wide as they come out. The sword is the T.
+m_face, m_back = word("MAXIMUM", 2.0, 0, 0)
+left, right = ends(m_back)
 middle = (left + right) / 2
-size = 2.0
-a_face, a_back = word("AC", size, 0, -1.86)
-a0, a1 = ends(a_back)
-gap = 0.92
-i_face, i_back = word("ION", size, 0, -1.86)
-i0, i1 = ends(i_back)
-total = (a1 - a0) + gap + (i1 - i0)
+face, back = word("MIGH", 2.0, 0, -1.86)
+first, last = ends(back)
+# From the end of the letters to the middle of the sword, and on to the tip of its guard.
+gap, reach = 0.56, 0.58
+total = (last - first) + gap + reach
 start = middle - total / 2
-for o in (a_face, a_back):
-    o.location.x += start - a0
-for o in (i_face, i_back):
-    o.location.x += start + (a1 - a0) + gap - i0
-sword(start + (a1 - a0) + gap / 2, -0.62, 2.25)
+for o in (face, back):
+    o.location.x += start - first
+sword(start + (last - first) + gap, -0.62, 2.25)
 # What the chrome mirrors: a night sky above a burning horizon.
 world = bpy.data.worlds.new("World")
 scene.world = world

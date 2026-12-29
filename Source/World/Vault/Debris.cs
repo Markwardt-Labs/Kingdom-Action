@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Dust and a few stones that come down from a ceiling.</summary>
 internal sealed partial class Debris : Node3D, IFixture

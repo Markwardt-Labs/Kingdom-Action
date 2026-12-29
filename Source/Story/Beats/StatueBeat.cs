@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Over the kneeling smith, since the bridge is gone.</summary>
 internal sealed class StatueBeat : IBeat

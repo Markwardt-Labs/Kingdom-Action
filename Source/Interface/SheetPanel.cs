@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A panel in the middle of a darkened screen, with a heading and a way back.</summary>
 internal partial class SheetPanel : Control

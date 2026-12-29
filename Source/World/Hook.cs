@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A hook that has been thrown.</summary>
 internal sealed partial class Hook : Node3D

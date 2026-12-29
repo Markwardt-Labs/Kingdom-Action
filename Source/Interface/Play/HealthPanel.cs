@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The health of the hero, in an iron frame that hangs on two chains. It goes away while nothing happens.</summary>
 /// <param name="kit">Everything the screens share.</param>

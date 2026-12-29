@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The groups the hall of heroes sorts everybody into.</summary>
 internal enum CastGroup

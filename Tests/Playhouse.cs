@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Everything the screens share, with the real bodies and places, but with settings and campaigns in memory and nothing to be heard.</summary>
 internal sealed class Playhouse

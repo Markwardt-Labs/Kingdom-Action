@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Brings a minion back to its prey when it has lost sight of it and gets nowhere, such as behind the wall of a stair it has backed down from.</summary>
 /// <param name="world">The world it is in.</param>

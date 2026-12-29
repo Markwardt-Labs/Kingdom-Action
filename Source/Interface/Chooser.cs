@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>One of a few words, changed with the arrows at its sides or with left and right.</summary>
 internal sealed partial class Chooser : Control

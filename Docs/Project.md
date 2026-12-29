@@ -60,7 +60,7 @@ One of them plays the whole story in a hurry, with the same bot as the scenario 
 
 Run `Scripts/Publish.cs` locally to cut a release:
 
-1. It prompts for the version to publish (e.g. `1.2.3`) - `KingdomAction.csproj` carries no `<Version>` of its
+1. It prompts for the version to publish (e.g. `1.2.3`) - `MaximumMight.csproj` carries no `<Version>` of its
    own, so this is what actually gets built and published.
 2. It creates the GitHub Release (and its underlying tag) for that version locally via `gh release
    create` - done locally because a repo ruleset blocks the default `GITHUB_TOKEN` from creating tags.

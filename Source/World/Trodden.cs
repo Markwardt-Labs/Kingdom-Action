@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The way the hero has come, for those who follow him.</summary>
 internal sealed class Trodden

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A part of the story, from one safe point to the next.</summary>
 internal interface IBeat

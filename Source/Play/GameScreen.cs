@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The game while it is played: tries at the story, one after the other, with everything around them.</summary>
 internal sealed partial class GameScreen : Node

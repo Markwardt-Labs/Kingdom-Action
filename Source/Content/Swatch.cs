@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>A color the player can choose.</summary>
 /// <param name="Name">What it is called.</param>

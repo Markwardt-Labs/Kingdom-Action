@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>Somewhere somebody has been sent.</summary>
 /// <param name="goal">Where to.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What the player wants the hero to do at one moment.</summary>
 internal readonly record struct Intent

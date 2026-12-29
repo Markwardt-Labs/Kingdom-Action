@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>One picture of a scene: where the camera stands and looks, and where it goes meanwhile.</summary>
 /// <param name="From">Where it stands at first.</param>

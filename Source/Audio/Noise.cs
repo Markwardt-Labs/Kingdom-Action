@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The sounds. Which files each of them picks from is written in <see cref="NoiseBook"/>.</summary>
 internal enum Noise

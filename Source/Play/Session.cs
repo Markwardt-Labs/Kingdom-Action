@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>One try at the story from a safe point on: the world, what is drawn over it, and the story that is told in it.</summary>
 internal sealed partial class Session : Node

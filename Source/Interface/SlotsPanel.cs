@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The player's campaigns, to go on with one of them or to give one up for a new one.</summary>
 internal sealed partial class SlotsPanel : SheetPanel

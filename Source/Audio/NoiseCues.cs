@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>What is heard at which moment of a movement, for those that sound the same wherever they are done.</summary>
 internal sealed class NoiseCues

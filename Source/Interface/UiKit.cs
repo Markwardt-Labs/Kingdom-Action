@@ -1,4 +1,4 @@
-namespace Markwardt.KingdomAction;
+namespace Markwardt.MaximumMight;
 
 /// <summary>The fonts, pictures and colors that everything on the screen shares.</summary>
 internal interface IUiKit
