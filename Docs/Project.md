@@ -22,6 +22,7 @@ The finished files are in the repository, so this is only needed to change them.
   and imports the result. `--draft` skips the slow baking of the textures. `Scripts/Support/Characters/Data/` holds what all of them are built from.
 - **The temple, its props and the skies**: `Scripts/Support/Vault/build.py`, with the prompts and tools listed in `Assets/Vault/SOURCES.md`
   and the measures of every room in `Assets/Vault/LAYOUT.md`.
+- **Paintings of the opening**: `Scripts/Support/Story/paintings.py` cuts the two views of the capital out of the one picture in `Art/` beside it, so that both show the same place.
 - **Music and sounds**: `Scripts/Support/Audio/`, which has a README of its own.
 - **Frames of the interface**: `Scripts/Support/Interface/frames.py`, a script for Blender.
 - **Logo**: `Scripts/Support/Interface/logo.py`, from the pictures in `Art/` beside it. It writes the logo and its versions into `Docs/Game/Art/logo/`, and the sizes the game shows, with the startup splash, into `Assets/Interface/Logo/`, along with the chibi icon as `Icon.png` for the window, `Icon.ico` for the Windows program and `Head.png` for where it is small.

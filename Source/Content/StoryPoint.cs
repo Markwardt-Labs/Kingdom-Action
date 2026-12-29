@@ -3,8 +3,11 @@ namespace Markwardt.MaximumMight;
 /// <summary>The safe points of the story, in order. They are kept in campaigns, so new ones go at the end of a chapter with a number of their own and none is given another meaning.</summary>
 internal enum StoryPoint
 {
-    /// <summary>The views of the burning kingdom.</summary>
+    /// <summary>The views of the capital, and the last camp before the temple.</summary>
     Fall = 0,
+
+    /// <summary>The squad sets off up the path to the temple.</summary>
+    Path = 5,
 
     /// <summary>The squad arrives before the great doors.</summary>
     Doors = 10,

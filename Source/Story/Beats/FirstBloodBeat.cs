@@ -52,6 +52,8 @@ internal sealed class FirstBloodBeat : IBeat
         stage.Film(new Shot(new Vector3(3.4f, -16.6f, -108.4f), new Vector3(8, -16.6f, -108.3f)) { To = new Vector3(3.1f, -16.5f, -108.8f), Seconds = 10, Fov = 46 });
         await stage.Say(hob, "Only two. That is not so bad.", Mood.Afraid);
         await stage.Say(wat, "Those are the two who run fastest.");
+        stage.Look(hob.GlobalPosition, fenn);
+        await stage.Say(fenn, "You are allowed to be frightened, Hob. Go and be frightened next to Wat.");
         stage.Look(new Vector3(7.4f, -18, -108.6f), fenn);
         stage.Film(stage.Over(new Vector3(7.4f, -18, -108.6f), new Vector3(6.2f, -18, -106.6f), -0.7f));
         await stage.Say(fenn, $"{stage.HeroName}, the left one is yours. Keep your feet under you, and do not stop to admire your own swing.");
@@ -112,6 +114,8 @@ internal sealed class FirstBloodBeat : IBeat
         await stage.Say(wat, "Forty. Could be fifty.", Mood.Grim);
         await stage.Say(fenn, "This stair is as narrow as it gets.", Mood.Calm);
         await stage.Say(wat, "Ser.", Mood.Sad);
+        stage.Look(stage[CastId.Jory].GlobalPosition, fenn);
+        await stage.Say(fenn, "Jory, Tam. Whichever of you is faster down there, you wait for the other.");
         stage.Look(wat.GlobalPosition, fenn);
         await stage.Say(fenn, "Take them down, Wat. That was not a question.");
         stage.Look(hero.GlobalPosition, fenn);

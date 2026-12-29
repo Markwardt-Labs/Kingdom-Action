@@ -1,12 +1,15 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>The bars above and below the picture while a scene plays, with the way to leave it.</summary>
+/// <summary>The bars above and below the picture while a scene plays, with the way to leave it and the words of whoever tells the story.</summary>
 /// <param name="kit">Everything the screens share.</param>
 internal sealed partial class BarsPanel(GameKit kit) : Control
 {
     private readonly KeyCap cap = new(kit.Ui);
     private float share;
     private float note;
+    private IReadOnlyList<string> caption = [];
+    private float told;
+    private float left;
 
     /// <summary>Whether they are there.</summary>
     public bool IsClosed { get; set; }
@@ -14,12 +17,32 @@ internal sealed partial class BarsPanel(GameKit kit) : Control
     /// <summary>How long the button that leaves the scene has been held, from zero to one.</summary>
     public float Held { get; set; }
 
+    /// <summary>Whether what is told has been there for long enough.</summary>
+    public bool IsTold => left <= 0;
+
+    /// <summary>What is told now, one line after the other, or nothing.</summary>
+    public IReadOnlyList<string> Told => caption;
+
     /// <summary>How tall each of them is now.</summary>
     public float Tall => Size.Y * 0.105f * share * share * (3 - (2 * share));
 
     /// <summary>Lets the way to leave the scene be seen for a while.</summary>
     public void Remind()
         => note = 2.4f;
+
+    /// <summary>Writes into the lower bar what the teller says.</summary>
+    /// <param name="lines">The lines, at most two, or none to say nothing.</param>
+    /// <param name="seconds">For how long.</param>
+    public void Tell(IReadOnlyList<string> lines, float seconds)
+    {
+        caption = lines;
+        told = 0;
+        left = seconds;
+    }
+
+    /// <summary>Goes on from what is told, once it has been there long enough to be seen.</summary>
+    public void Hasten()
+        => left = told > 0.8f ? 0 : left;
 
     /// <summary>Has them there or gone at once.</summary>
     public void Settle()
@@ -31,6 +54,8 @@ internal sealed partial class BarsPanel(GameKit kit) : Control
     {
         share = Mathf.MoveToward(share, IsClosed ? 1 : 0, delta * 2.2f);
         note = Held > 0 ? 1 : MathF.Max(0, note - delta);
+        told += delta;
+        left -= delta;
         QueueRedraw();
     }
 
@@ -48,6 +73,13 @@ internal sealed partial class BarsPanel(GameKit kit) : Control
 
         DrawRect(new Rect2(0, 0, Size.X, Tall), Colors.Black);
         DrawRect(new Rect2(0, Size.Y - Tall, Size.X, Tall), Colors.Black);
+        float heard = Math.Clamp(told * 2, 0, 1) * Math.Clamp(left * 2.5f, 0, 1) * share;
+
+        for (int line = 0; line < caption.Count; line++)
+        {
+            kit.Ui.Write(this, kit.Ui.Bold, new Vector2(0, Size.Y - (Tall * 0.5f) + ((line - ((caption.Count - 1) * 0.5f)) * 36) + 10), caption[line], 28, kit.Ui.Bone with { A = heard }, HorizontalAlignment.Center, Size.X);
+        }
+
         float alpha = Math.Clamp(note * 2.5f, 0, 1) * share;
 
         if (alpha <= 0)

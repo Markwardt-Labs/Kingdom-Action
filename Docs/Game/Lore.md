@@ -18,6 +18,8 @@ Zone histories are in [Zones.md](Zones.md), foes in [Villains.md](Villains.md) a
 
 ## Relics
 
+This ancient lore is little known to most people in the kingdom, so the game does not open with it.
+
 Relics are ancient objects that gather and condense energy from the world over very long periods. A single charge takes hundreds of years to accumulate. A person or creature can use a charged relic to become a demigod.
 
 *(proposed)* A relic only makes a demigod of one who is not one already. A demigod holding a charged relic can do nothing with it but give it to another.

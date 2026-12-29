@@ -15,6 +15,7 @@ internal sealed class PlaceNames : IPlaceNames
     private readonly Dictionary<StoryPoint, string> names = new()
     {
         [StoryPoint.Fall] = "The Fall of Valdrenn",
+        [StoryPoint.Path] = "The Pilgrims' Path",
         [StoryPoint.Doors] = "The Founder's Vault",
         [StoryPoint.FirstBlood] = "The Great Stair",
         [StoryPoint.HoldingTheLine] = "The Causeway",

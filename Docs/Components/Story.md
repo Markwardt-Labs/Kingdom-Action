@@ -14,6 +14,14 @@ Between `Stage.Open` and `Stage.Close` the player watches: bars close, the camer
 
 Scenes are named. One that has been seen in this sitting is skipped by itself, which is what makes beginning again bearable.
 
+## Narration
+
+What the soldier tells stands outside the world: under a painting of the opening as its captions (`PicturePanel.Speak` puts several under one painting while the eye keeps moving), and in the lower bar of a scene (`Stage.Narrate`).
+
+## Walking with the squad
+
+`March` leads the squad along a way, one behind the other, while the player is free. They wait and call out to him when he falls behind, and hurry when he gets in front. It only moves them when `Advance` is called, so the beat that uses it decides when the march ends.
+
 ## Talk
 
 `Say` waits until the words have been read or clicked away, `Chat` lets the squad talk while the player goes on, `Muse` shows a thought, and `Think` shows one and waits. Only one conversation is open at a time: a new one ends the old.

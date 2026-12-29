@@ -7,6 +7,7 @@ internal sealed class StoryBook
     public IReadOnlyList<IBeat> Beats { get; } =
     [
         new FallBeat(),
+        new PathBeat(),
         new DoorsBeat(),
         new FirstBloodBeat(),
         new HoldingBeat(),

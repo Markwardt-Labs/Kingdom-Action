@@ -101,6 +101,7 @@ internal sealed class Stage
         Overlay.Hints.Hush();
         Overlay.Hints.Withdraw();
         Overlay.Bubbles.Clear();
+        Overlay.Bars.Tell([], 0);
         Overlay.Bars.IsClosed = true;
         Hero.Act(true);
         World.Camera.Release();
@@ -140,6 +141,7 @@ internal sealed class Stage
         Settle();
         IsScene = false;
         Overlay.Bubbles.Clear();
+        Overlay.Bars.Tell([], 0);
         Overlay.Bars.IsClosed = false;
         Hero.Gaze = null;
         Hero.Stance = null;
@@ -259,6 +261,7 @@ internal sealed class Stage
             if (isPressed)
             {
                 Overlay.Bars.Remind();
+                Overlay.Bars.Hasten();
                 Overlay.Bubbles.Hasten();
                 Overlay.Pictures.Hasten();
             }
@@ -336,6 +339,30 @@ internal sealed class Stage
     {
         Foe[] all = [.. foes];
         return World.Clock.Until(() => Hero.IsAlive && all.All(foe => !GodotObject.IsInstanceValid(foe) || !foe.IsAlive));
+    }
+
+    /// <summary>Tells something to the player in a scene, outside of the world, and waits until it has been read.</summary>
+    /// <param name="text">What.</param>
+    /// <returns>A task that ends then.</returns>
+    public async Task Narrate(string text)
+    {
+        if (IsSkipping)
+        {
+            return;
+        }
+
+        Overlay.Bars.Tell(new TextFlow(Kit.Ui.Bold, 28, 1100).Break(text), 3 + (text.Length * 0.05f));
+        await Until(() => Overlay.Bars.IsTold);
+        Overlay.Bars.Tell([], 0);
+    }
+
+    /// <summary>Lets somebody call out to the hero while the game goes on. It ends any talk in passing.</summary>
+    /// <param name="who">Who.</param>
+    /// <param name="text">What.</param>
+    public void Call(Actor who, string text)
+    {
+        chats++;
+        Overlay.Bubbles.Say(who, text, BubbleShape.Shout);
     }
 
     /// <summary>Lets somebody say something in a scene, and waits until it has been read.</summary>

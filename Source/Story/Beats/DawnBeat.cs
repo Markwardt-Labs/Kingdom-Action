@@ -55,7 +55,7 @@ internal sealed class DawnBeat : IBeat
         stage.Title(Point);
         hero.IsSolemn = false;
         await stage.Reach(place => place.Z > 30);
-        stage.Muse("The pilgrims slept down there, before they dared to knock.");
+        stage.Muse("We slept down there, the night before we knocked.");
         await stage.Reach(place => place.Y < -7.2f && new Vector2(place.X + 18, place.Z - 62).Length() < 8.5f);
     }
 }

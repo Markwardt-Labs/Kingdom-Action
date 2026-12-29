@@ -7,6 +7,9 @@ namespace Markwardt.MaximumMight;
 /// <param name="To">Where the eye goes.</param>
 internal sealed record Picture(Texture2D Image, IReadOnlyList<string> Lines, Vector3 From, Vector3 To)
 {
+    /// <summary>The seconds the eye takes to get from where it begins to where it goes.</summary>
+    public float Span { get; init; } = 13;
+
     /// <summary>How long it has been shown.</summary>
     public float Age { get; set; }
 }

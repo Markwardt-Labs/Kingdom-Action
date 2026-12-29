@@ -11,6 +11,8 @@ internal sealed partial class PicturePanel(GameKit kit) : Control
     private float age;
     private float left;
     private float clock;
+    private float said;
+    private IReadOnlyList<string> words = [];
     private float shown;
 
     /// <summary>How much of the picture is taken above and below by the bars of a scene.</summary>
@@ -31,12 +33,24 @@ internal sealed partial class PicturePanel(GameKit kit) : Control
         before = now;
         now = next;
         age = 0;
+        words = next.Lines;
+        said = 0;
+        left = seconds;
+    }
+
+    /// <summary>Says something else below the picture that is shown, while the eye goes on over it.</summary>
+    /// <param name="lines">The lines.</param>
+    /// <param name="seconds">For how long.</param>
+    public void Speak(IReadOnlyList<string> lines, float seconds)
+    {
+        words = lines;
+        said = 0;
         left = seconds;
     }
 
     /// <summary>Goes on to the next picture.</summary>
     public void Hasten()
-        => left = age > fade ? 0 : left;
+        => left = said > fade ? 0 : left;
 
     /// <summary>Takes the pictures away.</summary>
     public void Leave()
@@ -55,6 +69,7 @@ internal sealed partial class PicturePanel(GameKit kit) : Control
         {
             clock += delta;
             age += delta;
+            said += delta;
             left -= delta;
             shown = age;
             QueueRedraw();
@@ -99,18 +114,18 @@ internal sealed partial class PicturePanel(GameKit kit) : Control
         float top = Size.Y * 0.62f;
         DrawPolygon([new(0, top), new(Size.X, top), new(Size.X, Size.Y * 0.86f), new(0, Size.Y * 0.86f)], [none, none, dark, dark]);
         DrawRect(new Rect2(0, Size.Y * 0.86f, Size.X, Size.Y * 0.14f), dark);
-        float words = Math.Clamp((age - 0.7f) * 1.3f, 0, 1) * Math.Clamp(left * 1.6f, 0, 1);
+        float heard = Math.Clamp((said - 0.7f) * 1.3f, 0, 1) * Math.Clamp(left * 1.6f, 0, 1);
 
-        for (int line = 0; line < picture.Lines.Count; line++)
+        for (int line = 0; line < words.Count; line++)
         {
-            kit.Ui.Write(this, kit.Ui.Bold, new Vector2(0, (Size.Y * 0.835f) + ((line - ((picture.Lines.Count - 1) * 0.5f)) * 41)), picture.Lines[line], 32, kit.Ui.Bone with { A = words }, HorizontalAlignment.Center, Size.X, 9);
+            kit.Ui.Write(this, kit.Ui.Bold, new Vector2(0, (Size.Y * 0.835f) + ((line - ((words.Count - 1) * 0.5f)) * 41)), words[line], 32, kit.Ui.Bone with { A = heard }, HorizontalAlignment.Center, Size.X, 9);
         }
     }
 
     // The picture is larger than the screen, and the eye wanders slowly over it.
     private void Lay(Picture picture, float time, float alpha)
     {
-        float share = Math.Clamp(time / 13, 0, 1);
+        float share = Math.Clamp(time / picture.Span, 0, 1);
         share = Mathf.Lerp(share, share * share * (3 - (2 * share)), 0.6f);
         Vector2 whole = picture.Image.GetSize();
         Vector2 room = Size - new Vector2(0, Bars * 2);

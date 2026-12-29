@@ -133,7 +133,32 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         game.QueueFree();
     }
 
-    /// <summary>The whole story can be played from the great doors to the end, with every scene left at once, and nothing goes wrong on the way.</summary>
+    /// <summary>On the way up to the temple the squad goes ahead, stops when the hero is left behind, calls to him, and goes on once he comes.</summary>
+    [Test]
+    public async Task WaitsForTheHero()
+    {
+        ScriptedPilot pilot = new();
+        Session session = new(house.Kit, pilot, house.At(StoryPoint.Path), [], veil);
+        TestScene.AddChild(session);
+        Hero hero = session.World.Hero;
+        Comrade fenn = session.Stage[CastId.Fenn];
+        Vector3 start = fenn.GlobalPosition;
+        double begin = session.World.Clock.Now;
+        (await house.Until(TestScene, () => session.World.Clock.Now > begin + 9, 40)).ShouldBeTrue();
+        Vector3 stopped = fenn.GlobalPosition;
+        stopped.DistanceTo(start).ShouldBeGreaterThan(5);
+        await house.Until(TestScene, () => session.World.Clock.Now > begin + 14, 40);
+        fenn.GlobalPosition.DistanceTo(stopped).ShouldBeLessThan(0.3f);
+        fenn.GlobalPosition.DistanceTo(hero.GlobalPosition).ShouldBeInRange(6, 16);
+        hero.Put(fenn.GlobalPosition + new Vector3(-1.5f, 0.1f, 1), Compass.North);
+        await house.Until(TestScene, () => session.World.Clock.Now > begin + 18, 40);
+        fenn.GlobalPosition.DistanceTo(stopped).ShouldBeGreaterThan(3);
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
+    /// <summary>The whole story can be played from its beginning to the end, with every scene left at once, and nothing goes wrong on the way.</summary>
     [Test]
     [Timeout(900000)]
     public async Task CanBePlayedToItsEnd()
@@ -141,7 +166,7 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         ErrorWatch watch = new();
         OS.AddLogger(watch);
         Walker walker = new();
-        GameScreen game = new(house.Kit, veil, null, house.At(StoryPoint.Doors), walker);
+        GameScreen game = new(house.Kit, veil, null, house.At(StoryPoint.Fall), walker);
         TestScene.AddChild(game);
         Engine.TimeScale = 14;
         Input.ActionPress(house.Keys.Next);

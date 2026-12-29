@@ -66,7 +66,7 @@ The Wellstone lies empty in its Vault, and will fill again in a few hundred year
 - The hero speaks.
 - Dialogue is text for now, shown in speech bubbles in the world, as in Action-Sim.
 - There are cutscenes.
-- The opening views of the prologue are explained by text.
+- The opening views of the prologue are explained by the hero's narration, as text.
 
 *(proposed)*
 

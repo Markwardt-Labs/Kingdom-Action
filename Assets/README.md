@@ -19,7 +19,7 @@ Everything here was made for this game by the scripts in `Scripts/Support/`. How
 | --- | --- | --- |
 | Bodies | Shaped from the base mesh, targets and rig of [MakeHuman and MPFB2](https://github.com/makehumancommunity/mpfb2) | CC0 |
 | Movements | Partly taken from and built on Universal Animation Library 1 and 2 by [Quaternius](https://quaternius.com) | CC0 |
-| Textures of the temple, skies, paintings of the opening, the pictures of the logo (`Scripts/Support/Interface/Art/SOURCES.md`) | Made with an AI image generator for this game, then worked over by scripts | Own work |
+| Textures of the temple, skies, paintings of the opening, the pictures of the logo (`Scripts/Support/Interface/Art/SOURCES.md`, `Scripts/Support/Story/Art/SOURCES.md`) | Made with an AI image generator for this game, then worked over by scripts | Own work |
 | Music and sounds | Own compositions and designs, rendered from recorded instruments and sounds, see `Audio/SOURCES.md` | CC0, two choir patches MIT |
 | Fonts | [New Rocker](https://github.com/google/fonts/tree/main/ofl/newrocker) and [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans), see `Interface/Fonts/OFL-*.txt` | SIL Open Font License 1.1 |
 

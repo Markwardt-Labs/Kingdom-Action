@@ -60,7 +60,7 @@ Options of the game come after `--`:
 
 | Option | What it does |
 | --- | --- |
-| `--point=<name>` | Begins at a safe point without the menu and keeps no campaign: `Fall`, `Doors`, `FirstBlood`, `HoldingTheLine`, `Alone`, `Last`, `Relic`, `Reborn`, `Traps`, `Causeway`, `Statue`, `Stair`, `Carvings`, `Gatehall`, `Dawn`, `Camp` |
+| `--point=<name>` | Begins at a safe point without the menu and keeps no campaign: `Fall`, `Path`, `Doors`, `FirstBlood`, `HoldingTheLine`, `Alone`, `Last`, `Relic`, `Reborn`, `Traps`, `Causeway`, `Statue`, `Stair`, `Carvings`, `Gatehall`, `Dawn`, `Camp` |
 
 ```sh
 godot --path . -- --point=Relic
