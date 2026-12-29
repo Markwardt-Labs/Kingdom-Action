@@ -305,26 +305,148 @@ def frames(x0, x1, z0, z1, y):
             "W": ((x0, y, z1, 90), (0, z1 - z0), lambda z: z1 - z), "E": ((x1, y, z0, -90), (0, z1 - z0), lambda z: z - z0)}
 
 
+TRIM_GAP = 0.05                # between a ring of voussoirs and the ornament around it
+TEETH = (1.0, 0.88)            # jamb stones of the doorways: they reach far enough to leave no hole beside the wall
+
+
+def door_hole(x, w, spring, rise, ring=0.6, base=0.0):
+    """Opening in the wall of a doorway: the wall ends behind its ring of stones."""
+    return Hole(x, w, spring, base, True, ring * 0.78, rise)
+
+
+def door_reach(w, ring=0.6, trim=0.36):
+    """Half the width of a doorway with its ornament. Trims and bases of the wall end there."""
+    return w / 2 + ring + TRIM_GAP + trim + (0.09 if trim else 0)
+
+
+def doorway(w, spring, rise, depth, seed, ring=0.6, front=0.14, ornament="knot", trim=0.36, out=0.09, base=0.0, foot=None, lift=0.02):
+    """Voussoirs and jambs around a doorway with an ornament band, in the frame of the wall. foot: how deep the jambs go when
+    a stair begins between them."""
+    low = base if foot is None else foot
+    parts = [("WallBlocks", arch(w, spring, ring, depth, low, seed, out=front, rise=rise, teeth=TEETH))]
+    if trim:
+        parts.append(("Trim", archivolt(w + 2 * (ring + TRIM_GAP), spring, trim, ornament, lift, out, base=base, rise=rise + ring + TRIM_GAP)))
+    return parts
+
+
 def door_arch(put, x, w, spring, rise, depth, seed, ring=0.6, ornament="knot"):
-    """Voussoirs around a doorway in a wall, with an ornament band. The jambs end in the opening of the collision."""
-    return [(m, g, on(put, x, 0, 0)) for m, g in (
-        ("WallBlocks", arch(w, spring, ring, depth, 0, seed, out=0.14, rise=rise)),
-        ("Trim", archivolt(w + 2 * ring + 0.08, spring, 0.36, ornament, 0.02, 0.08, base=0.0, rise=rise + ring + 0.04)))]
+    """The doorway of a wall as [(material, mesh, place)]."""
+    return [(m, g, on(put, x, 0, 0)) for m, g in doorway(w, spring, rise, depth, seed, ring, ornament=ornament)]
 
 
-def corridor(a, start, yaw, w, length, spring, rise, seed, ribs=3, low=0.0, course=0.8):
-    """Walls and a ribbed barrel vault over a corridor that runs along local -Z from the start (x, y, z)."""
+def corridor(a, start, yaw, w, length, spring, rise, seed, ribs=3, low=0.0, course=0.8, recess=0.0):
+    """Walls and a ribbed barrel vault over a corridor that runs along local -Z from the start (x, y, z).
+    recess: how far its walls stand back behind the jambs of the doorways at its ends."""
     base = (*start, yaw)
+    wide = w / 2 + recess
     for side in (-1, 1):
-        at = on(base, side * w / 2, 0, 0.0 if side < 0 else -length, 90 if side < 0 else -90)
+        at = on(base, side * wide, 0, 0.0 if side < 0 else -length, 90 if side < 0 else -90)
         a.put(wall(0, length, low, spring + 0.15, seed + side, course=course), *at)
-        a.put([("Trim", run([(0, 0.0), (length, 0.0)], spring - 0.30, [(0, 0.30), (0.16, 0.30), (0.16, 0.20), (0.08, 0.08), (0.0, 0.0)], "roll", seed=seed + side))], *at)
-        a.put([("Trim", run([(0, 0.0), (length, 0.0)], 0, [(0, 0.42), (0.07, 0.40), (0.10, 0.30), (0.10, 0.0), (0, 0)], "plain", seed=seed + side))], *at)
+        a.put([("Trim", run([(0, 0.0), (length, 0.0)], spring - 0.30, [(0, 0.30), (0.16, 0.30), (0.16, 0.20), (0.08, 0.08), (0.0, 0.0)], "roll", seed=seed + side, caps=bool(recess)))], *at)
+        a.put([("Trim", run([(0, 0.0), (length, 0.0)], 0, [(0, 0.42), (0.07, 0.40), (0.10, 0.30), (0.10, 0.0), (0, 0)], "plain", seed=seed + side, caps=bool(recess)))], *at)
         n = max(1, round(length / 5.0))
         for i in range(n):
             x = (i + 0.5) * length / n
             a.put(pilaster(x, 0, spring, 0.85, 0.16, seed + 10 * i + side), *at)
-    a.put(barrel(w, length, spring, rise, seed + 5, 0.42, 0.0, 1.0, ribs=ribs), *base)
+    a.put(barrel(w if not recess else 2 * wide - 0.08, length, spring, rise + recess, seed + 5, 0.42, 0.0, 1.0, ribs=ribs), *base)
+
+
+def descent(a, start, yaw, w, length, drop, tops, rise, seed, recess=0.14, ribs=3, rail=None, course=0.8):
+    """Walls and vault over a stair that goes down along local -Z from the start, between the rings of two doorways.
+    drop: how much the stair falls over the length. tops: height of the crown over the start at both ends."""
+    base = (*start, yaw)
+    wide = w / 2 + recess
+    n = max(2, round(length))
+    d = length / n
+    fall = drop / length
+    ring = max(0.45, abs(tops[1] - tops[0]) / (n - 1) + 0.14)          # thick enough to close the step to the next ring
+    crown = lambda x: tops[0] + (tops[1] - tops[0]) * min(max((x - d / 2) / (length - d), 0), 1)
+    for side in (-1, 1):
+        at = on(base, side * wide, 0, 0.0 if side < 0 else -length, 90 if side < 0 else -90)
+        far = (lambda x: x) if side < 0 else (lambda x: length - x)
+        a.put(wall(0, length, -drop - 0.6, max(tops) - rise + 0.4, seed + side, course=course,
+                   inside=lambda x, y: -far(x) * fall - 0.5 < y < crown(far(x)) - rise + 0.35), *at)
+        if rail is not None:
+            t = np.linspace(0.02, length - 0.02, max(2, int(length / 1.2)))
+            path = np.stack([np.full(len(t), side * wide), rail - t * fall, -t], 1)
+            if side > 0:
+                path = path[::-1]
+            a.put([("Trim", sweep(p_band(0.32, 0.07, 0.05), path, (-side, 0, 0), v=TRIM["knot"][:2], repeat=0.34 * TRIM["knot"][2]))], *base)
+    for i in range(n):
+        less = 0.10 if ribs and i % ribs == 0 else 0.0
+        m = arch(2 * wide - 0.08 - 2 * less, crown((i + 0.5) * d) - rise, ring, d + 0.03, seed=seed + 5 + i, out=0.0, jambs=False, rise=rise - less, bevel=0.05, proud=0)
+        a.put([("WallBlocks", m.move(0, 0, -i * d))], *base)
+
+
+def tie(a, z, seed, x0=-9.0, x1=9.0, y=0.0):
+    """Beam of stone across a hall that hides a pendulum blade; its middle lies at y + 0.22, brackets carry its ends."""
+    r = rng(seed)
+    n = max(3, round((x1 - x0) / 1.64))
+    xs = np.linspace(x0, x1, n + 1)
+    out = [("WallBlocks", hexas(np.array([corners_of(p + 0.006, q - 0.006, -0.28, 0.72 + r.uniform(-0.02, 0.02), z - 0.46, z + 0.46) for p, q in zip(xs[:-1], xs[1:])]), 0.06, seed))]
+    for s in (1, -1):
+        line = [(x0, z + 0.44), (x1, z + 0.44)] if s > 0 else [(x1, z - 0.44), (x0, z - 0.44)]
+        out.append(("Trim", band(line, 0.0, 0.42, "chain", seed=seed + s, out=0.05)))
+    for s, end in ((-1, x0), (1, x1)):
+        for k, (d, y0, y1) in enumerate(((0.95, -0.72, -0.28), (0.55, -1.2, -0.72))):
+            u, v = sorted((end + s * 0.05, end - s * d))
+            out.append(("WallBlocks", stone(u, v, y0, y1, z - 0.42, z + 0.42, 0.07, 0.0, seed + 5 + k)))
+    a.put(out, 0, y, 0)
+    a.put(blade_slot(seed + 9), (x0 + x1) / 2, y, z)
+
+
+MORTAR = (0.549, 0.09)         # the darkest place of the painted blocks
+
+
+def crack(r, on, u, v, heading, length, wide, depth=2):
+    """Strips of a crack that branches `depth` times, for `crack_mesh`. on(u, v) places a point of the flat drawing in the room."""
+    n = max(3, int(length / 0.42))
+    flat = [np.array([u, v], float)]
+    for _ in range(n):
+        h = heading + r.normal(0, 0.55)
+        flat.append(flat[-1] + np.array([math.cos(h), math.sin(h)]) * length / n)
+    flat = np.array(flat)
+    way = np.gradient(flat, axis=0)
+    side = np.stack([-way[:, 1], way[:, 0]], 1) / np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-6)
+    w = wide * np.interp(np.linspace(0, 1, n + 1), [0, 0.22, 1], [0.05 if depth == 2 else 0.8, 1.1, 0.05]) * r.uniform(0.65, 1.3, n + 1) / 2
+    a, b = flat + side * w[:, None], flat - side * w[:, None]
+    out = [[on(*a[k]), on(*a[k + 1]), on(*b[k + 1]), on(*b[k])] for k in range(n)]
+    if depth:
+        for k in range(2, n - 1, 2 if depth == 2 else 3):
+            out += crack(r, on, *flat[k], heading + r.choice([-1, 1]) * r.uniform(0.6, 1.2), length * r.uniform(0.25, 0.5), wide * 0.6, depth - 1)
+    return out
+
+
+def crack_mesh(strips, eye):
+    """The strips as one dark mesh that looks at the eye."""
+    m = soup([[np.array(q) for q in p] for p in strips])
+    look = np.asarray(eye, float) - m.v[m.f].mean(1)
+    t = m.v[m.f]
+    flip = (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * look).sum(1) < 0
+    m.f[flip] = m.f[flip][:, ::-1]
+    wrong = (m.n[m.f[:, 0]] * look).sum(1) < 0
+    m.n[np.unique(m.f[wrong])] *= -1
+    m.uv[:] = MORTAR
+    m.c[:] = 0
+    return m
+
+
+def blacken_cracks(a, state):
+    """After the baking: nothing lights up the inside of the cracks."""
+    for where, _, m, _ in a.parts:
+        if where == state:
+            m.c[(np.abs(m.uv - MORTAR) < 1e-4).all(1), 0] = 0.12
+
+
+def after_bake(a, work):
+    """Runs work(area) when everything is shaded, right before the area is written."""
+    write = a.write
+
+    def late(path):
+        work(a)
+        return write(path)
+
+    a.write = late
 
 
 def bend(parts, radius, center):

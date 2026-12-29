@@ -29,13 +29,20 @@ What the soldier tells stands outside the world, in the lower bar of a scene (`S
 - A scene first turns its picture away with a cut, not a blend, brings them in, and lets the picture rest there for a moment before it cuts to them.
 - `Arrive` is for places the player usually has behind them. It waits until none is in the picture, and after a few seconds of being watched makes a short scene of it.
 - `Reinforce` is for places in front of the player: that short scene at once, looking back at whoever sees them come. Only a hero who stands among those places is waited for until he steps away, since the picture would show them there.
-- `Post` is for those who stand in wait (`AmbushBook`). Their places are too open to fill while the player is near, so a part well before theirs brings them in from where walls hide them. It does nothing when they are there already, so every part they may first be needed in calls it.
+- `Hang` is for places without ground, such as the outside of the bridge or an opening in the dome, from where they climb or plunge in right away (`Foe.ClimbIn`, `Foe.PlungeIn`).
+- `Post` is for those who stand in wait (`AmbushBook`), mostly in side tunnels. It does nothing when they are there already, so every part they may first be needed in calls it.
 
 Moving a shot, a fight or an ambush can break this, which a playthrough in the integration tests checks.
 
-## A fight without an end
+## Fights that are only shown
 
-`Duel` sets a comrade against a foe while the player is free: a fixed round of blows that are only shown. The foe's kind is deathless, so neither can fall and neither shows any health, and it lasts until the story takes it away and tells the end as a scene. On the great stair a `Portcullis` keeps the player out of it. The foe left at the gate beats on it until the player has gone down, and on the way back up it hangs broken.
+`LastStand` tells the duel between the knight and the headsman blow by blow. Its times come from the clips: each exchange starts a movement of both at once, and what lands is shown at the moment the weapon is there. Both are moved along the ground by hand, since nobody in a scene is pushed by a blow. The headsman's kind is deathless, so nothing the player does can end it, and it goes on beating on the `Portcullis` afterwards.
+
+Leaps, climbs and falls are `Flight`s: lines a body follows whatever is in the way, with a movement shown meanwhile. `Actor.IsFrozen` holds somebody in the middle of one while the rest of the world goes on.
+
+## Rooms that change in the middle
+
+The temple as a whole is in one state, but a scene may bring a single room into the other (`VaultShell.Enter`), as the bridge that is blown up and the undercroft that caves in. Every beat after that one does so again in its `Prepare`, because the game may begin with it.
 
 ## Talk
 

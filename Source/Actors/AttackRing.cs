@@ -10,6 +10,9 @@ internal sealed class AttackRing(int most)
     /// <summary>How many may strike at once.</summary>
     public int Most { get; set; } = most;
 
+    /// <summary>The seconds that lie at least between the beginnings of two blows, or nobody could answer both.</summary>
+    public double Apart { get; set; } = 0.35;
+
     /// <summary>Asks to strike.</summary>
     /// <param name="who">Who asks.</param>
     /// <param name="now">What time it is.</param>
@@ -21,8 +24,7 @@ internal sealed class AttackRing(int most)
             turns.Remove(old);
         }
 
-        // Two blows never begin in the very same moment, or nobody could answer both.
-        if (turns.ContainsKey(who) || turns.Count >= Most || now - last < 0.35)
+        if (turns.ContainsKey(who) || turns.Count >= Most || now - last < Apart)
         {
             return turns.ContainsKey(who);
         }

@@ -18,16 +18,20 @@ After a missed jump he returns to `Safe`, the last place he stood on that `World
 
 ## Minions
 
-A `Foe` waits, notices, hunts, circles and strikes. `AttackRing` hands out turns, so that only as many strike at once as the difficulty allows, never two within a third of a second, and only one at a time as long as the hero is an ordinary man. The rest keep their distance and threaten. Every blow has a windup, which a sound and a glint announce, and the difficulty stretches or shortens it.
+A `Foe` waits, notices, hunts, circles and strikes. `AttackRing` hands out turns, so that only as many strike at once as the difficulty allows, never two within a third of a second, and only one at a time as long as the hero is an ordinary man. The rest keep their distance and threaten. Where the story wants the hero beaten, `World.IsFrenzied` lets all of them strike at once. Every blow has a windup, which a sound and a glint announce, and the difficulty stretches or shortens it.
 
 - The raider rushes and leaps.
 - The bulwark keeps its shield toward the hero. Only a heavy blow opens it.
 - The hurler keeps away and throws hooks (`Hook`), which a guard stops.
 
-Minions go straight for their prey and keep off edges, without any map of the temple. What that cannot solve, `Scent` does: one that sees nobody and gets nowhere goes back to where it last saw its prey, and after a long while turns up again where its hunt began, unseen. Fights in the story wait for the last of them, so none may get lost.
+Fights in the story wait for the last of them, so none may get lost: one that has got nowhere for a long while and is not seen turns up again where its hunt began (`Scent`).
 
 A heavy blow makes them reel, and a reeling one takes twice as much from the next.
 
+## Finding the way
+
+Whoever is not led by the player walks with a `Guide`. It asks the `WayMap` for a way to the goal and hands out the next bit of it, so that corners, stairs and pits are gone around rather than run into. In the open it goes straight, and asks again only when the goal has moved. Somebody who does not get on although they want to steps to the side for a moment, which frees two that block each other or one that hangs on something that is not on the map, such as a fallen body.
+
 ## Comrades
 
-A `Comrade` follows the way the hero has come (`Trodden`) rather than the hero, so that nobody walks into a pit or a wall, and keeps up with whatever pace he takes. In a fight they pick a minion of their own and are strong enough to look useful, but cannot win it for the player. Their deaths belong to the story.
+A `Comrade` follows the way the hero has come (`Trodden`) rather than the hero, so that nobody walks into a pit or a wall, and keeps up with whatever pace he takes. In a fight they go for every minion they can see, each for one that nobody else has taken if there is one, strike almost without a rest, and win it without much help. Their deaths belong to the story.

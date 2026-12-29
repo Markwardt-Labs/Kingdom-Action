@@ -55,7 +55,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     public void ContinuesTheLatestCampaign()
     {
         house.Campaigns.Write(0, house.At(StoryPoint.Doors) with { Saved = DateTimeOffset.UnixEpoch.AddDays(1) });
-        house.Campaigns.Write(1, house.At(StoryPoint.Stair) with { Saved = DateTimeOffset.UnixEpoch.AddDays(2) });
+        house.Campaigns.Write(1, house.At(StoryPoint.Shaft) with { Saved = DateTimeOffset.UnixEpoch.AddDays(2) });
         TitleScreen title = Open(new TitleScreen(house.Kit));
         int? went = null;
         int? created = null;
@@ -146,11 +146,11 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     public async Task PausesAndRestarts()
     {
         Veil veil = Open(new Veil());
-        GameScreen game = new(house.Kit, veil, 2, house.At(StoryPoint.Carvings), new ScriptedPilot());
+        GameScreen game = new(house.Kit, veil, 2, house.At(StoryPoint.Gallery), new ScriptedPilot());
         TestScene.AddChild(game);
         veil.Open(0.1f);
         await house.Until(TestScene, () => game.Session.World.Clock.Now > 0.3 && !veil.IsClosing, 20);
-        house.Campaigns.Read(2)!.Point.ShouldBe(StoryPoint.Carvings);
+        house.Campaigns.Read(2)!.Point.ShouldBe(StoryPoint.Gallery);
         game.Pause();
         game.Menu.ShouldBeOfType<PausePanel>();
         TestScene.GetTree().Paused.ShouldBeTrue();
@@ -180,8 +180,8 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     public async Task SkipsToAPartOfTheStory()
     {
         Veil veil = Open(new Veil());
-        house.Campaigns.Write(2, house.At(StoryPoint.Carvings));
-        GameScreen game = new(house.Kit, veil, 2, house.At(StoryPoint.Carvings), new ScriptedPilot());
+        house.Campaigns.Write(2, house.At(StoryPoint.Gallery));
+        GameScreen game = new(house.Kit, veil, 2, house.At(StoryPoint.Gallery), new ScriptedPilot());
         TestScene.AddChild(game);
         veil.Open(0.1f);
         await house.Until(TestScene, () => game.Session.World.Clock.Now > 0.3 && !veil.IsClosing, 20);
@@ -198,7 +198,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         game.Session.Beat.ShouldNotBeNull().Point.ShouldBe(StoryPoint.Dawn);
         game.Campaign.Point.ShouldBe(StoryPoint.Dawn);
         TestScene.GetTree().Paused.ShouldBeFalse();
-        house.Campaigns.Read(2)!.Point.ShouldBe(StoryPoint.Carvings);
+        house.Campaigns.Read(2)!.Point.ShouldBe(StoryPoint.Gallery);
         TestScene.RemoveChild(game);
         game.QueueFree();
         veil.QueueFree();

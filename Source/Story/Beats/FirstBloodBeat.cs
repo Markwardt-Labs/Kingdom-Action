@@ -1,6 +1,6 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>First blood: the first of the Chain legion on the balcony of the great stair, and the knight who shuts himself on it with their headsman.</summary>
+/// <summary>First blood: the first of the Chain legion on the balcony of the great stair, and the knight who shuts himself in at its foot with their headsman.</summary>
 internal sealed class FirstBloodBeat : IBeat
 {
     /// <inheritdoc />
@@ -33,8 +33,10 @@ internal sealed class FirstBloodBeat : IBeat
         await led;
         Foe[] first = await Meet(stage);
         await Swing(stage, first);
-        Foe headsman = await Part(stage);
-        await Hold(stage, headsman);
+        await Descend(stage);
+        Foe headsman = await Stand(stage);
+        await stage.Reach(place => place.Z < -114.2f);
+        await Batter(stage, headsman);
     }
 
     private async Task<Foe[]> Meet(Stage stage)
@@ -76,37 +78,46 @@ internal sealed class FirstBloodBeat : IBeat
         return foes;
     }
 
+    // The squad leaves him little to do.
     private async Task Swing(Stage stage, Foe[] first)
     {
         Hero hero = stage.Hero;
         Comrade fenn = stage[CastId.Fenn];
         stage.Stay(CastId.Fenn, CastId.Wat, CastId.Hob, CastId.Jory, CastId.Tam);
-        Shut(stage);
+        stage.Bar(new Vector3(12.7f, -18, -100.4f), new Vector3(5, 5, 0.6f), "Not alone. Finish this first.", stage[CastId.Wat]);
+        stage.Bar(new Vector3(2.4f, -18.4f, -109.7f), new Vector3(0.6f, 6, 5), "Stay down here, where they have to come to us.", fenn);
         hero.IsKept = true;
-        fenn.IsFighting = true;
-        fenn.Foe = first[1];
+        stage.Command(true);
         stage.Rouse([first[0]]);
         stage.Rouse([first[1]], fenn);
         stage.Hint("Attack", stage.Kit.Keys.Light);
         await stage.Beat(first);
         stage.Unhint();
-        stage.Chat((fenn, "Good. Ugly, but good."));
-        await stage.World.Clock.Wait(1.6f);
+        stage.Unbar();
+        stage.Command(false);
         hero.IsKept = false;
         hero.Mend(60);
-        Foe[] more = await stage.Reinforce("more of them", stage[CastId.Wat], "More of them. Together, now.", (CastId.Rusher, new Vector3(-7.6f, -12.7f, -109), Compass.East), (CastId.Rusher, new Vector3(-8.4f, -12.3f, -110.6f), Compass.East), (CastId.Rusher, new Vector3(-8.6f, -12.2f, -108.4f), Compass.East));
-        stage.Command(true);
-        stage.Rouse([more[0]]);
-        stage.Rouse([more[1]], fenn);
-        stage.Rouse([more[2]], stage[CastId.Wat]);
-        _ = stage.Teach("Lock on to an enemy", () => stage.World.Camera.Target is not null, 9, stage.Kit.Keys.Lock);
-        await stage.Beat(more);
-        stage.Command(false);
-        await stage.World.Clock.Wait(0.9f);
+        stage.Chat((fenn, "Good. Ugly, but good. Down, before the rest of them learn the way."));
+        await stage.World.Clock.Wait(0.8f);
+    }
+
+    private async Task Descend(Stage stage)
+    {
+        March march = new(stage.World, [new(12.7f, -18, -102.6f), new(12.7f, -24, -86.6f), new(9.6f, -24, -84.3f), new(-9.6f, -30, -84.3f), new(-9.8f, -30, -90), new(-1, -30, -98)],
+        [
+            (stage[CastId.Fenn], 0, new Vector3(0.4f, -30, -103.6f)),
+            (stage[CastId.Wat], -0.7f, new Vector3(-1.6f, -30, -102.4f)),
+            (stage[CastId.Jory], 0.7f, new Vector3(2.4f, -30, -101.8f)),
+            (stage[CastId.Tam], -0.7f, new Vector3(3.2f, -30, -100.6f)),
+            (stage[CastId.Hob], 0.7f, new Vector3(-2.8f, -30, -100.8f))
+        ]);
+        await stage.Lead(march, place => place is { Y: < -29.2f, Z: < -91.5f },
+            (CastId.Fenn, $"{stage.HeroName}! With us!"),
+            (CastId.Wat, "Down, lad. Admire it another day."));
     }
 
     // Somebody has to stay.
-    private async Task<Foe> Part(Stage stage)
+    private async Task<Foe> Stand(Stage stage)
     {
         Hero hero = stage.Hero;
         Comrade fenn = stage[CastId.Fenn];
@@ -114,225 +125,212 @@ internal sealed class FirstBloodBeat : IBeat
         Comrade hob = stage[CastId.Hob];
         Comrade jory = stage[CastId.Jory];
         Comrade tam = stage[CastId.Tam];
+        Actor[] squad = [hero, wat, hob, jory, tam];
         Portcullis gate = stage.Dressing.StairGate;
         stage.Open("the headsman");
-        stage.Unbar();
-        stage.Kit.Sounds.Play(Noise.WarHorn, new Vector3(-6, -8, -96), 2);
+        stage.Put(hero, new Vector3(-0.6f, -30, -98.6f), Compass.North);
+        stage.Put(fenn, new Vector3(0.6f, -30, -101.4f), Compass.North);
+        stage.Put(wat, new Vector3(-1.9f, -30, -100.4f), Compass.North);
+        stage.Put(jory, new Vector3(2, -30, -99.8f), Compass.North);
+        stage.Put(tam, new Vector3(2.9f, -30, -98.6f), Compass.North);
+        stage.Put(hob, new Vector3(-2.6f, -30, -98.2f), Compass.North);
+        Foe headsman = await Land(stage, squad);
 
-        // All of them look up at the horn before what it was for is seen.
-        stage.Film(new Shot(new Vector3(4.4f, -16.4f, -108), new Vector3(10, -16.7f, -104.6f)) { Blend = 0, Seconds = 3, Fov = 46 });
-        Foe headsman = stage.Bring((CastId.Headsman, new Vector3(-5, -14.2f, -109.7f), Compass.East))[0];
-        stage.Send(headsman, new Vector3(4.6f, -18, -107.4f), 2.3f, Compass.East);
-        stage.Send(fenn, new Vector3(9.4f, -18, -104.6f), hero.JogSpeed, Compass.West);
-        stage.Send(hero, new Vector3(12.2f, -18, -102.8f), hero.JogSpeed, Compass.West);
-        stage.Send(wat, new Vector3(11.5f, -18, -101.8f), hero.JogSpeed, Compass.West);
-        stage.Send(hob, new Vector3(13.4f, -18, -103), hero.JogSpeed, Compass.West);
-        stage.Send(jory, new Vector3(12.8f, -18, -101.4f), hero.JogSpeed, Compass.West);
-        stage.Send(tam, new Vector3(14.2f, -18, -101.6f), hero.JogSpeed, Compass.West);
-        await stage.Wait(1.2f);
-        stage.Film(new Shot(new Vector3(6.2f, -17.3f, -105.6f), new Vector3(-2, -14.8f, -109.7f)) { To = new Vector3(6.6f, -17.4f, -105.2f), AtEnd = new Vector3(2, -15.8f, -108.6f), Seconds = 4.5f, Fov = 46 });
-
-        // Each of his steps is felt before he is seen clearly.
-        for (int step = 0; step < 6; step++)
-        {
-            await stage.Wait(0.65f);
-
-            if (!stage.IsSkipping)
-            {
-                stage.Kit.Sounds.Play(Noise.StepHeavy, headsman.GlobalPosition, 6, 0.6f);
-                stage.World.Camera.Shake(0.14f);
-            }
-        }
-
-        stage.Film(new Shot(new Vector3(8.2f, -17.5f, -105.6f), new Vector3(4.6f, -16.4f, -107.4f)) { To = new Vector3(7.8f, -17.5f, -105.8f), Seconds = 5, Fov = 44 });
+        // He looks them over, and they him.
         stage.Look(fenn.GlobalPosition, headsman);
-
-        if (!stage.IsSkipping)
-        {
-            stage.Kit.Sounds.Play(Noise.FoeGrowl, headsman.GlobalPosition, 6, headsman.Kind.Pitch);
-        }
-
-        await stage.Perform(headsman, "Taunt");
-        stage.Film(stage.Face(new Vector3(13.4f, -18, -103), Compass.West, 0.3f, 2.1f));
+        stage.Film(new Shot(new Vector3(-1.5f, -28.6f, -89), new Vector3(0.4f, -28.6f, -103)) { To = new Vector3(-1.2f, -28, -88.6f), Seconds = 5, Fov = 46 });
+        await stage.Wait(1.9f);
+        stage.Film(stage.Face(new Vector3(-2.4f, -30, -104.4f), Compass.South, 0.3f, 2.1f));
         await stage.Say(hob, "Ser. That one is bigger than the stair.", Mood.Afraid);
-        stage.Film(stage.Face(new Vector3(11.5f, -18, -101.8f), Compass.West, -0.3f, 2.2f));
+        stage.Film(stage.Face(new Vector3(-1.4f, -30, -105.6f), Compass.South, 0.5f, 1.8f));
         await stage.Say(wat, "Iron headsman. One of those held Gallow Bridge. Nine of us never got past it.", Mood.Grim);
         stage.Look(hero.GlobalPosition, fenn);
-        stage.Film(stage.Face(new Vector3(9.4f, -18, -104.6f), 0.87f, -0.25f, 2.4f));
-        await stage.Say(fenn, "Then he is mine. Through the gate. All of you, now.", Mood.Grim);
+        stage.Film(stage.Face(new Vector3(0.5f, -30, -104), Compass.South, 0.45f, 2.3f));
+        await stage.Say(fenn, "Then he is mine. Through the arch. All of you, now.", Mood.Grim);
         await stage.Say(wat, "We can take him together, ser.", Mood.Grim);
         stage.Look(wat.GlobalPosition, fenn);
-        await stage.Say(fenn, "We could not take one with thirty. Take them down, Wat. That was not a question.");
+        await stage.Say(fenn, "We could not take one with thirty. Take them over the bridge, Wat. That was not a question.");
+        await Shut(stage, squad, gate, headsman);
 
-        stage.Film(new Shot(new Vector3(8.4f, -15.8f, -105.4f), new Vector3(12.6f, -17.6f, -99.6f)) { Seconds = 5, Fov = 48 });
-        // Errands go straight, so each of them gathered where the straight way down passes between the posts.
-        stage.Send(hero, new Vector3(12.7f, -18.7f, -98.7f), hero.JogSpeed, Compass.North);
-        stage.Send(wat, new Vector3(11.6f, -19.6f, -96.8f), hero.JogSpeed, Compass.North);
-        stage.Send(hob, new Vector3(13.7f, -19.8f, -96.4f), hero.JogSpeed, Compass.North);
-        stage.Send(jory, new Vector3(11.8f, -20.4f, -95.2f), hero.JogSpeed, Compass.North);
-        stage.Send(tam, new Vector3(13.6f, -20.6f, -94.8f), hero.JogSpeed, Compass.North);
-        stage.Send(fenn, new Vector3(11.2f, -18, -101.2f), 3, Compass.West);
-        await stage.Wait(2.2f);
+        LastStand last = new(stage, fenn, headsman);
+        stage.Kit.Sounds.Play(Tune.FirstBlood, 0.8f);
+        await last.Fight();
+        await Order(stage, squad, headsman);
+        await last.Fall();
+        await Mourn(stage, squad, headsman);
+        return headsman;
+    }
 
-        // One cut through the rope, and it falls.
-        stage.Film(new Shot(new Vector3(13.4f, -16.1f, -106.6f), new Vector3(12, -16.3f, -100.4f)) { Seconds = 4, Fov = 50 });
-        Task cut = stage.Perform(fenn, "Swing");
-        await stage.Wait(0.45f);
+    // From very high up, and right between them and the stair they came down.
+    private async Task<Foe> Land(Stage stage, Actor[] squad)
+    {
+        Comrade fenn = stage[CastId.Fenn];
+        stage.Send(squad[0], new Vector3(-0.8f, -30, -103.8f), 6, Compass.North);
+        stage.Send(fenn, new Vector3(0.5f, -30, -104.6f), 6, Compass.North);
+        stage.Send(squad[1], new Vector3(-1.6f, -30, -105.6f), 6, Compass.North);
+        stage.Send(squad[2], new Vector3(-2.4f, -30, -104.4f), 6, Compass.North);
+        stage.Send(squad[3], new Vector3(1.9f, -30, -105), 6, Compass.North);
+        stage.Send(squad[4], new Vector3(2.7f, -30, -103.9f), 6, Compass.North);
+        stage.Film(new Shot(new Vector3(-0.4f, -28.9f, -109.4f), new Vector3(0, -28.8f, -103.6f)) { Blend = 0, Seconds = 4, Fov = 48 });
+        Foe headsman = stage.Hang((CastId.Headsman, new Vector3(0, -4, -91.2f), Compass.North))[0];
+        headsman.IsFrozen = true;
+        await stage.Wait(1.1f);
 
-        if (!stage.IsSkipping)
+        // Something up there has decided against the stairs.
+        stage.Kit.Sounds.Play(Noise.Chain, new Vector3(0, -12, -95), 6, 0.6f);
+        stage.World.Add(new Debris(stage.World, new Vector3(0.8f, -10, -96)));
+        stage.World.Add(new Debris(stage.World, new Vector3(-1.6f, -10, -94)));
+        await stage.Say(fenn, "Wait. Listen.", Mood.Grim);
+        stage.Look(new Vector3(0, -8, -95), [fenn, .. squad]);
+        float fall = 1.45f;
+        headsman.IsFrozen = false;
+
+        if (stage.IsSkipping)
         {
-            stage.World.Show(HitResult.Blocked, new Vector3(10.6f, -16.8f, -100.6f), Vector3.Left, false);
-            stage.Kit.Sounds.Play(Noise.Chain, gate.GlobalPosition, 3);
+            stage.Put(headsman, new Vector3(0, -30, -91.2f), Compass.North);
+            return headsman;
         }
 
-        gate.Drop();
+        headsman.Fly(new Flight(new Vector3(0, -30, -91.2f), fall) { IsLoop = true, Clip = "Plummet", Impact = 3.2f });
+        stage.Film(new Shot(new Vector3(2.4f, -29.4f, -102.6f), new Vector3(0, -14, -91.2f)) { AtEnd = new Vector3(0, -28.4f, -91.2f), Seconds = fall, Fov = 60 });
+        await stage.Wait(fall);
+        headsman.Figure.Motion.Perform("Crash", 0.02f);
+        stage.Dressing.Life.Quake(1.6f);
+        stage.Kit.Sounds.Play(Noise.DoorBreak, headsman.GlobalPosition, 6, 0.6f);
+        stage.World.Effects.Ring(headsman.GlobalPosition, 18, new Color(0.9f, 0.75f, 0.6f, 0.8f), 0.8f);
+
+        for (int index = 0; index < 8; index++)
+        {
+            float turn = index * MathF.Tau / 8;
+            stage.World.Effects.Dust(headsman.GlobalPosition + new Vector3(MathF.Sin(turn) * 2.2f, 0.2f, MathF.Cos(turn) * 2.2f), 3.4f);
+        }
+
+        stage.Look(headsman.GlobalPosition, [fenn, .. squad]);
+
+        foreach (Actor each in squad)
+        {
+            each.Figure.Motion.Knock(new Vector3(0, 0, -1), 1.6f);
+        }
+
+        await stage.Wait(0.9f);
+        stage.Film(new Shot(new Vector3(1.5f, -29.6f, -95), new Vector3(0, -28.3f, -91.2f)) { To = new Vector3(1.3f, -29.6f, -94.6f), AtEnd = new Vector3(0, -27.6f, -91.2f), Seconds = 3, Fov = 46 });
+        await stage.Wait(1.6f);
+        stage.Kit.Sounds.Play(Noise.FoeGrowl, headsman.GlobalPosition, 6, headsman.Kind.Pitch);
+        return headsman;
+    }
+
+    private async Task Shut(Stage stage, Actor[] squad, Portcullis gate, Foe headsman)
+    {
+        Comrade fenn = stage[CastId.Fenn];
+        Comrade hob = stage[CastId.Hob];
+        Vector3[] beyond = [new(0.7f, -30, -116.9f), new(-2.2f, -30, -115.4f), new(-1.15f, -30, -114.7f), new(1.9f, -30, -115.3f), new(2.4f, -30, -117)];
+        stage.Film(new Shot(new Vector3(4.6f, -27.8f, -103.6f), new Vector3(0, -28.8f, -111.4f)) { To = new Vector3(3.8f, -28, -104.8f), Seconds = 4, Fov = 50 });
+
+        for (int index = 0; index < squad.Length; index++)
+        {
+            stage.Send(squad[index], beyond[index], 6.6f, Compass.South);
+        }
+
+        stage.Send(headsman, new Vector3(0, -30, -95), 0.7f, Compass.North);
+        stage.Send(fenn, new Vector3(1.6f, -30, -110.6f), 5.4f, Compass.North);
+        await stage.Wait(2.1f);
+
+        // One cut through the chain, and it falls.
+        stage.Film(new Shot(new Vector3(-1.4f, -28.6f, -107.4f), new Vector3(0.8f, -28.2f, -112)) { Seconds = 4, Fov = 50 });
+        Task cut = stage.Perform(fenn, "Swing");
+        await stage.Wait(0.41f);
 
         if (stage.IsSkipping)
         {
             gate.Shut();
         }
+        else
+        {
+            stage.World.Show(HitResult.Blocked, new Vector3(2.4f, -28.4f, -111.6f), Vector3.Left, false);
+            stage.Kit.Sounds.Play(Noise.Chain, gate.GlobalPosition, 3);
+            gate.Drop();
+        }
 
         await cut;
-        await stage.Wait(0.8f);
-        stage.Send(fenn, new Vector3(11.8f, -18, -101.4f), 2, Compass.South);
-        stage.Look(fenn.GlobalPosition, hero, wat, hob, jory, tam);
-        stage.Film(new Shot(new Vector3(12.9f, -17.3f, -98.4f), new Vector3(11.8f, -16.4f, -101.5f)) { To = new Vector3(12.7f, -17.3f, -98.7f), Seconds = 14, Fov = 42 });
+        await stage.Wait(0.5f);
+        stage.Send(fenn, new Vector3(0.4f, -30, -111.3f), 2, Compass.North);
+        stage.Look(fenn.GlobalPosition, squad);
+        stage.Film(new Shot(new Vector3(0.1f, -28.35f, -115.5f), new Vector3(0.4f, -28.5f, -111.3f)) { To = new Vector3(0.15f, -28.35f, -115.1f), Seconds = 14, Fov = 40 });
         await stage.Say(hob, "Ser! Open it!", Mood.Afraid);
         await stage.Say(fenn, "Jory, Tam. Whichever of you is faster down there, you wait for the other.");
         await stage.Say(fenn, $"{stage.HeroName}. When you find it, do not let Hob carry it.", Mood.Happy);
-        stage.Film(new Shot(new Vector3(13, -17.3f, -99.6f), new Vector3(13.7f, -18.4f, -96.4f)) { Seconds = 6, Fov = 40 });
+        stage.Film(new Shot(new Vector3(0.1f, -28.4f, -113.6f), new Vector3(-1.2f, -28.45f, -114.8f)) { Seconds = 6, Fov = 44 });
         await stage.Say(hob, "That is fair.", Mood.Sad);
-
-        stage.Film(new Shot(new Vector3(12.3f, -15.9f, -108.6f), new Vector3(12.1f, -17, -101)) { To = new Vector3(12.2f, -16.2f, -107.8f), Seconds = 6, Fov = 48 });
-        stage.Send(headsman, new Vector3(10.9f, -18, -102.3f), 2.6f, Compass.East);
-        stage.Send(fenn, new Vector3(13.4f, -18, -102.3f), 2, Compass.West);
-        await stage.Wait(2.6f);
-        await stage.Say(fenn, "Now then. You and I.", Mood.Calm);
-
-        if (stage.IsSkipping)
-        {
-            stage.Put(headsman, new Vector3(10.9f, -18, -102.3f), Compass.East);
-            stage.Put(fenn, new Vector3(13.4f, -18, -102.3f), Compass.West);
-        }
-
-        stage.Put(hero, hero.GlobalPosition, Compass.North);
-        stage.World.Path.Begin(hero.GlobalPosition, Vector3.Forward);
-        stage.Close(1.2f, Compass.North);
-        stage.Follow(CastId.Wat, CastId.Hob, CastId.Jory, CastId.Tam);
-        fenn.Place = null;
-        return headsman;
+        await stage.Go(fenn, new Vector3(0, -30, -103), 2.6f, Compass.South);
     }
 
-    private async Task Hold(Stage stage, Foe headsman)
+    // On his knees, and he gives orders.
+    private async Task Order(Stage stage, Actor[] squad, Foe headsman)
     {
         Comrade fenn = stage[CastId.Fenn];
-        Duel duel = stage.World.Add(new Duel(stage.World, fenn, headsman, new Vector3(12.15f, -18, -102.3f)), VaultArea.GreatStair);
-        stage.Chat((stage[CastId.Wat], "He shut it for a reason. Down!"));
-        Task gone = stage.Reach(place => place.Z > -92.8f);
-        (CastId Who, string Text)[] calls = [(CastId.Hob, "I cannot watch this. I cannot stop watching this."), (CastId.Fenn, "What are you gawping at? Down!"), (CastId.Wat, "He is buying us time. Do not spend it here!")];
-        int called = 0;
-        double callAt = stage.World.Clock.Now + 9;
-
-        while (!gone.IsCompleted)
-        {
-            // Whoever stays to watch is told so for as long as it takes.
-            if (stage.World.Clock.Now > callAt)
-            {
-                (CastId who, string text) = calls[called++ % calls.Length];
-                stage.Chat((stage[who], text));
-                callAt = stage.World.Clock.Now + 9;
-            }
-
-            await stage.World.Clock.Wait(0.2f);
-        }
-
-        await gone;
-        stage.World.Remove(duel);
-        await Fall(stage, headsman);
-        await stage.Reach(place => place.Y < -28 && place.Z < -112.4f);
-        stage.Dressing.StairGate.Beater = null;
-        stage.World.Dismiss(headsman);
-        stage.World.Dismiss(fenn);
+        Comrade hob = stage[CastId.Hob];
+        stage.Kit.Sounds.Play(Tune.Fall, 1.5f);
+        stage.Film(new Shot(new Vector3(-0.2f, -28.3f, -112), new Vector3(0, -28.45f, -115)) { Seconds = 4, Fov = 46 });
+        await stage.Shout(hob, "SER ALDOUS!");
+        stage.Put(headsman, new Vector3(0, -30, -97.6f), Compass.North);
+        stage.Put(fenn, new Vector3(0.4f, -30, -101.6f), Compass.South);
+        stage.Film(new Shot(new Vector3(-2, -29, -104.2f), new Vector3(0.3f, -29, -101.4f)) { To = new Vector3(-1.7f, -28.8f, -103.9f), Seconds = 6, Fov = 42 });
+        await stage.Perform(fenn, "RiseWorn", false, 1.2f, 0);
+        fenn.Stance = "Ready";
+        stage.Film(new Shot(new Vector3(0.9f, -28.5f, -104.2f), new Vector3(0.4f, -28.45f, -101.6f)) { To = new Vector3(0.8f, -28.5f, -103.9f), Seconds = 10, Fov = 38 });
+        _ = stage.Perform(fenn, "Shoutout", false, 0.85f);
+        await stage.Say(fenn, "Do not stop for me! Finish the mission!", Mood.Roaring, BubbleShape.Shout);
+        _ = stage.Perform(fenn, "Shoutout", false, 0.7f);
+        await stage.Say(fenn, "WHATEVER IT COSTS! DO YOU HEAR ME? WHATEVER IT COSTS!", Mood.Roaring, BubbleShape.Shout);
+        stage.Look(headsman.GlobalPosition, fenn);
     }
 
-    private async Task Fall(Stage stage, Foe headsman)
+    private async Task Mourn(Stage stage, Actor[] squad, Foe headsman)
     {
         Hero hero = stage.Hero;
         Comrade fenn = stage[CastId.Fenn];
         Comrade wat = stage[CastId.Wat];
-        Comrade hob = stage[CastId.Hob];
-        Comrade jory = stage[CastId.Jory];
-        Comrade tam = stage[CastId.Tam];
-        stage.Open("the knight");
-        fenn.Stance = headsman.Stance = null;
-        stage.Kit.Sounds.Play(Tune.Fall, 1.5f);
-        stage.Put(fenn, new Vector3(13.4f, -18, -102.3f), Compass.West);
-        stage.Put(headsman, new Vector3(10.9f, -18, -102.3f), Compass.East);
-        stage.Put(hero, new Vector3(12.7f, -20.4f, -95.2f), Compass.North);
-        stage.Put(wat, new Vector3(11.5f, -20, -96), Compass.North);
-        stage.Put(hob, new Vector3(13.8f, -20.1f, -95.8f), Compass.North);
-        stage.Put(jory, new Vector3(11.6f, -21.2f, -93.6f), Compass.North);
-        stage.Put(tam, new Vector3(13.8f, -21.3f, -93.4f), Compass.North);
-        Vector3 gate = stage.Dressing.StairGate.GlobalPosition;
-        stage.Look(gate, hero, wat, hob, jory, tam);
+        fenn.LieDead("LastBlow");
+        stage.Film(new Shot(new Vector3(0.7f, -28.3f, -111.8f), new Vector3(-0.2f, -28.5f, -115.4f)) { Seconds = 3, Fov = 48 });
+        await stage.Shout(stage[CastId.Hob], "NO!");
 
-        stage.Film(new Shot(new Vector3(12.2f, -16, -108), new Vector3(12.1f, -17, -101.6f)) { To = new Vector3(12.2f, -16.3f, -107.2f), Seconds = 7, Fov = 46 });
-        await stage.Strike(headsman, fenn, HitResult.Blocked, "Attack2");
-        fenn.Thrust = Vector3.Right * 3;
-        await stage.Wait(0.9f);
-        await stage.Strike(fenn, headsman, HitResult.Blocked, "Swing");
-        _ = stage.Perform(headsman, "GuardHit");
-        await stage.Wait(0.8f);
+        // The bars are all that is left between him and them.
+        headsman.Stance = null;
+        stage.Send(headsman, new Vector3(-0.2f, -30, -110.9f), 3.4f, Compass.North);
+        stage.Film(new Shot(new Vector3(0.4f, -26.9f, -119), new Vector3(-0.1f, -28, -111)) { To = new Vector3(0.2f, -27.2f, -118), Seconds = 5, Fov = 46 });
+        await stage.Until(() => headsman.Errand is null);
+        headsman.Yaw = Compass.North;
+        headsman.Stance = "Pound";
 
-        // The stroke that nothing stops.
-        stage.Film(new Shot(new Vector3(12.3f, -16.5f, -107.2f), new Vector3(12.1f, -16.9f, -102.3f)) { To = new Vector3(12.3f, -16.6f, -106.6f), Seconds = 6, Fov = 44 });
-        await stage.Strike(headsman, fenn, HitResult.Landed);
-        await stage.Perform(fenn, "Fall", true, 1.2f);
-
-        if (!stage.IsSkipping)
+        for (int index = 0; index < 2 && !stage.IsSkipping; index++)
         {
-            // He is down on his knees and his sword, and no further yet.
-            fenn.Figure.Motion.Perform("Fall", 0, 0, 1.3f, -1, true);
+            await stage.Wait(index == 0 ? 0.5f : 1.27f);
+            stage.Dressing.StairGate.Jolt();
         }
 
-        stage.Film(new Shot(new Vector3(12.2f, -17.2f, -97.8f), new Vector3(12.6f, -19.1f, -95.6f)) { Seconds = 4, Fov = 46 });
-        await stage.Shout(hob, "SER ALDOUS!");
-
-        stage.Look(gate, fenn);
-        stage.Film(new Shot(new Vector3(12.2f, -17, -100.8f), new Vector3(13.4f, -17.1f, -102.3f)) { To = new Vector3(12.4f, -17, -100.9f), Seconds = 10, Fov = 40 });
-        await stage.Say(fenn, "Do not stop for me! Finish the mission!", Mood.Roaring, BubbleShape.Shout);
-        await stage.Say(fenn, "WHATEVER IT COSTS! DO YOU HEAR ME? WHATEVER IT COSTS!", Mood.Roaring, BubbleShape.Shout);
-
-        stage.Film(new Shot(new Vector3(11.8f, -16.3f, -107), new Vector3(12.1f, -16.8f, -102.3f)) { Seconds = 5, Fov = 44 });
-        stage.Look(fenn.GlobalPosition, headsman);
-        await stage.Strike(headsman, fenn, HitResult.Landed);
-
-        if (!stage.IsSkipping)
-        {
-            stage.Kit.Sounds.Play(Noise.ManDeath, fenn.GlobalPosition, 0, fenn.Member.Pitch);
-            fenn.Figure.Motion.Perform("Fall", 0.1f, 1, 1.3f, -1, true);
-        }
-
-        await stage.Wait(1.8f);
-        fenn.LieDead();
-
-        stage.Film(new Shot(new Vector3(13.5f, -18.3f, -97), new Vector3(12, -16.7f, -101.6f)) { To = new Vector3(13.3f, -18.3f, -97.4f), Seconds = 12, Fov = 46 });
-        await stage.Go(headsman, new Vector3(12.3f, -18, -101.6f), 2.4f, Compass.South);
-        stage.Dressing.StairGate.Beater = headsman;
-        await stage.Wait(2.6f);
+        stage.Film(new Shot(new Vector3(-0.2f, -28.4f, -118.3f), new Vector3(-1.2f, -28.45f, -115.2f)) { Seconds = 6, Fov = 40 });
+        stage.Look(hero.GlobalPosition, wat);
         await stage.Say(wat, "You heard him. We finish it. Move.", Mood.Grim);
+        stage.Film(new Shot(new Vector3(1.5f, -28.4f, -118.9f), new Vector3(0.7f, -28.4f, -116.4f)) { Seconds = 6, Fov = 36 });
         await stage.Think("It was supposed to be him.", Mood.Sad);
-
-        stage.Put(hero, hero.GlobalPosition, Compass.South);
-        stage.World.Path.Begin(hero.GlobalPosition, Vector3.Back);
+        stage.Put(hero, hero.GlobalPosition, Compass.North);
+        stage.World.Path.Begin(hero.GlobalPosition, Vector3.Forward);
         stage.Kit.Sounds.Play(Tune.Descent, 3);
-        stage.Close(1, Compass.South);
+        stage.Close(1, Compass.North);
+        headsman.Stance = "Pound";
         stage.Follow(CastId.Wat, CastId.Hob, CastId.Jory, CastId.Tam);
     }
 
-    private void Shut(Stage stage)
+    // He goes on beating against it for as long as he can be heard.
+    private async Task Batter(Stage stage, Foe headsman)
     {
-        stage.Bar(new Vector3(12.7f, -18, -100.4f), new Vector3(5, 5, 0.6f), "Not alone. Finish this first.", stage[CastId.Wat]);
-        stage.Bar(new Vector3(2.4f, -18.4f, -109.7f), new Vector3(0.6f, 6, 5), "Stay down here, where they have to come to us.", stage[CastId.Fenn]);
+        while (stage.Hero.GlobalPosition.Z > -130)
+        {
+            stage.Dressing.StairGate.Jolt();
+            await stage.World.Clock.Wait(1.3f);
+        }
+
+        stage.World.Dismiss(headsman);
+        stage.World.Dismiss(stage[CastId.Fenn]);
     }
 }

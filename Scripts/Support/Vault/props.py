@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 from vault_core import *
+import props_ruin
 
 
 def grey_props():
@@ -17,8 +18,6 @@ def grey_props():
 
     leaf = box(0, 3, 0, 8, -0.22, 0.22)
     one("DoorGreat", [leaf], [leaf])
-    beam = box(-3.5, 3.5, -0.3, 0.3, -0.25, 0.25)
-    one("DoorBeam", [beam], [beam])
     blade = [box(-0.1, 0.1, -3.6, 0, -0.1, 0.1)]
     for i in range(10):
         x0, x1 = -2.0 + i * 0.4, -1.6 + i * 0.4
@@ -34,11 +33,10 @@ def grey_props():
     disc = prism(ngon(0, 0, 2.5, 24), 0, -0.7)
     one("Chandelier", [disc] + [box(x - 0.08, x + 0.08, 0, 20, z - 0.08, z + 0.08) for x, z in ngon(0, 0, 2.2, 4)], [disc])
     stone = prism(ngon(0, 0, 0.15, 8), 0.22, -0.22)
-    one("Wellstone", [stone])
-    one("WellstoneDrained", [stone])
+    one("Heartquake", [stone])
+    one("HeartquakeDrained", [stone])
     grate = box(-2, 2, 0, 5, -0.25, 0.25)
     one("Grate", [grate], [grate])
-    p["GrateBroken"] = [(f"Chunk_{i + 1}", (-1.5 + i % 4, 0.8 + 1.65 * (i // 4), 0), [(g, box(-0.48, 0.48, -0.8, 0.8, -0.25, 0.25))], []) for i in range(12)]
     one("Campfire", [prism(ngon(0, 0, 0.75), 0.25, -0.1)])
     log = box(-1.1, 1.1, 0, 0.45, -0.24, 0.24)
     one("Log", [log], [log])
@@ -49,6 +47,7 @@ def grey_props():
         one(f"Rubble_{i + 1}", [r], [r])
     one("Banner", [box(-0.8, 0.8, -3.6, 0, -0.02, 0.02)])
     one("Skulls", [prism(ngon(0, 0, 0.5), 0.35, 0)])
+    props_ruin.grey(p, one)
     return p
 
 

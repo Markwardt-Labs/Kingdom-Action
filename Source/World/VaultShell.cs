@@ -30,16 +30,22 @@ internal sealed partial class VaultShell : Node3D
 
     private readonly Dictionary<VaultArea, Node3D> parts = [];
     private readonly List<VaultMark> marks = [];
+    private readonly Dictionary<VaultArea, VaultState> states = [];
     private readonly Dictionary<VaultArea, VaultArea[]> near = new()
     {
-        [VaultArea.Outside] = [VaultArea.Gatehall],
+        [VaultArea.Outside] = [VaultArea.Gatehall, VaultArea.MasonsGallery],
         [VaultArea.Gatehall] = [VaultArea.Outside, VaultArea.Carvings],
         [VaultArea.Carvings] = [VaultArea.Gatehall, VaultArea.GreatStair],
         [VaultArea.GreatStair] = [VaultArea.Carvings, VaultArea.Causeway],
         [VaultArea.Causeway] = [VaultArea.GreatStair, VaultArea.Undercroft],
         [VaultArea.Undercroft] = [VaultArea.Causeway, VaultArea.RelicChamber],
-        [VaultArea.RelicChamber] = [VaultArea.Undercroft]
+        [VaultArea.RelicChamber] = [VaultArea.Undercroft, VaultArea.MasonsStair],
+        [VaultArea.MasonsStair] = [VaultArea.RelicChamber, VaultArea.MasonsGallery],
+        [VaultArea.MasonsGallery] = [VaultArea.MasonsStair, VaultArea.Outside]
     };
+
+    /// <summary>A part has been put into one of the states.</summary>
+    public event Action? Changed;
 
     /// <summary>The state the temple is in.</summary>
     public VaultState State { get; private set; }
@@ -68,24 +74,34 @@ internal sealed partial class VaultShell : Node3D
     {
         State = state;
 
-        foreach (Node3D part in parts.Values)
+        foreach (VaultArea area in parts.Keys)
         {
-            foreach (VaultState each in Enum.GetValues<VaultState>())
-            {
-                if (part.GetNodeOrNull<Node3D>(each.ToString()) is not { } own)
-                {
-                    continue;
-                }
-
-                own.Visible = each == state;
-
-                foreach (StaticBody3D body in own.FindChildren("*", nameof(StaticBody3D), true, false).OfType<StaticBody3D>())
-                {
-                    body.CollisionLayer = each == state ? 1u : 0;
-                }
-            }
+            Set(area, state);
         }
+
+        Changed?.Invoke();
     }
+
+    /// <summary>Puts a single part of the temple into one of its states, while the rest stays as it is.</summary>
+    /// <param name="area">The part.</param>
+    /// <param name="state">The state.</param>
+    public void Enter(VaultArea area, VaultState state)
+    {
+        Set(area, state);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Whether a part lies in ruins now.</summary>
+    /// <param name="area">The part.</param>
+    /// <returns>Whether it does.</returns>
+    public bool IsRuined(VaultArea area)
+        => states.GetValueOrDefault(area, State) == VaultState.After;
+
+    /// <summary>Whether a marked place is there now, which it may not be where a single part is in the other state.</summary>
+    /// <param name="mark">The place.</param>
+    /// <returns>Whether it is.</returns>
+    public bool Has(VaultMark mark)
+        => mark.State is null || mark.State == states.GetValueOrDefault(mark.Area, State);
 
     /// <summary>Shows only what can be seen from a part of the temple.</summary>
     /// <param name="area">The part.</param>
@@ -108,11 +124,33 @@ internal sealed partial class VaultShell : Node3D
     /// <param name="place">The place.</param>
     /// <returns>The part.</returns>
     public VaultArea AreaOf(Vector3 place)
-        => place.Z > -0.6f ? VaultArea.Outside
+        => place.Z < -0.6f && (place.Y > 14 || (place.X > 50 && place.Z > -269)) ? VaultArea.MasonsGallery
+            : place.Z > -0.6f ? VaultArea.Outside
             : place.Z > -34 ? VaultArea.Gatehall
             : place.Z > -81 ? VaultArea.Carvings
             : place.Z > -113 ? VaultArea.GreatStair
             : place.Z > -190 ? VaultArea.Causeway
             : place.Z > -269 ? VaultArea.Undercroft
+            : new Vector2(place.X - 34, place.Z + 290).Length() > 20.9f ? VaultArea.MasonsStair
             : VaultArea.RelicChamber;
+
+    private void Set(VaultArea area, VaultState state)
+    {
+        states[area] = state;
+
+        foreach (VaultState each in Enum.GetValues<VaultState>())
+        {
+            if (parts.GetValueOrDefault(area)?.GetNodeOrNull<Node3D>(each.ToString()) is not { } own)
+            {
+                continue;
+            }
+
+            own.Visible = each == state;
+
+            foreach (StaticBody3D body in own.FindChildren("*", nameof(StaticBody3D), true, false).OfType<StaticBody3D>())
+            {
+                body.CollisionLayer = each == state ? 1u : 0;
+            }
+        }
+    }
 }

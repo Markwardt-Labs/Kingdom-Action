@@ -56,6 +56,11 @@ _subresources={
 "use_external/fallback_path": "res://Assets/Vault/Materials/Gold.tres",
 "use_external/path": "res://Assets/Vault/Materials/Gold.tres"
 },
+"HallBlocks": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/HallBlocks.tres",
+"use_external/path": "res://Assets/Vault/Materials/HallBlocks.tres"
+},
 "Iron": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Assets/Vault/Materials/Iron.tres",
@@ -80,11 +85,6 @@ _subresources={
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Assets/Vault/Materials/Rubble.tres",
 "use_external/path": "res://Assets/Vault/Materials/Rubble.tres"
-},
-"SkyGlow": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/SkyGlow.tres",
-"use_external/path": "res://Assets/Vault/Materials/SkyGlow.tres"
 },
 "Star": {
 "use_external/enabled": true,

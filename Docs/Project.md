@@ -21,7 +21,7 @@ The finished files are in the repository, so this is only needed to change them.
   `dotnet run --file Scripts/BuildCharacters.cs <names>` runs them in Blender 4.2 (`BLENDER` names the program if it is not on the path)
   and imports the result. `--draft` skips the slow baking of the textures. `Scripts/Support/Characters/Data/` holds what all of them are built from.
 - **The temple, its props and the skies**: `Scripts/Support/Vault/build.py`, with the prompts and tools listed in `Assets/Vault/SOURCES.md`
-  and the measures of every room in `Assets/Vault/LAYOUT.md`.
+  and the measures of every room in `Assets/Vault/LAYOUT.md`. After any change to a room, the scenario `ways` below bakes the ways through it again.
 - **The capital of the opening**: `python3 Scripts/Support/Capital/build.py` (numpy and Pillow, about three minutes) writes `Assets/Capital/`. `land.py` holds the shape of the land and the city, `shapes.py` the things that stand there. After new files or materials: `godot --headless --import`, `build.py imports`, and import again.
 - **Music and sounds**: `Scripts/Support/Audio/`, which has a README of its own.
 - **Frames of the interface**: `Scripts/Support/Interface/frames.py`, a script for Blender.
@@ -47,6 +47,8 @@ xvfb-run -a -s "-screen 0 1600x900x24" godot --audio-driver Dummy --path . -- --
 | `look` | The rooms of the temple | `--only=Before` or `After`, `--at=x,y,z,degrees;...` for places of your own |
 | `play` | The game as the player uses it, with real keys, a mouse and a gamepad: leaving a scene, walking, jogging, sprinting, dodging, fighting, locking on, the pause menu and the way back. What came of every step is printed | `--point=<safe point>` |
 | `story` | The story, played by a bot | `--point=<safe point>`, `--only=<last safe point>`, `--seconds`, `--pace=<how much faster>`, `--every=<seconds between pictures>` |
+
+One more, `--auto=ways`, takes no pictures: it bakes the ways everybody finds through the temple into `Assets/Vault/Ways/`, and works with `--headless`.
 
 ## Tests
 

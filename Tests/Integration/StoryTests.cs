@@ -4,6 +4,8 @@ namespace Markwardt.MaximumMight;
 /// <param name="testScene">The scene the tests run in.</param>
 internal sealed class StoryTests(Node testScene) : TestClass(testScene)
 {
+    // In the air over the deepest part of it.
+    private readonly Vector3 chasm = new(66, -6, -213);
     private Playhouse house = null!;
     private Veil veil = null!;
 
@@ -87,59 +89,47 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         session.QueueFree();
     }
 
-    /// <summary>Whoever falls into a pit is back above it a moment later, a little hurt, even though the pit has a floor to stand on.</summary>
+    /// <summary>Whoever falls into the chasm of the masons is back above it a moment later, a little hurt.</summary>
     [Test]
-    public async Task ComesBackFromThePits()
+    public async Task ComesBackFromTheChasm()
     {
-        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Carvings), [], veil);
+        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Gallery), [], veil);
         TestScene.AddChild(session);
         Hero hero = session.World.Hero;
         await house.Until(TestScene, () => session.World.Clock.Now > 0.6 && !session.Stage.IsScene, 60);
-        hero.Put(new Vector3(1.8f, -5.4f, -44), Compass.South);
+        await house.Until(TestScene, () => hero.IsOnFloor(), 20);
+        Vector3 start = hero.GlobalPosition;
+        hero.Put(chasm, Compass.South);
         (await house.Until(TestScene, () => hero.Health < 100, 20)).ShouldBeTrue();
         await house.Until(TestScene, () => hero.IsOnFloor(), 20);
-        hero.GlobalPosition.Y.ShouldBe(-6, 0.5f);
+        hero.GlobalPosition.DistanceTo(start).ShouldBeLessThan(3);
         hero.Health.ShouldBeInRange(50, 99);
-        session.World.IsSafe(new Vector3(1.8f, -11, -44)).ShouldBeFalse();
         session.Close();
         TestScene.RemoveChild(session);
         session.QueueFree();
     }
 
-    /// <summary>Nobody climbs on past a fight that the story waits for, not even with a jump.</summary>
+    /// <summary>Nobody walks on past the fight that the story waits for: the last soldier has to beat the one that was faster than the rocks, and there is only that one.</summary>
     [Test]
-    public async Task StaysUntilTheFightIsWon()
+    public async Task StaysUntilTheDuelIsWon()
     {
-        (StoryPoint Point, Vector3 At, Vector3 From, Vector3 Way)[] ways =
-        [
-            (StoryPoint.Stair, new(12.7f, -18, -101.5f), new(4.6f, -18, -101.8f), new(-1, 0, 0.7f)),
-            (StoryPoint.Causeway, new(0, -30, -157), new(7.4f, -30, -143.8f), new(1, 0, 1))
-        ];
-
-        foreach ((StoryPoint point, Vector3 at, Vector3 from, Vector3 way) in ways)
-        {
-            ScriptedPilot pilot = new();
-            Session session = new(house.Kit, pilot, house.At(point), [], veil);
-            TestScene.AddChild(session);
-            Hero hero = session.World.Hero;
-            await house.Until(TestScene, () => session.World.Clock.Now > 0.6 && !session.Stage.IsScene, 60);
-            hero.Put(at, Compass.South);
-            double begin = session.World.Clock.Now;
-            await house.Until(TestScene, () => session.World.Clock.Now > begin + 0.5, 20);
-            hero.Put(from, Compass.South);
-            pilot.Held = new Intent { Move = way.Normalized(), Jump = true, IsJumpHeld = true };
-            float far = 0;
-            await house.Until(TestScene, () =>
-            {
-                far = MathF.Max(far, hero.WayTo(from).Length());
-                return session.World.Clock.Now > begin + 2;
-            }, 20);
-            far.ShouldBeInRange(0.5f, 3, point.ToString());
-            session.Beat.ShouldNotBeNull().Point.ShouldBe(point);
-            session.Close();
-            TestScene.RemoveChild(session);
-            session.QueueFree();
-        }
+        ScriptedPilot pilot = new();
+        Session session = new(house.Kit, pilot, house.At(StoryPoint.Last), [], veil);
+        TestScene.AddChild(session);
+        World world = session.World;
+        await house.Until(TestScene, () => world.Clock.Now > 0.6 && !session.Stage.IsScene, 60);
+        world.Foes.Count.ShouldBe(1);
+        world.Comrades.ShouldBeEmpty();
+        world.Hero.Put(new Vector3(27, -34, -235), Compass.East);
+        pilot.Held = new Intent { Move = Vector3.Right };
+        double begin = world.Clock.Now;
+        await house.Until(TestScene, () => world.Clock.Now > begin + 1.5, 20);
+        world.Hero.GlobalPosition.X.ShouldBeLessThan(28.4f);
+        world.Foes[0].Suffer(new Hit(null, 1000, Vector3.Right, 1));
+        (await house.Until(TestScene, () => world.Hero.GlobalPosition.X > 29, 20)).ShouldBeTrue();
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
     }
 
     /// <summary>The key that leaves a scene does nothing else: the hero does not jump with it afterwards.</summary>
@@ -234,7 +224,7 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         game.QueueFree();
     }
 
-    /// <summary>The gate falls with the whole squad beyond it and only the knight on the side of their headsman, and the two fight on without coming to harm.</summary>
+    /// <summary>There is one fight on the way down the great stair, against two, and the squad fights it. At the foot of the stair the gate falls with everybody beyond it but the knight, who lies dead before it when the story goes on.</summary>
     [Test]
     [Timeout(600000)]
     public async Task ShutsTheKnightInWithTheHeadsman()
@@ -245,32 +235,27 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         Stage stage = game.Session.Stage;
         World world = game.Session.World;
         Portcullis gate = stage.Dressing.StairGate;
+        HashSet<Foe> met = [];
         (await house.Until(TestScene, () =>
         {
             walker.Watch(stage);
             walker.Point = game.Session.Beat?.Point;
+            met.UnionWith(world.Foes);
             return gate.IsShut && !stage.IsScene;
-        }, 200)).ShouldBeTrue($"{world.Hero.GlobalPosition}, {walker.Aim}");
+        }, 300)).ShouldBeTrue($"{world.Hero.GlobalPosition}, {walker.Aim}");
 
+        met.Count(foe => foe.Kind.Who == CastId.Rusher).ShouldBe(2);
         float line = gate.GlobalPosition.Z;
-        world.Hero.GlobalPosition.Z.ShouldBeGreaterThan(line);
+        world.Hero.GlobalPosition.Z.ShouldBeLessThan(line);
 
         foreach (CastId who in new[] { CastId.Wat, CastId.Hob, CastId.Jory, CastId.Tam })
         {
-            stage[who].GlobalPosition.Z.ShouldBeGreaterThan(line, who.ToString());
+            stage[who].GlobalPosition.Z.ShouldBeLessThan(line, who.ToString());
         }
 
-        Foe headsman = world.Foes.Single(foe => foe.Kind.Who == CastId.Headsman);
-        float health = headsman.Health;
-        Vector3 watching = world.Hero.GlobalPosition;
-        (await house.Until(TestScene, () =>
-        {
-            world.Hero.Put(watching, Compass.North);
-            return world.FindChildren("*", nameof(Node3D), true, false).OfType<Duel>().Any(duel => duel.Blows >= 6);
-        }, 60)).ShouldBeTrue();
-        headsman.Health.ShouldBe(health);
-        headsman.GlobalPosition.Z.ShouldBeLessThan(line);
-        stage[CastId.Fenn].GlobalPosition.Z.ShouldBeLessThan(line);
+        world.Foes.Single(foe => foe.Kind.Who == CastId.Headsman).GlobalPosition.Z.ShouldBeGreaterThan(line);
+        stage[CastId.Fenn].IsAlive.ShouldBeFalse();
+        stage[CastId.Fenn].GlobalPosition.Z.ShouldBeGreaterThan(line);
         TestScene.RemoveChild(game);
         game.QueueFree();
     }
@@ -374,27 +359,27 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         game.QueueFree();
     }
 
-    /// <summary>Whoever keeps watching the place where more minions are to come from is shown something else, and they come then.</summary>
+    /// <summary>Whoever keeps watching the place where minions are to come from is shown something else, and they come then.</summary>
     [Test]
     public async Task LooksAwayForWhoeverKeepsWatching()
     {
-        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Last), [], veil);
+        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Alone), [], veil);
         TestScene.AddChild(session);
         veil.Open(0.1f);
         World world = session.World;
         (await house.Until(TestScene, () => veil.Openness >= 1 && world.Clock.Now > 0.6 && !session.Stage.IsScene, 60)).ShouldBeTrue();
 
-        // Just short of where they are to come, he looks back the way he came.
-        world.Hero.Put(new Vector3(31, -34, -235), Compass.West);
-        world.Camera.Settle(Compass.West);
-        double turned = world.Clock.Now;
-        await house.Until(TestScene, () => world.Clock.Now > turned + 0.5, 20);
-        session.Stage.IsWatched(new Vector3(20, -34, -234.4f)).ShouldBeTrue();
-        world.Hero.Put(new Vector3(33, -34, -235), Compass.West);
+        // Right before the door they are to come out of, he looks into it.
+        world.Hero.Put(new Vector3(6, -34, -235), Compass.East);
+        world.Camera.Settle(Compass.East);
+
+        // The story may look before the camera has followed him.
+        world.Camera.LookAtFromPosition(new Vector3(3, -32, -235), new Vector3(12, -33, -235));
         double begin = world.Clock.Now;
         (await house.Until(TestScene, () => world.Foes.Count > 0, 60)).ShouldBeTrue();
         (world.Clock.Now - begin).ShouldBeGreaterThan(4);
         session.Stage.IsScene.ShouldBeTrue();
+        world.Foes.Count.ShouldBe(2);
         world.Foes.ShouldAllBe(foe => !world.IsWatched(foe.GlobalPosition));
         (await house.Until(TestScene, () => !session.Stage.IsScene, 60)).ShouldBeTrue();
         session.Close();
@@ -402,7 +387,7 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         session.QueueFree();
     }
 
-    /// <summary>The scene at the camp can be skipped, the five swords stand all the same, and resting ends the story.</summary>
+    /// <summary>The scene at the camp can be skipped, the five stones stand all the same, and resting ends the story.</summary>
     [Test]
     public async Task EndsAtTheCampfire()
     {
@@ -413,7 +398,7 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         TestScene.AddChild(session);
         Input.ActionPress(house.Keys.Next);
         (await house.Until(TestScene, () => session.World.Clock.Now > 1 && !session.Stage.IsScene, 60)).ShouldBeTrue();
-        session.World.FindChildren("*", nameof(Node3D), true, false).OfType<PlantedSword>().Select(sword => sword.Whose)
+        session.Stage.Dressing.Camp.Named
             .ShouldBe([CastId.Fenn, CastId.Hob, CastId.Wat, CastId.Jory, CastId.Tam], true);
         session.World.Hero.Put(session.Stage.Dressing.Camp.Hearth + new Vector3(0, 0, 2.4f), Compass.North);
         pilot.Held = new Intent { Act = true };

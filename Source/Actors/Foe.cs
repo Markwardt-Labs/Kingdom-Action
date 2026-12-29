@@ -31,6 +31,7 @@ internal sealed partial class Foe : Actor
     private float reelFor = 1.2f;
     private float gone;
     private bool isGuardDown;
+    private bool? wakes;
 
     /// <summary>Which kind of minion it is.</summary>
     public FoeKind Kind { get; }
@@ -63,6 +64,13 @@ internal sealed partial class Foe : Actor
     {
         Prey = prey;
 
+        // Whoever is still climbing or falling gets there first.
+        if (IsFlying)
+        {
+            wakes = isShown;
+            return;
+        }
+
         if (State == FoeState.Idle && IsAlive)
         {
             Enter(isShown ? FoeState.Alert : FoeState.Hunt);
@@ -75,11 +83,59 @@ internal sealed partial class Foe : Actor
         }
     }
 
+    /// <summary>Climbs in over a parapet from where it hangs on the outside.</summary>
+    /// <param name="rim">Where it stands on top of the parapet.</param>
+    /// <param name="inside">Where it lands behind it.</param>
+    /// <param name="wait">The seconds it hangs there before.</param>
+    /// <param name="stays">Whether it stays on the parapet for now.</param>
+    public void ClimbIn(Vector3 rim, Vector3 inside, float wait = 0, bool stays = false)
+    {
+        Face(inside);
+
+        // The hands are over the edge when the feet are still this far below it and this far before it.
+        Vector3 above = rim - (((inside - rim) with { Y = 0 }).Normalized() * 0.42f);
+        Vector3 hang = above - new Vector3(0, 1.5f, 0);
+        List<Flight> legs =
+        [
+            new(GlobalPosition, MathF.Max(wait, 0.01f)) { IsSteady = true, IsLoop = true, Clip = "Scale", Speed = 0.01f },
+            new(hang, MathF.Max(0.1f, (hang.Y - GlobalPosition.Y) / 1.9f)) { IsSteady = true, IsLoop = true, Clip = "Scale", Speed = 2.3f },
+            new(hang, 0.12f) { IsSteady = true, Clip = "Mount", Speed = 1.15f },
+            new(above, 0.28f) { IsSteady = true, Clip = "Mount", Speed = 1.15f },
+            new(rim, 0.14f) { IsSteady = true, Clip = "Mount", Speed = 1.15f },
+            new(rim, 0.3f) { IsSteady = true, Clip = "Mount", Speed = 1.15f }
+        ];
+
+        if (!stays)
+        {
+            legs.Add(new Flight(rim, 0.14f) { IsSteady = true, Clip = "JumpDown", Speed = 1.2f });
+            legs.Add(new Flight(inside, 0.22f) { Height = 0.2f, Clip = "JumpDown", Speed = 1.2f, Impact = 0.4f });
+            legs.Add(new Flight(inside, 0.22f) { IsSteady = true, Clip = "JumpDown", Speed = 1.2f });
+        }
+
+        Fly([.. legs]);
+    }
+
+    /// <summary>Lets itself fall in from an opening high above.</summary>
+    /// <param name="rim">The edge it leaps from.</param>
+    /// <param name="inside">Where it lands.</param>
+    /// <param name="wait">The seconds it waits before.</param>
+    public void PlungeIn(Vector3 rim, Vector3 inside, float wait = 0)
+    {
+        Face(inside);
+        float deep = MathF.Max(1, rim.Y - inside.Y);
+        Fly(
+            new Flight(GlobalPosition, MathF.Max(wait, 0.01f)) { IsSteady = true },
+            new Flight(rim, MathF.Max(0.2f, GlobalPosition.DistanceTo(rim) / 6)) { IsSteady = true, IsLoop = true, Clip = "Plunge" },
+            new Flight(inside, MathF.Sqrt(2 * (deep + 0.4f) / 21)) { Height = 0.4f, IsLoop = true, Clip = "Plunge", Impact = 1 },
+            new Flight(inside, 0.4f) { IsSteady = true, Clip = "PlungeLand", Speed = 1.5f });
+    }
+
     /// <summary>Goes back to doing nothing.</summary>
     public void Calmly()
     {
         World.Ring.Leave(this);
         blow = null;
+        wakes = null;
         Enter(FoeState.Idle);
     }
 
@@ -139,6 +195,11 @@ internal sealed partial class Foe : Actor
         Figure.Face.Mood = Mood.Hurt;
         Prey ??= hit.From;
 
+        if (IsFlying)
+        {
+            return HitResult.Landed;
+        }
+
         // An ordinary man's sword only makes it flinch now and then.
         if (hit.Harm < 20 && World.Dice.NextSingle() > 0.4f)
         {
@@ -173,6 +234,7 @@ internal sealed partial class Foe : Actor
         if (IsAlive)
         {
             Health = 0;
+            Alight();
             World.Ring.Leave(this);
             World.Kit.Sounds.Play(Noise.FoeDeath, GlobalPosition, 0, Kind.Pitch);
             Enter(FoeState.Dead);
@@ -190,7 +252,12 @@ internal sealed partial class Foe : Actor
         switch (State)
         {
             case FoeState.Idle:
-                if (!Obey(step))
+                if (!IsFlying && wakes is { } isShown)
+                {
+                    wakes = null;
+                    Wake(Prey, isShown);
+                }
+                else if (!Obey(step))
                 {
                     Drive = Drive.MoveToward(Vector3.Zero, step * 14);
                     Attend(step);
@@ -263,7 +330,7 @@ internal sealed partial class Foe : Actor
         Figure.Motion.TakeDrift();
         Figure.Advance(step);
 
-        if (IsAlive && World.IsLost(GlobalPosition))
+        if (IsAlive && !IsFlying && World.IsLost(GlobalPosition))
         {
             Perish();
         }
@@ -294,19 +361,16 @@ internal sealed partial class Foe : Actor
             return;
         }
 
-        if (!IsTame && scent.Follow(this, prey, step) is { } back)
+        if (!IsTame && scent.HasGone(this, prey, step))
         {
-            Vector3 course = WayTo(back).Normalized();
-            Drive = Drive.MoveToward(IsOnFloor() && !World.HasGround(GlobalPosition + (course * 0.8f), 1.3f) ? Vector3.Zero : course * Kind.Speed, step * 16);
-            TurnTo(course, step, 8);
-            Stride(step, Known("Ready", "Idle"));
             return;
         }
 
+        Vector3 course = Guide.Toward(prey.GlobalPosition, step);
         Vector3 way = WayTo(prey.GlobalPosition);
         float far = way.Length();
         Vector3 toward = far > 0.01f ? way / far : Ahead;
-        rest -= step;
+        rest -= World.IsFrenzied ? step * 12 : step;
         sideFor -= step;
 
         if (sideFor <= 0)
@@ -325,6 +389,15 @@ internal sealed partial class Foe : Actor
             return;
         }
 
+        // Around a corner or on another floor, the way there is all that counts.
+        if (!Guide.IsStraight || !isLevel)
+        {
+            Drive = Drive.MoveToward(course * Kind.Speed * (World.IsFrenzied ? 1.25f : 1), step * 16);
+            TurnTo(canThrow && Guide.Left < 6 ? toward : course, step, 8);
+            Stride(step, Known("Ready", "Idle"));
+            return;
+        }
+
         // Those whose turn it is not circle at a distance. Those far away run.
         float wish = IsTame ? 4.5f : rest <= 0 && !Kind.IsThrower ? Kind.First.Reach * 0.9f : Kind.Distance + ((seed - 0.5f) * 1.4f);
         Vector3 aside = new(toward.Z * side, 0, -toward.X * side);
@@ -333,7 +406,7 @@ internal sealed partial class Foe : Actor
 
         if (far > wish + 1.2f)
         {
-            goal = toward + (aside * MathF.Min(0.35f, (far - wish) * 0.05f));
+            goal = course + (aside * MathF.Min(0.35f, (far - wish) * 0.05f));
             speed = far > wish + 3 || rest <= 0 ? Kind.Speed : Kind.Speed * 0.6f;
         }
         else if (far < wish - 0.7f)
@@ -347,7 +420,7 @@ internal sealed partial class Foe : Actor
             speed = 1.1f;
         }
 
-        Vector3 move = goal.Normalized() * speed;
+        Vector3 move = goal.Normalized() * (World.IsFrenzied ? MathF.Max(speed * 1.25f, 3) : speed);
 
         // They do not step off an edge by themselves, and look for another way around.
         if (IsOnFloor() && !World.HasGround(GlobalPosition + (move.Normalized() * 0.8f), 1.3f))
@@ -389,7 +462,7 @@ internal sealed partial class Foe : Actor
         Figure.Motion.Overlay(null, 0.1f);
 
         // The warning lasts longer or shorter, but the blow itself is always as fast.
-        Figure.Motion.Perform(blow.Clip, 0.14f, 1 / World.Rules.Warning, blow.From, -1, false, 0.3f);
+        Figure.Motion.Perform(blow.Clip, 0.14f, World.IsFrenzied ? 1.35f : 1 / World.Rules.Warning, blow.From, -1, false, 0.3f);
         Enter(FoeState.Attack);
         World.Kit.Sounds.Play(Noise.FoeAttack, GlobalPosition, -1, Kind.Pitch);
     }
@@ -470,6 +543,7 @@ internal sealed partial class Foe : Actor
 
     private void Die(Hit hit)
     {
+        Alight();
         Health = 0;
         Vector3 own = new Basis(Vector3.Up, -Yaw) * hit.Way;
         string[] ways = own.Z < 0 ? ["DieA", "DieC", "DieB"] : ["DieB", "DieC", "DieB"];

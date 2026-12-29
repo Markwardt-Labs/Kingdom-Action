@@ -27,7 +27,6 @@ internal sealed class Stage
     private readonly Dictionary<Actor, (Vector3 Goal, float? Yaw)> sent = [];
     private readonly List<(Foe Foe, Actor? Prey)> hushed = [];
     private readonly List<(Fence Fence, string Words, Actor? Who)> fences = [];
-    private readonly Dictionary<CastId, PlantedSword> swords = [];
     private readonly Dictionary<AmbushPlan, Ambush> posted = [];
     private int chats;
     private int blocks;
@@ -108,6 +107,7 @@ internal sealed class Stage
         Overlay.Bars.Tell([], 0);
         Overlay.Bars.IsClosed = true;
         Hero.Act(true);
+        World.IsFrenzied = false;
         World.Camera.Release();
 
         foreach (Comrade comrade in World.Comrades.Where(comrade => comrade.IsAlive))
@@ -144,6 +144,7 @@ internal sealed class Stage
     {
         Settle();
         IsScene = false;
+        World.Pace = 1;
         Overlay.Bubbles.Clear();
         Overlay.Bars.Tell([], 0);
         Overlay.Bars.IsClosed = false;
@@ -434,6 +435,7 @@ internal sealed class Stage
     public void Put(Actor who, Vector3 place, float yaw)
     {
         sent.Remove(who);
+        who.IsFrozen = false;
         who.Put(Ground(place), yaw);
     }
 
@@ -478,6 +480,26 @@ internal sealed class Stage
             Put(who, goal, yaw ?? who.Yaw);
         }
     }
+
+    /// <summary>Lets somebody leap, climb or fall in a scene, and does not wait.</summary>
+    /// <param name="who">Who.</param>
+    /// <param name="legs">The lines they follow, one after the other.</param>
+    public void Fly(Actor who, params Flight[] legs)
+    {
+        if (IsSkipping)
+        {
+            who.Put(legs[^1].Goal, who.Yaw);
+            return;
+        }
+
+        who.Fly(legs);
+        sent[who] = (legs[^1].Goal, null);
+    }
+
+    /// <summary>Lets time pass slower for a moment of a scene, or as fast as usual again.</summary>
+    /// <param name="pace">How fast, where one is as usual.</param>
+    public void Slow(float pace)
+        => World.Pace = IsSkipping ? 1 : pace;
 
     /// <summary>Lets everybody look at something.</summary>
     /// <param name="at">What.</param>
@@ -553,7 +575,8 @@ internal sealed class Stage
     /// <param name="on">Who is struck.</param>
     /// <param name="way">Which way it goes.</param>
     /// <param name="fate">What comes of it.</param>
-    public void Land(Actor on, Vector3 way, HitResult fate)
+    /// <param name="fall">How one of the squad dies of it, or null for the usual way.</param>
+    public void Land(Actor on, Vector3 way, HitResult fate, string? fall = null)
     {
         if (!IsSkipping)
         {
@@ -568,11 +591,11 @@ internal sealed class Stage
                 break;
 
             case HitResult.Killed when on is Comrade comrade:
-                comrade.Die();
+                comrade.Die(fall ?? "Fall");
 
                 if (IsSkipping)
                 {
-                    comrade.LieDead();
+                    comrade.LieDead(fall ?? "Fall");
                 }
 
                 break;
@@ -610,6 +633,21 @@ internal sealed class Stage
     /// <returns>The minions, who do nothing yet.</returns>
     public Foe[] Bring(params (CastId Kind, Vector3 Place, float Yaw)[] who)
         => [.. who.Select(each => World.Bring(World.Kinds[each.Kind], Ground(each.Place), each.Yaw))];
+
+    /// <summary>Brings minions in where there is no ground: they hang on a wall or crouch in an opening, and stay there until they climb or leap in.</summary>
+    /// <param name="who">Which kind and where, with the way they look.</param>
+    /// <returns>The minions, who do nothing yet.</returns>
+    public Foe[] Hang(params (CastId Kind, Vector3 Place, float Yaw)[] who)
+    {
+        Foe[] foes = [.. who.Select(each => World.Bring(World.Kinds[each.Kind], each.Place, each.Yaw))];
+
+        foreach (Foe foe in foes)
+        {
+            foe.IsFrozen = true;
+        }
+
+        return foes;
+    }
 
     /// <summary>Brings minions in while the game goes on, as soon as none of their places is in the picture. Whoever goes on watching those places is shown something else for a moment.</summary>
     /// <param name="who">Which kind and where, with the way they look.</param>
@@ -663,40 +701,6 @@ internal sealed class Stage
     public Ambush Post(AmbushPlan plan)
         => posted.TryGetValue(plan, out Ambush? there) ? there : posted[plan] = World.Add(new Ambush(World, Bring([.. plan.Who]), plan.Sight));
 
-    /// <summary>Lays one of the squad where he fell, with his sword beside him.</summary>
-    /// <param name="who">Who.</param>
-    /// <param name="place">Where.</param>
-    /// <param name="yaw">Which way he looked.</param>
-    /// <param name="hasSword">Whether the sword is still there.</param>
-    public void Lay(CastId who, Vector3 place, float yaw, bool hasSword = true)
-    {
-        Comrade comrade = World.Bring(who, Ground(place), yaw);
-        comrade.LieDead();
-        comrade.Figure.Arm(false);
-
-        if (hasSword)
-        {
-            Basis flat = new Basis(Vector3.Up, yaw + 0.7f) * new Basis(Vector3.Right, MathF.PI * 0.5f);
-            swords[who] = World.Add(new PlantedSword(World, who, new Transform3D(flat, Ground(place + (new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)) * 0.75f)) + new Vector3(0, 0.03f, 0)), true));
-        }
-    }
-
-    /// <summary>Lets the hero take the sword of one of the squad.</summary>
-    /// <param name="who">Whose.</param>
-    public void Take(CastId who)
-    {
-        if (swords.Remove(who, out PlantedSword? sword))
-        {
-            if (!IsSkipping)
-            {
-                Kit.Sounds.Play(Noise.SwordDraw, sword.GlobalPosition);
-                World.Effects.Play(Burst.Motes, sword.GlobalPosition, Vector3.Up, new Color(0.75f, 0.85f, 1), 0.7f);
-            }
-
-            World.Remove(sword);
-        }
-    }
-
     /// <summary>Lets minions go for somebody.</summary>
     /// <param name="foes">The minions.</param>
     /// <param name="prey">Whom.</param>
@@ -706,6 +710,7 @@ internal sealed class Stage
         foreach (Foe foe in foes)
         {
             foe.Stay();
+            foe.IsFrozen = false;
             foe.Wake(prey ?? Hero, isShown);
         }
     }
@@ -873,7 +878,7 @@ internal sealed class Stage
     {
         foreach ((Actor who, (Vector3 goal, float? yaw)) in sent.ToArray())
         {
-            if (IsSkipping && GodotObject.IsInstanceValid(who) && who.Errand is not null)
+            if (IsSkipping && GodotObject.IsInstanceValid(who) && (who.Errand is not null || who.IsFlying))
             {
                 who.Put(Ground(goal), yaw ?? who.Yaw);
             }

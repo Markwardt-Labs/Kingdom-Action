@@ -4,7 +4,7 @@ Everything in `Assets/Vault`, `Assets/Props` and `Assets/Sky` and the shaders `S
 
 - **Geometry** (areas, props, collision, vista): original, written as code in `Scripts/Support/Vault/`. Blender only bakes the occlusion and does the voxel work of the statues.
 - **Pictures**: made with an AI image generator on 2026-12-28 from the prompts below. `textures.py`, `sculpt_sources.py` and `sky.py` turn them into tileable albedo maps, normal and mask maps, heights and panoramas.
-- `Noise.png` and `Ripples_n.png`: computed in `textures.py`.
+- `Noise.png` and `Ripples_n.png`: computed in `textures.py`. `Hewn` and `Rope`: computed in `hewn.py`, the first one out of `Stone.jpg`.
 - The raw pictures are not in the repository. The finished maps are, and so are the heights of the reliefs and statues (`Scripts/Support/Vault/Heights/`), so that every model can be built again without them.
 
 ## Tools and models

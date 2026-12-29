@@ -10,9 +10,10 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 from vault_core import VAULT, read_glb
+import masons_layout as way
 from vault_layout import *
 
-FILES = ["Outside", "Gatehall", "Carvings", "GreatStair", "Causeway", "Undercroft", "RelicChamber"]
+FILES = ["Outside", "Gatehall", "Carvings", "GreatStair", "Causeway", "Undercroft", "RelicChamber", "MasonsStair", "MasonsGallery"]
 MAX_GAP, MAX_JUMP, MAX_GRAB, MIN_LANDING, MAX_STEP = 4.8, 2.0, 3.2, 2.0, 0.3
 problems = []
 
@@ -160,14 +161,104 @@ def jumps(tris, name, platforms, slabs=()):
         print(f"    {n:28s} ({x:6.2f}, {y:6.2f}, {z:7.2f})  {2 * hx:.1f} x {2 * hz:.1f} m   {text}")
 
 
-def slab(p, label):
-    return (label, p[0], p[1], p[2], 1.5, 1.5)
+def free(tris, name, legs, half=0.45):
+    """Nothing is in the way of the body between places of a climb: up beside the edge first, then across."""
+    for a, b in legs:
+        a, b = np.array(a, float), np.array(b, float)
+        flat = (b - a) * [1, 0, 1]
+        side = np.cross(flat, [0, 1, 0]) / np.linalg.norm(flat) * half
+        high = max(a[1], b[1]) + 0.35
+        for s in (-1, 0, 1):
+            for up in (0.0, 0.9, 1.6):
+                line = [a + side * s + [0, 0.3 + up, 0], np.array([a[0], high + up, a[2]]) + side * s, np.array([b[0], high + up, b[2]]) + side * s]
+                if blocked(tris, np.array(line[:-1]), np.array(line[1:])).any():
+                    problems.append(f"{name}: something is in the way between ({a[0]:.1f}, {a[1]:.1f}, {a[2]:.1f}) and ({b[0]:.1f}, {b[1]:.1f}, {b[2]:.1f})")
+
+
+def near_side(p, q):
+    """The place on platform p from which one leaps to q, 0.5 m from its edge."""
+    x = min(max(q[1], p[1] - p[4] + 0.5), p[1] + p[4] - 0.5)
+    z = min(max(q[3], p[3] - p[5] + 0.5), p[3] + p[5] - 0.5)
+    return x, p[2], z
+
+
+def leaps(platforms):
+    return [(near_side(p, q), near_side(q, p)) for p, q in zip(platforms[:-1], platforms[1:])]
 
 
 START = [(-14.0, -8.0, 59.5), (-10.4, -8.0, 57.2)]
 OUTSIDE = START + [(x, y, z) for x, y, z in reversed(PATH)] + [(0, 0, 24), (0, 0, 0), (0, 0, -1.2)]
 STAIR_DOWN = [(0, -6, -84.5), (-12.75, -6, -84.5), (-12.75, -6, -87), (-12.75, -12, -106), (-12.75, -12, -109.5), (-9, -12, -109.5), (3, -18, -109.5), (4.6, -18, -109.5), (9, -18, -106),
               (12.5, -18, -103), (12.5, -18, -100), (12.5, -24, -88), (12.5, -24, -84.2), (9, -24, -84.2), (-9, -30, -84.2), (-11.0, -30, -84.2), (-11.5, -30, -87), (0, -30, -100), (0, -30, -114)]
+
+
+def masons(tris):
+    """The way out: through the wooden door, up through the mountain to the opening above the great doors."""
+    x, y, z = zip(*[(px, -36.0, pz) for px, pz in (way.door(12.0), way.door(20.3), way.door(25.0))])
+    walk(tris, "relic chamber to the wooden door", [(34, -35, -290), (x[0], -36, z[0])][1:] + list(zip(x, y, z))[1:], half=0.9, tolerance=0.06)
+    walk(tris, "first tunnel", way.FIRST[1:], tolerance=0.12)
+    x, y, z, hx, hz, _ = way.WORKSHOP
+    floor("workshop", tris, x - 5, x + 5, z - 5, z + 5, y)
+    walk(tris, "to the shaft", [(x, y, z), way.SHAFT_WAY[0], way.SHAFT_WAY[1]], half=1.4)
+    foot = ("Foot of the shaft", way.SHAFT[0], way.SHAFT[1], way.SHAFT[2] - 0.3, 3.0, 2.0)
+    jumps(tris, "shaft", [foot] + way.SHAFT_ROUTE, slabs=["Foot of the shaft"])
+    free(tris, "shaft", leaps(way.SHAFT_ROUTE))
+    ledge = way.SHAFT_ROUTE[-1]
+    walk(tris, "upper passage", [(ledge[1], ledge[2], ledge[3]), *way.UPPER], tolerance=0.06)
+    walk(tris, "sledge way", [(x - 0.9 if z > -260 else x, y, z) for x, y, z in way.SLEDGE[:-1]] + [way.CHASM_ROUTE[0][1:4]], tolerance=0.25)
+    jumps(tris, "chasm", way.CHASM_ROUTE, slabs=[p[0] for p in way.CHASM_ROUTE if p[0].startswith("Crumble")])
+    free(tris, "chasm", leaps(way.CHASM_ROUTE))
+    n, s = way.GUARD
+    walk(tris, "guarded corridor", [(way.GUARD_X, way.GUARD_Y, way.CHASM_SOUTH + 0.5), (way.GUARD_X, way.GUARD_Y, n), (way.GUARD_X, way.GUARD_Y, s), (way.GUARD_X, way.GUARD_Y, way.STEPS[0][2] - 0.6)], half=2.0, tolerance=0.06)
+    walk(tris, "rough stairs", way.STEPS + [(way.BRIDGE_X, 6.0, way.CAVERN_PIT[0])], tolerance=0.1)
+    walk(tris, "trestle bridge", [(way.BRIDGE_X, 6.0, way.CAVERN_PIT[0]), (way.BRIDGE_X, 6.0, way.CAVERN_PIT[1])], half=1.7)
+    floor("cavern", tris, 62.0, 74.0, -136.5, -123.5, 6.0)
+    walk(tris, "to the quarry", [(way.BRIDGE_X, 6.0, way.CAVERN_PIT[1]), (66.0, 6.0, -124.0), way.QUARRY_WAY[1], (64.0, 6.0, -113.0)], tolerance=0.06)
+    benches = [(n, x, y, z, 3.6, hz) for n, x, y, z, _, hz in way.BENCHES]
+    jumps(tris, "quarry", benches)
+    free(tris, "quarry", leaps(benches))
+    walk(tris, "way to the west", way.WEST, tolerance=0.12)
+    hall = way.HALL
+    walk(tris, "hall of pillars", [way.WEST[-1], (hall[0] + 2.5, hall[1], hall[2] - 0.6), (hall[0] - 1.5, hall[1], hall[2] + 1.0), way.LAST_WAY[0]])
+    rows = [way.at(way.LAST_WAY, i, share) for i, share, _ in way.BARRIERS]
+    pieces = [[], [], []]
+    p = way.LAST_WAY
+    pieces[0] = [p[0], p[1], way.at(p, *way.BARRIERS[0][:2], -1.2)]
+    pieces[1] = [way.at(p, *way.BARRIERS[0][:2], 1.2), p[2], way.at(p, *way.BARRIERS[1][:2], -1.2)]
+    pieces[2] = [way.at(p, *way.BARRIERS[1][:2], 1.2), p[3], p[4]]
+    for i, piece in enumerate(pieces):
+        walk(tris, f"last way {i + 1}", piece, tolerance=0.12)
+    for (x, y, z), (_, _, high) in zip(rows, way.BARRIERS):
+        top = heights(tris, np.array([x]), np.array([z]), np.array([y + 2.0]))[0] - y
+        print(f"  barrier at ({x:.1f}, {z:.1f}): {top:.2f} m high")
+        if not abs(top - high) < 0.12:
+            problems.append(f"last way: the barrier is {top:.2f} m high")
+    walk(tris, "last run", way.RUN, half=1.6, tolerance=0.06)
+    y = way.LOFT[1]
+    walk(tris, "opening", [way.RUN[-1], (0, y, -6), (0, y, way.SILL[2] - 0.3)], half=1.3, tolerance=0.06)
+    # The leap down to the forecourt, at 6 m/s and with a run of 9: nothing of the facade reaches the line of the body.
+    for speed in (4.5, 6.3, 8.8):
+        t = np.linspace(0, 3.0, 61)
+        rise = np.where(t < 0.445, 10.9 * t - 12.25 * t * t, 2.42 - 15.0 * (t - 0.445) ** 2)
+        line = np.stack([0 * t, y + rise, way.SILL[2] - 0.2 + speed * t], 1)
+        line = line[line[:, 1] > 0.1]
+        for x in (-0.6, 0.0, 0.6):
+            for up in (0.1, 0.9, 1.8):
+                q = line + [x, up, 0]
+                if blocked(tris, q[:-1], q[1:]).any():
+                    problems.append(f"opening: the leap at {speed} m/s touches something")
+        print(f"  leap at {speed} m/s lands at z {line[-1][2]:.1f}")
+
+
+def floor(name, tris, x0, x1, z0, z1, y):
+    """A free place for a fight."""
+    x, z = np.meshgrid(np.arange(x0, x1 + 0.1, 0.5), np.arange(z0, z1 + 0.1, 0.5))
+    got = heights(tris, x.ravel(), z.ravel(), np.full(x.size, y + 3.0))
+    wrong = ~np.isfinite(got) | (np.abs(got - y) > 0.03)
+    print(f"  floor {name}: {x1 - x0:.0f} x {z1 - z0:.0f} m, {wrong.sum()} of {wrong.size} rays wrong")
+    if wrong.any():
+        i = np.argmax(wrong)
+        problems.append(f"{name}: not free at ({x.ravel()[i]:.1f}, {z.ravel()[i]:.1f}), {got[i]:.2f}")
 
 
 def main():
@@ -183,35 +274,7 @@ def main():
     walk(before, "relic chamber", [(34, -36, -270.5), (34, -36, -283.1), (34, -35, -285), (34, -35, -288)], tolerance=0.11)
     after = load("After")
     print("After:", len(after[0]), "triangles of collision")
-    walk(after, "relic chamber to ossuary", [(34, -35, -288), (34, -35, -285), (34, -36, -283.1), (34, -36, -268), (34, -34, -262), (34, -34, -235), (13, -34, -235)], tolerance=0.11)
-    jumps(after, "cistern", CISTERN_ROUTE)
-    edge = ("C1 north edge", 0, -34.0, -224.6, 2.5, 0.6)
-    jumps(after, "corridor of slabs", [edge] + [slab(p, f"Crumble_Corridor_{i + 1}") for i, p in reversed(list(enumerate(C1_SLABS)))] + [("U1 edge", 0, -34.0, -207.0, 2.5, 1.0)],
-          slabs=[edge[0]] + [f"Crumble_Corridor_{i}" for i in range(1, 6)])
-    walk(after, "U1 and stair", [(0, -34, -208), (0, -34, -198), (0, -30, -190), (0, -30, -185.6)])
-    names = [f"Crumble_Bridge_{i}" for i in range(1, 5)]
-    c = [slab(p, n) for p, n in zip(NORTH_CRUMBLE, names)]
-    whole = [("Bridge edge %d" % (i + 1), 0, -30.0, (a + b) / 2, 2.6, (b - a) / 2) for i, (a, b) in enumerate(NORTH_WHOLE)]
-    jumps(after, "north bridge", [whole[0], whole[1], c[0], c[1], whole[2], c[2], c[3], ("Central platform", 0, -30.0, -151.0, 8.5, 8.5)], slabs=names + ["Central platform"])
-    walk(after, "central platform", [(0, -30, -159.5), (0, -30, -151), (6.5, -30, -144)])
-    jumps(after, "statue of the smith", [("Central platform edge", 8.0, -30.0, -143.0, 1.0, 1.0)] + STATUE_ROUTE + [("South stub of the bridge", 0, -30.0, -116.0, 2.6, 2.0)])
-    walk(after, "south arch", [(0, -30, -117), (0, -30, -100), (-7.5, -30, -92), (-10.5, -30, -86)])
-    stump = ("Flight 4 stump", (FLIGHT4_STUMP[0] + FLIGHT4_STUMP[1]) / 2, flight4(-8.2), -84.25, 0.8, 2.2)
-    piece = ("Flight 4 piece", sum(FLIGHT4_PIECE) / 2, flight4(sum(FLIGHT4_PIECE) / 2), -84.25, 1.25, 2.2)
-    jumps(after, "great stair, lower", [stump] + STAIR_BLOCKS + [piece, ("Flight 4 top, L3", 11.85, -24.0, -84.25, 3.1, 2.2)], slabs=["Flight 4 stump", "Flight 4 top, L3"])
-    walk(after, "flight 3 and balcony", [(12.5, -24, -84.2), (12.5, -24, -88), (12.5, -18, -100), (12.5, -18, -103), (9, -18, -104.5), (4.4, -18, -101.6)])
-    jumps(after, "great stair, upper", [("L2 corner edge", 4.0, -18.0, -101.0, 1.0, 1.0), ("Chandelier", *CHANDELIER, 2.5, 2.5), COLUMN_TOP, ("L1 corner edge", -10.0, -12.0, -107.0, 1.0, 1.0)])
-    names = [f"Crumble_Stair_{i}" for i in range(1, 6)]
-    jumps(after, "great stair, flight 1", [("L1 edge", -12.75, -12.0, -107.0, 1.9, 1.0)] + [slab(p, n) for p, n in zip(FLIGHT1_SLABS, names)] + [("L0 edge", -12.75, -6.0, -86.0, 1.9, 1.0)], slabs=names)
-    walk(after, "L0 and arch", [(-12.75, -6, -86), (-12.75, -6, -84.5), (0, -6, -84.5), (0, -6, -80), (0, -6, -74)])
-    last = -74.0
-    for near, far in reversed(HALL_PITS):
-        jumps(after, "pit of the hall", [("Pit far edge", 0, -6.0, far - 1, 4, 1), ("Pit near edge", 0, -6.0, near + 1, 4, 1)])
-    walk(after, "hall, first piece", [(0, -6, -70), (0, -6, -60)])
-    walk(after, "hall, second piece", [(0, -6, -56), (0, -6, -46)])
-    walk(after, "hall to the doors", [(0, -6, -42), (0, -6, -34), (0, 0, -22), (0, 0, -1.2)])
-    walk(after, "out to the camp", [(0, 0, -1.2), (0, 0, 24)] + PATH + list(reversed(START)), tolerance=0.3)
-    # The straight lines of the jumps have to be free in the air as well.
+    masons(after)
     print()
     for p in problems:
         print("WRONG", p)

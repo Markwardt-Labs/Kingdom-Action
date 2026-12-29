@@ -1,57 +1,37 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>Brings a minion back to its prey when it has lost sight of it and gets nowhere, such as behind the wall of a stair it has backed down from.</summary>
+/// <summary>Brings a minion back that has got somewhere no way leads out of. A fight can wait for its death, so it must never stay where nobody finds it.</summary>
 /// <param name="world">The world it is in.</param>
 internal sealed class Scent(World world)
 {
     private Vector3? home;
-    private Vector3 seenFrom;
     private float lookIn;
     private float blindFor;
-    private float stillFor;
-    private bool isReturning;
 
-    /// <summary>Finds out whether it has to go somewhere else than straight to its prey.</summary>
+    /// <summary>Lets a minion that has seen nothing of its prey for long, and gets nowhere, turn up again where its hunt began, unseen.</summary>
     /// <param name="foe">The minion.</param>
     /// <param name="prey">Whom it hunts.</param>
     /// <param name="step">The seconds that pass.</param>
-    /// <returns>Where it has to go first, or null.</returns>
-    public Vector3? Follow(Foe foe, Actor prey, float step)
+    /// <returns>Whether it has been brought back just now.</returns>
+    public bool HasGone(Foe foe, Actor prey, float step)
     {
-        if (home is null)
-        {
-            home = foe.GlobalPosition;
-            seenFrom = foe.GlobalPosition;
-        }
-
+        home ??= foe.GlobalPosition;
         lookIn -= step;
-        blindFor += step;
-        stillFor = foe.Pace < 0.5f ? stillFor + step : 0;
+        blindFor = foe.Pace < 1 ? blindFor + step : MathF.Max(0, blindFor - step);
 
         if (lookIn <= 0)
         {
             lookIn = 0.25f;
-
-            if (world.Sees(foe, prey))
-            {
-                seenFrom = foe.GlobalPosition;
-                blindFor = 0;
-                isReturning = false;
-                return null;
-            }
+            blindFor = world.Sees(foe, prey) ? 0 : blindFor;
         }
 
-        // A fight can wait for its death, so it must never stay where nobody finds it.
-        if (blindFor > 10 && prey.GlobalPosition.DistanceTo(home.Value) > 5 && !world.IsWatched(foe.GlobalPosition) && !world.IsWatched(home.Value))
+        if (blindFor < 6 || prey.GlobalPosition.DistanceTo(home.Value) < 5 || world.IsWatched(foe.GlobalPosition) || world.IsWatched(home.Value))
         {
-            foe.Put(home.Value, foe.Yaw);
-            seenFrom = home.Value;
-            blindFor = 0;
-            isReturning = false;
-            return null;
+            return false;
         }
 
-        isReturning = isReturning ? foe.WayTo(seenFrom).Length() > 0.5f : blindFor > 1.5f && stillFor > 0.8f;
-        return isReturning ? seenFrom : null;
+        foe.Put(home.Value, foe.Yaw);
+        blindFor = 0;
+        return true;
     }
 }

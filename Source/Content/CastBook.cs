@@ -28,7 +28,7 @@ internal sealed class CastBook : ICastBook
         {
             Shared = ["Walk", "Run", "Block", "Hit", "Die", "Kneel"]
         },
-        new(CastId.Champion, "champion", "The Champion", "Who he became", CastGroup.Hero, "The Wellstone took his dying for a claim and poured nine hundred years into the nearest living thing. The shirt did not survive it. The sword suddenly looks small.", new Color(0.62f, 0.36f, 0.95f))
+        new(CastId.Champion, "champion", "The Champion", "Who he became", CastGroup.Hero, "The Heartquake took his dying for a claim and poured nine hundred years into the nearest living thing. The shirt did not survive it. The sword suddenly looks small.", new Color(0.62f, 0.36f, 0.95f))
         {
             Pitch = 0.86f,
             TrunkGirth = 0.85f,

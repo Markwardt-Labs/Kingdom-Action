@@ -69,12 +69,13 @@ def band(p):
         g.flap(p, [back + (0.006 * sign, 0, 0), back + (0.014 * sign, -0.045, -0.014), back + (0.022 * sign, -0.115, -0.012)], 0.012, bone="Head", name=f"Band{k}", chain_joints=2, columns=3, folds=0.0, tail=0.8, up=(0, 0, -1), material="leather", color="#6b3a1c")
 
 
-beats = {"Swing": 0.41, "BlockHit": 0.05, "Fall": 0.78}
+beats = {"Swing": 0.41, "BlockHit": 0.05, "Fall": 0.78, "HeaveBreak": 0.42}
 
 
 def acts(p, libraries):
     """The one who does the talking: loose in the shoulders, quick to grin, and always half turned to where his brother stands."""
     import brawls
+    import stands
     from act import breathe, change
     from brawls import weapon
     from fights import Fighter, nudge
@@ -129,4 +130,5 @@ def acts(p, libraries):
     brawls.spin_down(f, ready, name="Fall", length=1.8, wheeling=held(weapon((-0.350, 0.700, 0.060), (-0.5, 0.35, 0.8), (-0.3, -0.8, 0.5)), fist((0.330, 0.730, 0.050), (0.9, 0.3, 0.1), (0.1, 0.2, 0.95), (0.4, -0.6, -0.6))),
                      falling=held(weapon((0.250, 0.620, -0.330), (0.5, 0.25, -0.8), (0.3, -0.8, -0.3), pole=(0.7, -0.6, 0.2)), fist((-0.170, 0.720, -0.400), (-0.2, 0.3, -0.95), (0.7, 0.6, 0.1), (-0.7, -0.6, 0.2))),
                      lying=held(weapon((0.330, 0.022, -0.720), (0.55, 0.02, -0.83), (0.8, 0, 0.55), pole=(0.9, 0.3, 0.5)), fist((-0.165, 0.028, -0.985), (-0.05, -0.02, -1.0), (1, 0, -0.05), (-0.9, 0.3, 0.3))))
+    stands.heaves(f, ready, -1)
     p.clips = f.clips

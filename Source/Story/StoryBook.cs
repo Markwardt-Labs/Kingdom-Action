@@ -15,12 +15,11 @@ internal sealed class StoryBook
         new LastBeat(),
         new RelicBeat(),
         new RebornBeat(),
-        new TrapsBeat(),
-        new CausewayBeat(),
-        new StatueBeat(),
-        new StairBeat(),
-        new CarvingsBeat(),
-        new GatehallBeat(),
+        new MasonsBeat(),
+        new ShaftBeat(),
+        new GalleryBeat(),
+        new QuarryBeat(),
+        new LeapBeat(),
         new DawnBeat(),
         new CampBeat()
     ];

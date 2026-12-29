@@ -6,6 +6,14 @@ internal sealed class BlowBook
     /// <summary>The one rough swing of an ordinary soldier.</summary>
     public Blow Swing { get; } = new("Swing", [0.41f], 10) { Chain = 0.8f, End = 0.95f, Reach = 1.95f, Arc = 110, Push = 1.6f, Stride = 0.7f };
 
+    /// <summary>What the squad strikes with, one after the other.</summary>
+    public IReadOnlyList<Blow> Drill { get; } =
+    [
+        new("Swing", [0.41f], 10) { Speed = 1.15f, Chain = 0.7f, End = 0.8f, Reach = 2.1f, Arc = 120, Push = 1.8f, Stride = 1.2f },
+        new("Light1", [0.22f], 10) { Chain = 0.42f, End = 0.6f, Reach = 2.1f, Arc = 130, Push = 1.6f, Stride = 1.2f },
+        new("Light2", [0.24f], 10) { Chain = 0.46f, End = 0.65f, Reach = 2.1f, Arc = 130, Push = 1.6f, Stride = 1.2f }
+    ];
+
     /// <summary>The champion's light blows, one after the other.</summary>
     public IReadOnlyList<Blow> Lights { get; } =
     [

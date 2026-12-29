@@ -5,6 +5,19 @@ namespace Markwardt.MaximumMight;
 internal sealed class FigureTests(Node testScene) : TestClass(testScene)
 {
     private readonly string[] wanted = ["Idle", "Ready", "Walk", "Run", "Talk", "Greet", "Charm", "Strike", "Cheer"];
+    private readonly Dictionary<CastId, string[]> scenes = new()
+    {
+        [CastId.Fenn] = ["Challenge", "Evade", "EvadeBack", "LeapCut", "SpinCut", "SlideCut", "Riposte", "Flurry", "Lock", "LockBreak", "Flung", "RiseWorn", "Shoutout", "LastBlow", "Fall"],
+        [CastId.Headsman] = ["Plummet", "Crash", "Slam", "Whirl", "LeapSlam", "Kick", "Lock", "LockBroken", "KneeHit", "HelmHit", "Laugh", "Execute", "Pound"],
+        [CastId.Rusher] = ["Scale", "Mount", "JumpDown", "Plunge", "PlungeLand", "Pounce", "Swept"],
+        [CastId.Thrower] = ["Scale", "Mount", "JumpDown", "Plunge", "PlungeLand", "Swept"],
+        [CastId.Hob] = ["Hooked"],
+        [CastId.Wat] = ["Kindle", "KegStand"],
+        [CastId.Jory] = ["Strain", "HeaveBreak"],
+        [CastId.Tam] = ["Strain", "HeaveBreak", "LegHurt"],
+        [CastId.Soldier] = ["Lifted"],
+        [CastId.Champion] = ["DoorSmash", "PeerDown", "Brace", "LeapOut", "Freefall", "DiveDown", "HeroLand", "PatDown", "CarryStone", "CarryWalk", "SetStone", "Lifted"]
+    };
     private Playhouse house = null!;
 
     /// <summary>Opens the house.</summary>
@@ -73,6 +86,47 @@ internal sealed class FigureTests(Node testScene) : TestClass(testScene)
                     MathF.Min(left, right).ShouldBeInRange(-0.05f, clip == "Run" ? 0.55f : 0.25f, $"{member.Name}, {clip}");
                     figure.Motion.JointAt(clip, time, "Head").Origin.Y.ShouldBeGreaterThan(figure.Motion.JointAt(clip, time, "Hips").Origin.Y, $"{member.Name}, {clip}");
                 }
+            }
+
+            figure.Free();
+        }
+    }
+
+    /// <summary>Everybody has the movements of the scenes they play in, and those that go round close without a jerk.</summary>
+    [Test]
+    public void GivesEverybodyTheirScenes()
+    {
+        ClipBook book = new();
+
+        foreach ((CastId who, string[] clips) in scenes)
+        {
+            Figure figure = Make(who);
+            clips.Except(figure.Own).ShouldBeEmpty($"{who}");
+
+            foreach (string clip in clips.Where(book.IsLoop))
+            {
+                foreach (string bone in new[] { "Hips", "Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot" })
+                {
+                    Vector3 end = figure.Motion.JointAt(clip, figure.Motion.LengthOf(clip) - 0.001f, bone).Origin;
+                    end.DistanceTo(figure.Motion.JointAt(clip, 0, bone).Origin).ShouldBeLessThan(0.03f, $"{who}, {clip}, {bone}");
+                }
+            }
+
+            figure.Free();
+        }
+    }
+
+    /// <summary>The dead lie on the ground, from the head to the feet.</summary>
+    [Test]
+    public void LaysTheDeadOnTheGround()
+    {
+        foreach ((CastId who, string clip) in new[] { (CastId.Fenn, "LastBlow"), (CastId.Fenn, "Fall"), (CastId.Hob, "Hooked"), (CastId.Hob, "Fall") })
+        {
+            Figure figure = Make(who);
+
+            foreach (string bone in new[] { "Head", "Hips", "LeftHand", "RightHand", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot" })
+            {
+                figure.Motion.JointAt(clip, figure.Motion.LengthOf(clip), bone).Origin.Y.ShouldBeInRange(-0.02f, 0.4f, $"{who}, {clip}, {bone}");
             }
 
             figure.Free();

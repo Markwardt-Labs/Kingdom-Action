@@ -16,7 +16,7 @@ internal sealed partial class Debris : Node3D, IFixture
         {
             float size = 0.1f + (world.Dice.NextSingle() * 0.22f);
             Vector3 aside = new((world.Dice.NextSingle() - 0.5f) * 1.6f, world.Dice.NextSingle() * -0.5f, (world.Dice.NextSingle() - 0.5f) * 1.6f);
-            MeshInstance3D stone = new() { Mesh = Stone(world.Dice.Next(kinds)), Position = aside, Scale = Vector3.One * size, Rotation = new Vector3(world.Dice.NextSingle(), world.Dice.NextSingle(), world.Dice.NextSingle()) * 6 };
+            MeshInstance3D stone = new() { Mesh = world.Stones[world.Dice.Next(world.Stones.Count)], Position = aside, Scale = Vector3.One * size, Rotation = new Vector3(world.Dice.NextSingle(), world.Dice.NextSingle(), world.Dice.NextSingle()) * 6 };
             AddChild(stone);
             floor = world.Ray(place + aside + (Vector3.Down * 0.4f), place + aside + (Vector3.Down * 50)) is { } ground ? ground.Place.Y : place.Y - 40;
             stones.Add((stone, -world.Dice.NextSingle(), floor, 0, size));
@@ -25,8 +25,6 @@ internal sealed partial class Debris : Node3D, IFixture
         world.Effects.Play(Burst.Dust, place, Vector3.Down, null, 1.3f);
     }
 
-    private static readonly Dictionary<int, Mesh> shapes = [];
-    private readonly int kinds = 4;
     private readonly World world;
     private readonly List<(MeshInstance3D Stone, float Speed, float Floor, int Bounces, float Size)> stones = [];
     private readonly float floor;
@@ -78,47 +76,5 @@ internal sealed partial class Debris : Node3D, IFixture
         {
             world.Remove(this);
         }
-    }
-
-    // A ball whose corners have been moved about, with flat faces: a broken stone.
-    private Mesh Stone(int kind)
-    {
-        if (shapes.TryGetValue(kind, out Mesh? known))
-        {
-            return known;
-        }
-
-        Random dice = new(kind + 3);
-        Dictionary<Vector3I, Vector3> corners = [];
-        using SphereMesh ball = new() { Radius = 1, Height = 1.7f, RadialSegments = 6, Rings = 2 };
-        Vector3[] faces = ball.GetFaces();
-        SurfaceTool tool = new();
-        tool.Begin(Mesh.PrimitiveType.Triangles);
-        tool.SetSmoothGroup(uint.MaxValue);
-
-        foreach (Vector3 corner in faces)
-        {
-            Vector3I key = (Vector3I)(corner * 100).Round();
-
-            if (!corners.TryGetValue(key, out Vector3 moved))
-            {
-                moved = corner * (0.72f + (dice.NextSingle() * 0.56f));
-                corners.Add(key, moved);
-            }
-
-            tool.AddVertex(moved);
-        }
-
-        tool.GenerateNormals();
-        ArrayMesh stone = tool.Commit();
-        stone.SurfaceSetMaterial(0, new StandardMaterial3D
-        {
-            AlbedoTexture = ResourceLoader.Load<Texture2D>("res://Assets/Vault/Textures/Rock.jpg"),
-            Uv1Triplanar = true,
-            Uv1Scale = Vector3.One * 0.4f,
-            Roughness = 0.95f
-        });
-        shapes.Add(kind, stone);
-        return stone;
     }
 }

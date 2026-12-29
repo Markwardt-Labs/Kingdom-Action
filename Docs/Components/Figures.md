@@ -18,6 +18,10 @@ A clip that a model lacks is taken from `Assets/Animations/Common.glb`. `CastMem
 
 `JointAt` tells where a joint is at any time of a clip without showing it. The reach of blows and the place of a planted sword come from there.
 
+Movements that go somewhere (leaps, steps through a door, a climb over an edge) keep the hips over the root, and the game moves the actor. Their feet are told in the world, against the way the actor is meant to take, so they only stand still if the game follows it: `through`, `edging` and `leaping` in `feats.py`, `breaking` in `stands.py`, `way_up` in `raids.py`. In a jump the clip only shows the body in the air, and the game lifts it. A clip whose hips still end more than a quarter of the hip height away from their start is kept in place by `ClipReel`, which hands out the way as drift; actors throw that away.
+
+Whoever lies dead ends in a pose that rests on the floor by the skin (`Fighter.lying`), so that `LieDead` can hold the last moment of the fall.
+
 ## Faces
 
 A character's script shapes its head with the base mesh's targets, which cannot reach every proportion. It can add a face of its own (`sculpt`, in `Scripts/Support/Characters/faces.py`): named points of the skin are moved by set distances, a smooth field carries everything between them, the small hollows and ridges of cheeks and chin are planed away, and `lower` shortens and tapers the face below the nose by height. The nose is left as the targets make it, since a fitted or planed nose stops looking real. Expressions go through the same field, so that lids still meet. The same entry places the teeth and tongue, which the base mesh leaves badly for talking: the upper teeth never show and the tongue stays behind when the jaw drops.

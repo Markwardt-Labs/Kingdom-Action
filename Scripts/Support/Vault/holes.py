@@ -2,7 +2,7 @@
 thousand rays each. A ray that meets nothing is a hole; one that passes the back of a face first sees through it.
 
 blender -b -P Scripts/Support/Vault/holes.py -- [Before|After] [rays]
-Only the open portal, and the sky seen from outside, may let a ray go. Props are not there, so the great doors are open
+Only the open portal, the opening of the masons and the sky seen from outside may let a ray go. Props are not there, so the great doors are open
 and the places of the slabs are empty."""
 import json
 import math
@@ -15,10 +15,10 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import check
+import masons_layout as way
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from vault_core import VAULT
-from vault_layout import RELIC, compass
 
 SKIP = {"Mist", "SkyGlow", "VistaBlaze", "VistaSmoke", "VistaMist", "Grass", "Leaves", "Banner"}
 BOTH = {"Water", "DeepWater"}
@@ -26,11 +26,12 @@ args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 RAYS = int(args[1]) if len(args) > 1 else 1500
 
 
-# The openings of the vaults after the wreck: center and radius. Rays may leave there.
-OPEN = {"Before": [], "After": [((2.6, 7.0, -47.0), 2.6), ((-2.8, 7.0, -62.0), 2.6), ((1.8, 7.0, -72.0), 2.6)]}
-for angle, r, y in ((38, 14.6, -15.2), (212, 12.0, -13.6), (300, 15.8, -16.4)):
-    x, z = compass(angle, r)
-    OPEN["After"].append(((x, y, z), 4.0))
+def leaves(eye, d):
+    """Whether a ray from the masons' way goes out through the opening above the great doors."""
+    if eye.z > 0.1 or eye.y < 14 or d.z <= 0:
+        return False
+    q = eye + d * ((0.1 - eye.z) / d.z)
+    return abs(q.x) < 2.7 and way.LOFT[1] - 0.4 < q.y < way.LOFT[1] + 4.6
 
 
 def art(path, state):
@@ -104,7 +105,13 @@ def ways():
             a, b = np.array(p[1:4], float), np.array(q[1:4], float)
             out[now[0]] += [(name, a), (name, (a + b) / 2 + [0, 1, 0])]
 
-    check.load, check.walk, check.jumps = load, walk, jumps
+    def floor(name, _, x0, x1, z0, z1, y):
+        out[now[0]] += [(name, np.array([x, y, z], float)) for x in np.linspace(x0, x1, 4) for z in np.linspace(z0, z1, 4)]
+
+    check.load, check.walk, check.jumps, check.floor = load, walk, jumps, floor
+    check.free = lambda *_: None
+    check.heights = lambda _, x, z, top, reach=6.0: np.zeros(len(x))
+    check.blocked = lambda _, p, q: np.zeros(len(p), bool)
     check.main()
     return out
 
@@ -125,6 +132,8 @@ def main():
                 eye = Vector(p + [0, lift, 0])
                 lost, thin = [], []
                 for d in rays:
+                    if leaves(eye, d):
+                        continue
                     o, seen = eye, None
                     while True:
                         at, n, i, dist = tree.ray_cast(o, d)
@@ -150,8 +159,6 @@ def main():
                         if abs(q.x) < 3.2 and -0.1 < q.y < 8.2:
                             continue
                     at, _, i, _ = shell.ray_cast(eye, d)
-                    if at and any((at - Vector(c)).length < size for c, size in OPEN[state]):
-                        continue
                     key = parts[i] if at else "beyond everything"
                     holes.setdefault(key, []).append((eye, d, at or eye + d * 100))
                 for d, seen, at, what in thin:

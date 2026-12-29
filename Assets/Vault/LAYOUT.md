@@ -8,21 +8,25 @@ collision of a state lies under its node.
 
 ## How to use the files
 
-- Areas: `Outside`, `Gatehall`, `Carvings`, `GreatStair`, `Causeway`, `Undercroft`, `RelicChamber` (`.glb`). Top nodes `Always`, `Before`, `After`.
+- Areas: `Outside`, `Gatehall`, `Carvings`, `GreatStair`, `Causeway`, `Undercroft`, `RelicChamber`, `MasonsStair`, `MasonsGallery` (`.glb`). Top nodes `Always`, `Before`, `After`.
 - Collision: static bodies named `<State>_<Group>` (groups `Floor`, `Walls`, `Columns`, `Parapets`, `Rubble`, `Route`, `Ground`, `Statues`, ...) on layer 1.
 - Torch and brazier BODIES are part of the areas. `Torch_*` and `Brazier_*` mark the flame only: add fire, light and sound there. The models
   `Props/Torch.glb` and `Props/Brazier.glb` are for places you make up yourself (their origin: torch at the flame, brazier at the floor).
 - `Props/Chandelier.glb` has empty nodes `Candle_1` to `Candle_12` where its flames belong. They move with it.
-- Water, mist, grass and leaves are part of the areas and move by themselves. The spikes of the hall lie in the pits under `After`.
-- Extra markers that the spec does not have: `Campfire`, `Log_1`, `Log_2` (places of the camp props) and `Shaft_*` (openings of the broken vault,
-  for a spot light straight down with volumetric fog).
-- Props that stand in the way (`DoorGreat`, `DoorBeam`, `CrumbleSlab`, `Chandelier`, `Grate`, `Log`, `Brazier`, `Rubble_*`) carry a static body named `<Prop>Body`
+- Water, mist, grass and leaves are part of the areas and move by themselves.
+- Extra markers that the spec does not have: `Campfire`, `Log_1`, `Log_2` (places of the camp props) `Shaft_*` (openings of the broken vault and
+  hoisting holes of the masons, for a spot light straight down with volumetric fog) and `Dawn_1` (behind the opening above the great doors, for the light of the morning that falls down the last run).
+- Props that stand in the way (`DoorGreat`, `DoorWood`, `Portcullis`, `RockPile`, `NameStone_*`, `CrumbleSlab`, `Chandelier`, `Grate`, `Log`, `Brazier`, `Rubble_*`) carry a static body named `<Prop>Body`
   with an exact shape. When you move them with an AnimatableBody3D or RigidBody3D, take the shape from it and free it.
 - Doors: hinge at x -3 and 3, z -0.6. `Door_Great_R` is turned by 180 degrees; the leaf is symmetric. To open into the gatehall, turn L by +90 and R by -90 degrees
   around Y on top of the marker rotation.
-- Blades swing around the local Z of their marker. The corridor C2 runs along X, so its two markers are turned by 90 degrees.
+- Blades swing around the local Z of their marker.
 - Darts fly along the local -Z of the marker. The mouths stand in the wall face, 1.2 m over the floor.
 - Grates: local +Z looks into the chamber.
+- `Props/DoorWood.glb` belongs into the opening of the chamber at 20 degrees: its foot at (40.98, -36, -309.17), turned by -20 degrees, so that its front looks into the chamber.
+  The `Chunk_*` of `DoorWoodBroken` are the same door in 18 pieces. Boulders, broken pieces and the keg have no body.
+- The masons' way (`MasonsStair`, `MasonsGallery`) lies under `Always` except for its markers. The opening at its end, with crag, sill and loading beam, belongs to `Outside` and is there in both states.
+- The numbers of the torches 61 to 66 are used in the undercroft and in the masons' stair: tell them apart by their area.
 
 ## Light and environment
 
@@ -36,12 +40,13 @@ with SSAO (radius 1.6, intensity 2.2), glow (intensity 0.7), contrast 1.05 and s
 | Inside | Gatehall, Carvings, GreatStair | (0.60, 0.58, 0.68), 0.95 | 1.35 | 0.010, (0.60, 0.68, 0.90) | none |
 | Cavern | Causeway | (0.48, 0.55, 0.80), 0.9 | 1.35 | 0.008, (0.55, 0.62, 0.90), length 110 | (0.12, 0.16, 0.34), energy 0.8, density 0.004, height -44, height density 0.10 |
 | Under | Undercroft | (0.42, 0.60, 0.62), 1.15 | 1.35 | 0.014, (0.55, 0.75, 0.72) | none |
+| Tunnels | MasonsStair, MasonsGallery | (0.62, 0.55, 0.60), 0.95 | 1.35 | 0.008, (0.85, 0.68, 0.55) | none |
 | Relic | RelicChamber | (0.60, 0.53, 0.76), 0.9 | 1.35 | 0.010, (0.65, 0.60, 0.95) | none |
 
 - Moon at night: color (0.62, 0.68, 1.0), energy 1.1, rotation (-43, -23, 0) degrees. Sun at dawn: (1.0, 0.72, 0.45), energy 1.9, rotation (-15, 50, 0).
 - Flames: about (1.0, 0.55, 0.22). Torch: energy 4, range 13. Brazier: 7, range 18. The bowls in the hands of the four statues (`Brazier_41` to `Brazier_44`): 14, range 34,
   with a flame about 4 m high. Chandelier: 9, range 30. `Shaft_*`: spot light of energy 14 straight down in the color of the sky.
-- A soft violet light belongs at the Wellstone as long as it is whole.
+- A soft violet light belongs at the Heartquake as long as it is whole.
 - **Let only the nearest 4 to 6 flames cast shadows.** Every shadow of an omni light draws the walls around it again, and that costs more than all the rest.
 - A flame shader should set `fog_disabled`, or the far flames of the causeway sink into the fog.
 - The baked occlusion is in the vertex colors and works on the ambient light in the shaders already.
@@ -52,7 +57,7 @@ with SSAO (radius 1.6, intensity 2.2), glow (intensity 0.7), contrast 1.05 and s
   stand in the direction (+X, +Z), over the city, as it is seen from the forecourt and the camp.
 - `Assets/Vault/Vista.glb` holds the valley, the burning city, villages, woods and the ranges around it all, 2 km in every direction. It has no collision and no markers. Instance it at the origin and show
   it whenever one can look outside. The far plane of the camera has to be at least 3000 m there.
-- Inside, nothing of it is seen, except through the openings of the vaults in `After` (`Shaft_*` in the hall, three holes in the dome), which look into the sky.
+- From the inside it is seen only through the great doors and through the opening of the masons above them.
 
 ## Rooms
 
@@ -68,17 +73,17 @@ with SSAO (radius 1.6, intensity 2.2), glow (intensity 0.7), contrast 1.05 and s
 | Great stair L0 | x -15..15, z -82..-87 | -6 | 8 | south side |
 | Flight 1 | x -15..-10.5, z -87..-106 | -6 to -12 | 8 | west wall |
 | L1 | x -15..-9, z -106..-112 | -12 | 8 |  |
-| Flight 2 | x -9..3, z -107.5..-112 | -12 to -18 | 8 | north wall, only Before |
+| Flight 2 | x -9..3, z -107.5..-112 | -12 to -18 | 8 | north wall |
 | L2, the balcony | x 3..15, z -100..-112 | -18 | 8 | a fight happens here |
 | Flight 3 | x 10.5..15, z -100..-88 | -18 to -24 | 8 | east wall |
 | L3 | x 9..15, z -82..-88 | -24 | -7.2 |  |
 | Flight 4 | x 9..-9, z -82..-86.5 | -24 to -30 | -7.2 | south wall |
 | Floor of the shaft | x -15..15, z -82..-112 | -30 | 8 | exit arch x -2.5..2.5 at z -112..-114 |
-| Causeway | x -32..32, z -114..-190 | -30 (bridge) | about 0 | bridge x -3..3, platform x -9..9, z -142..-160, catch floor at -75 |
+| Causeway | x -32..32, z -114..-190 | -30 (bridge) | about 0 | bridge x -3..3, platform x -9..9, z -142..-160, floor of the cave at -75; After: nothing between z -150 and -178 |
 | Stair to the undercroft | x -2..2, z -190..-198 | -30 to -34 | 5.6 over the floor |  |
 | U1 | x -6..6, z -198..-208 | -34 | -25 |  |
-| C1 | x -2.5..2.5, z -208..-224 | -34 | -27.5 | After: pit with a floor at -46 |
-| U2, the cistern | x -13..13, z -224..-246 | -34 (Before) | -25 | After: water at -38, floor of the basin at -45 |
+| C1 | x -2.5..2.5, z -208..-224 | -34 | -27.5 |  |
+| U2, the cistern | x -13..13, z -224..-246 | -34 | -25 | Before: two shores hold the ceiling before C2; After: a heap closes the mouth of C2 |
 | C2 | x 13..27, z -232.5..-237.5 | -34 | -27.5 | runs along X |
 | U3, the ossuary | x 27..41, z -228..-242 | -34 | -25 |  |
 | C3 | x 31.5..36.5, z -242..-262 | -34 | -27.5 |  |
@@ -86,59 +91,67 @@ with SSAO (radius 1.6, intensity 2.2), glow (intensity 0.7), contrast 1.05 and s
 | Entrance | x 32..36, z -268..-270 | -36 | -30.8 |  |
 | Relic chamber | center (34, -290), radius 20 | -36 | -10 (dome) | dais radius 5 at -35, altar 2.2 x 1.4 m, top at -34 |
 | Passages | 4 wide, 6 deep at W, NW, NE, E | -36 | -31 | centers of their floor: W (11.0, -290.0); NW (17.7, -306.3); NE (50.3, -306.3); E (57.0, -290.0) |
+| Masons: first tunnel | from the wooden door (41.4, -310.3) to (63, -323) | -36 to -35 | 4.7 over the floor |  |
+| Masons: workshop | x 63..79, z -329..-313 | -35 | -26.4 | unfinished statue at the east side, three dark side tunnels |
+| Masons: shaft | x 69.5..82.5, z -309.5..-296.5 | -35 | -4.5 | stages of timber up to the ledge at -11 |
+| Masons: upper passage | x 64..75, z -298..-265 | -11 | 4.6 over the floor |  |
+| Masons: sledge way | x 63..72, z -265..-229.5 | -11 to -2 | 4.9 over the floor |  |
+| Masons: chasm | x 57..75, z -229.5..-205.7 | -33 (bottom) | 8 | crumbling slabs and a needle of rock |
+| Masons: guarded corridor | x 63.5..68.5, z -202..-176 | 0.2 | 6.3 | two blades, one pair of darts |
+| Masons: rough stairs | x 63.5..70.5, z -172..-153 | 0.2 to 6 | 5.1 over the floor | ramp |
+| Masons: cavern | x 56.5..79.5, z -154.5..-120.5 | 6 | 19.5 | pit with its bottom at -18 up to z -137.5, trestle bridge at x 66.1..69.9, three dark side tunnels |
+| Masons: quarry | x 56.5..71.5, z -116.5..-96.5 | 6, 9, 12, 15 | 21 | three benches to climb |
+| Masons: hall of pillars | x 24.5..47.5, z -86..-70 | 15.5 | 21.7 |  |
+| Masons: last way and run | from (27, -74) to (0, -13) | 15.5 to 17, then 29 | 4.7 to 5 over the floor | two rows of blocks to leap over, then 34 m straight up at 19 degrees |
+| Masons: loft and opening | x -3.5..3.5, z -13..1.6 | 29 | 34 | the sill stands out over the facade to z 1.6 |
 
 ## The course on the way out, in order
 
 Every platform is flat. `check.py` proves gaps (at most 4.8 m), heights (at most 2.0 to jump, 3.2 to grab) and landings.
 
-1. Relic chamber to C3 (stair up from -36 to -34). Three pairs of darts at z -258, -253, -248.
-2. Ossuary, then C2 with the blades at x 23 and x 17.
-3. Cistern, from the east door to the south door:
+1. Through the wooden door and the first tunnel into the workshop (fight).
+2. Up the shaft; "grab" means that the edge is caught with the hands:
 
 | # | Platform | X | Top Y | Z | Size X | Size Z |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | East door ledge | 12.2 | -34 | -235 | 1.6 | 5 |
-| 2 | Slab 1 | 6.3 | -33.6 | -235.6 | 3 | 3 |
-| 3 | Pillar 2 | 0.4 | -32.6 | -239.4 | 2.8 | 2.8 |
-| 4 | Slab 3 | -5.9 | -34 | -237.9 | 3 | 3 |
-| 5 | Pillar 4 (grab) | -11 | -31 | -238.4 | 3 | 3 |
-| 6 | Pillar 5 | -11.1 | -32 | -232.4 | 2.8 | 2.8 |
-| 7 | Pillar 6 | -10.9 | -33 | -226.6 | 2.8 | 2.8 |
-| 8 | Slab 7 | -5.2 | -33.6 | -226.9 | 2.6 | 2.6 |
-| 9 | South door ledge | 0 | -34 | -224.9 | 5 | 1.8 |
+| 1 | Great block | 79.9 | -33.2 | -306.9 | 3.4 | 3.4 |
+| 2 | First stage (grab) | 80.6 | -30.2 | -302.1 | 3.2 | 3.2 |
+| 3 | Corner stage | 80.4 | -28.7 | -298.3 | 3.2 | 2.8 |
+| 4 | South stage | 74.7 | -27.5 | -298.1 | 3 | 2.6 |
+| 5 | South west stage (grab) | 71.1 | -24.5 | -298.4 | 2.8 | 3 |
+| 6 | West stage | 71.1 | -23 | -302.8 | 2.8 | 3 |
+| 7 | Hanging stage | 77.6 | -22.4 | -303.3 | 3.2 | 3.2 |
+| 8 | North stage (grab) | 77.2 | -19.4 | -307.9 | 3.4 | 2.6 |
+| 9 | North west stage | 72.1 | -17.9 | -307.9 | 3.2 | 2.6 |
+| 10 | High west stage (grab) | 71.1 | -14.9 | -303.6 | 2.8 | 3 |
+| 11 | Hoist stage | 76.2 | -14 | -302 | 3 | 3 |
+| 12 | Upper ledge (grab) | 73.3 | -11 | -297.7 | 6.6 | 2.6 |
 
-4. C1, five crumbling slabs over the pit (from `Crumble_Corridor_5` to `Crumble_Corridor_1`).
-5. U1, the stair up to the far gate, then the north bridge: whole pieces z -190..-185.5, z -181.5..-178.5, z -172.4..-170; open gaps z -185.5..-181.5, z -170..-166; slabs `Crumble_Bridge_1..4`.
-6. Central platform (fight). Leave it at its south east corner, where the parapet is broken, over the statue of the smith:
-
-| # | Platform | X | Top Y | Z | Size X | Size Z |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | Broken pier | 12.5 | -29 | -138 | 2.6 | 2.6 |
-| 2 | Bowl of the smith | 11 | -27.5 | -132 | 4 | 4 |
-| 3 | Bracer (forearm) | 14.2 | -25.7 | -132.6 | 2.2 | 2.2 |
-| 4 | Elbow | 16.6 | -24.1 | -133.05 | 2.2 | 2.1 |
-| 5 | Shoulder (grab) | 16.6 | -21 | -129.6 | 3 | 3 |
-| 6 | Fallen beam | 12.2 | -23 | -122.6 | 2.8 | 2.8 |
-| 7 | Wall ledge | 7 | -25 | -117 | 3.2 | 3.2 |
-
-   Then down to the stub of the bridge (x -3..3, y -30, z -118..-112).
-7. Great stair, lower part, from the west end of the south wall: the stump of flight 4, two fallen blocks, a piece of the flight (x 3..5.5, y -26.00..-25.17), then L3 (from x 8.7):
+3. The upper passage and the sledge way.
+4. The chasm, over crumbling slabs:
 
 | # | Platform | X | Top Y | Z | Size X | Size Z |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Fallen block A | -5.4 | -28 | -84.3 | 2.5 | 3.8 |
-| 2 | Fallen block B | -1.75 | -26 | -84.3 | 2.5 | 3.8 |
+| 1 | Chasm, north edge | 66 | -2 | -230.5 | 4 | 2 |
+| 2 | Crumble_81 | 66 | -2 | -225.4 | 3 | 3 |
+| 3 | Crumble_82 | 67.3 | -2 | -221.5 | 3 | 3 |
+| 4 | Rock needle | 66.5 | -1 | -215.7 | 3.4 | 3.4 |
+| 5 | Crumble_83 | 65.2 | -1 | -210.2 | 3 | 3 |
+| 6 | Chasm, south edge | 66 | 0.2 | -204.7 | 4 | 2 |
 
-8. Flight 3 to L2 (fight). From its south west corner (3, -18, -100) to the chandelier, to the leaning column, to L1 at its corner (-9, -12, -106):
+5. The guarded corridor: blades at z -196 and -189.5, darts at z -182.5.
+6. The rough stairs, the trestle bridge and the cavern (fight).
+7. The benches of the quarry:
 
 | # | Platform | X | Top Y | Z | Size X | Size Z |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Chandelier (round, radius 2.5) | 0 | -16 | -97 | 5 | 5 |
-| 2 | Leaning column | -6 | -14 | -102 | 2.6 | 2.6 |
+| 1 | Quarry floor | 64 | 6 | -113.5 | 14.8 | 5 |
+| 2 | Bench 1 (grab) | 64 | 9 | -108.5 | 14.8 | 5 |
+| 3 | Bench 2 (grab) | 64 | 12 | -103.5 | 14.8 | 5 |
+| 4 | Bench 3 (grab) | 64 | 15 | -98.8 | 14.8 | 4.4 |
 
-9. Flight 1 as five crumbling slabs in steps of 1 m (`Crumble_Stair_1..5`), L0, the arch.
-10. Hall of Carvings: pits at z -74..-70, z -60..-56, z -46..-42 (spikes up to y -10, floor at -11) and blades at z -66, -52, -40. Rubble closes the side aisles beside the blades.
-11. Stair, gatehall (fight), the barred doors, the camp.
+8. The hall of pillars, the last way with two rows of blocks, 1.1 m high, and the last run.
+9. The leap from the sill (0, 29, 1.6) down to the forecourt.
 
 ## Markers
 
@@ -162,12 +175,6 @@ Every platform is flat. `check.py` proves gaps (at most 4.8 m), heights (at most
 
 | Marker | State | X | Y | Z | Yaw |
 | --- | --- | --- | --- | --- | --- |
-| `DoorBeam` | After | 0.00 | 2.20 | -1.75 | 0.0 |
-| `Fall_11` | After | -3.00 | 9.60 | -7.00 | 0.0 |
-| `Fall_12` | After | 2.40 | 9.60 | -13.00 | 0.0 |
-| `Fall_13` | After | 6.40 | 9.60 | -8.00 | 0.0 |
-| `Fall_14` | After | -6.20 | 9.60 | -17.50 | 0.0 |
-| `Fall_15` | After | 0.00 | 1.80 | -29.00 | 0.0 |
 | `Torch_11` | Always | -7.45 | 3.20 | -8.25 | 0.0 |
 | `Torch_12` | Always | 7.45 | 3.20 | -8.25 | 0.0 |
 | `Torch_13` | Always | -7.45 | 3.20 | -13.75 | 0.0 |
@@ -181,26 +188,14 @@ Every platform is flat. `check.py` proves gaps (at most 4.8 m), heights (at most
 
 | Marker | State | X | Y | Z | Yaw |
 | --- | --- | --- | --- | --- | --- |
-| `Blade_3` | After | 0.00 | -0.30 | -66.00 | 0.0 |
-| `Blade_4` | After | 0.00 | -0.30 | -52.00 | 0.0 |
-| `Blade_5` | After | 0.00 | -0.30 | -40.00 | 0.0 |
-| `Fall_21` | After | -3.40 | 5.60 | -76.00 | 0.0 |
-| `Fall_22` | After | 2.60 | 6.00 | -63.00 | 0.0 |
-| `Fall_23` | After | -2.00 | 6.20 | -55.00 | 0.0 |
-| `Fall_24` | After | 6.50 | 5.00 | -48.00 | 0.0 |
-| `Fall_25` | After | 0.50 | 6.20 | -37.50 | 0.0 |
-| `Fall_26` | After | -6.80 | 5.00 | -68.00 | 0.0 |
-| `Shaft_21` | After | 2.60 | 6.60 | -47.00 | 0.0 |
-| `Shaft_22` | After | -2.80 | 6.60 | -62.00 | 0.0 |
-| `Shaft_23` | After | 1.80 | 6.60 | -72.00 | 0.0 |
 | `Torch_21` | Always | -8.45 | -2.60 | -46.75 | 0.0 |
 | `Torch_22` | Always | 8.45 | -2.60 | -54.25 | 0.0 |
 | `Torch_23` | Always | -8.45 | -2.60 | -61.75 | 0.0 |
 | `Torch_24` | Always | 8.45 | -2.60 | -69.25 | 0.0 |
 | `Torch_25` | Always | -4.20 | -2.60 | -34.55 | 0.0 |
 | `Torch_26` | Always | 4.20 | -2.60 | -34.55 | 0.0 |
-| `Torch_27` | Always | -3.40 | -2.60 | -79.45 | 0.0 |
-| `Torch_28` | Always | 3.40 | -2.60 | -79.45 | 0.0 |
+| `Torch_27` | Always | -3.80 | -2.60 | -79.45 | 0.0 |
+| `Torch_28` | Always | 3.80 | -2.60 | -79.45 | 0.0 |
 | `Brazier_21` | Always | 8.10 | -4.55 | -43.00 | 0.0 |
 | `Brazier_22` | Always | -8.10 | -4.55 | -50.50 | 0.0 |
 | `Brazier_23` | Always | 8.10 | -4.55 | -58.00 | 0.0 |
@@ -211,16 +206,6 @@ Every platform is flat. `check.py` proves gaps (at most 4.8 m), heights (at most
 
 | Marker | State | X | Y | Z | Yaw |
 | --- | --- | --- | --- | --- | --- |
-| `Crumble_Stair_1` | After | -12.50 | -11.00 | -103.85 | 0.0 |
-| `Crumble_Stair_2` | After | -13.10 | -10.00 | -100.20 | 0.0 |
-| `Crumble_Stair_3` | After | -12.40 | -9.00 | -96.50 | 0.0 |
-| `Crumble_Stair_4` | After | -13.10 | -8.00 | -92.80 | 0.0 |
-| `Crumble_Stair_5` | After | -12.50 | -7.00 | -89.15 | 0.0 |
-| `Fall_31` | After | -5.00 | 7.00 | -92.00 | 0.0 |
-| `Fall_32` | After | 6.00 | 7.00 | -104.00 | 0.0 |
-| `Fall_33` | After | -11.00 | 7.00 | -99.00 | 0.0 |
-| `Fall_34` | After | 1.00 | 7.00 | -89.00 | 0.0 |
-| `Fall_35` | After | 12.00 | 7.00 | -94.00 | 0.0 |
 | `Chandelier` | Always | 0.00 | -16.00 | -97.00 | 0.0 |
 | `Torch_31` | Always | -6.00 | -2.70 | -82.55 | 0.0 |
 | `Torch_32` | Always | 6.00 | -2.70 | -82.55 | 0.0 |
@@ -244,27 +229,23 @@ Every platform is flat. `check.py` proves gaps (at most 4.8 m), heights (at most
 
 | Marker | State | X | Y | Z | Yaw |
 | --- | --- | --- | --- | --- | --- |
-| `Crumble_Bridge_1` | After | 0.60 | -30.00 | -177.00 | 0.0 |
-| `Crumble_Bridge_2` | After | -0.60 | -30.00 | -173.90 | 0.0 |
-| `Crumble_Bridge_3` | After | 0.50 | -30.00 | -164.50 | 0.0 |
-| `Crumble_Bridge_4` | After | -0.50 | -30.00 | -161.50 | 0.0 |
-| `Fall_41` | After | -4.00 | -2.00 | -150.00 | 0.0 |
+| `Fall_41` | After | -4.00 | -2.00 | -145.00 | 0.0 |
 | `Fall_42` | After | 5.00 | -2.00 | -156.00 | 0.0 |
 | `Fall_43` | After | 0.00 | -2.00 | -172.00 | 0.0 |
 | `Fall_44` | After | 9.00 | -2.00 | -126.00 | 0.0 |
 | `Fall_45` | After | -6.00 | -2.00 | -183.00 | 0.0 |
 | `Fall_46` | After | 14.00 | -2.00 | -140.00 | 0.0 |
-| `Brazier_41` | Before | 11.00 | -26.90 | -132.00 | 0.0 |
+| `Brazier_41` | Always | 11.00 | -26.90 | -132.00 | 0.0 |
 | `Brazier_42` | Always | -11.00 | -26.90 | -132.00 | 0.0 |
 | `Brazier_43` | Always | 11.00 | -26.90 | -170.00 | 0.0 |
 | `Brazier_44` | Always | -11.00 | -26.90 | -170.00 | 0.0 |
 | `Brazier_45` | Always | -7.40 | -28.55 | -143.60 | 0.0 |
-| `Brazier_46` | Always | -7.40 | -28.55 | -158.40 | 0.0 |
-| `Brazier_47` | Always | 7.40 | -28.55 | -158.40 | 0.0 |
-| `Torch_41` | Always | -3.70 | -26.70 | -114.55 | 0.0 |
-| `Torch_42` | Always | 3.70 | -26.70 | -114.55 | 0.0 |
-| `Torch_43` | Always | -3.20 | -26.70 | -189.45 | 0.0 |
-| `Torch_44` | Always | 3.20 | -26.70 | -189.45 | 0.0 |
+| `Brazier_46` | Before | -7.40 | -28.55 | -158.40 | 0.0 |
+| `Brazier_47` | Before | 7.40 | -28.55 | -158.40 | 0.0 |
+| `Torch_41` | Always | -5.10 | -26.70 | -115.10 | 0.0 |
+| `Torch_42` | Always | 5.10 | -26.70 | -115.10 | 0.0 |
+| `Torch_43` | Always | -5.10 | -26.70 | -188.90 | 0.0 |
+| `Torch_44` | Always | 5.10 | -26.70 | -188.90 | 0.0 |
 | `Drip_41` | Always | -14.00 | -2.00 | -140.00 | 0.0 |
 | `Drip_42` | Always | 12.00 | -2.00 | -160.00 | 0.0 |
 | `Drip_43` | Always | -8.00 | -2.00 | -182.00 | 0.0 |
@@ -273,25 +254,6 @@ Every platform is flat. `check.py` proves gaps (at most 4.8 m), heights (at most
 
 | Marker | State | X | Y | Z | Yaw |
 | --- | --- | --- | --- | --- | --- |
-| `Crumble_Corridor_1` | After | -0.40 | -34.00 | -209.75 | 0.0 |
-| `Crumble_Corridor_2` | After | 0.40 | -34.00 | -212.90 | 0.0 |
-| `Crumble_Corridor_3` | After | -0.40 | -34.00 | -216.05 | 0.0 |
-| `Crumble_Corridor_4` | After | 0.40 | -34.00 | -219.20 | 0.0 |
-| `Crumble_Corridor_5` | After | -0.30 | -34.00 | -222.35 | 0.0 |
-| `Blade_1` | After | 23.00 | -28.30 | -235.00 | 90.0 |
-| `Blade_2` | After | 17.00 | -28.30 | -235.00 | 90.0 |
-| `Dart_1` | After | 31.50 | -32.80 | -258.00 | -90.0 |
-| `Dart_2` | After | 36.50 | -32.80 | -258.00 | 90.0 |
-| `Dart_3` | After | 31.50 | -32.80 | -253.00 | -90.0 |
-| `Dart_4` | After | 36.50 | -32.80 | -253.00 | 90.0 |
-| `Dart_5` | After | 31.50 | -32.80 | -248.00 | -90.0 |
-| `Dart_6` | After | 36.50 | -32.80 | -248.00 | 90.0 |
-| `Fall_51` | After | -3.00 | -25.60 | -203.00 | 0.0 |
-| `Fall_52` | After | 0.80 | -28.00 | -216.00 | 0.0 |
-| `Fall_53` | After | -7.00 | -25.60 | -236.50 | 0.0 |
-| `Fall_54` | After | 5.00 | -25.60 | -230.00 | 0.0 |
-| `Fall_55` | After | 33.00 | -25.60 | -236.00 | 0.0 |
-| `Fall_56` | After | 34.60 | -28.00 | -255.50 | 0.0 |
 | `Torch_51` | Always | -1.55 | -28.70 | -194.00 | 0.0 |
 | `Torch_52` | Always | -5.45 | -30.80 | -203.00 | 0.0 |
 | `Torch_53` | Always | 5.45 | -30.80 | -203.00 | 0.0 |
@@ -303,8 +265,8 @@ Every platform is flat. `check.py` proves gaps (at most 4.8 m), heights (at most
 | `Torch_59` | Always | 12.45 | -30.80 | -229.00 | 0.0 |
 | `Torch_60` | Always | -6.10 | -30.80 | -224.55 | 0.0 |
 | `Torch_61` | Always | 20.00 | -30.80 | -237.05 | 0.0 |
-| `Torch_62` | Always | 27.55 | -30.80 | -230.20 | 0.0 |
-| `Torch_63` | Always | 40.45 | -30.80 | -235.00 | 0.0 |
+| `Torch_62` | Always | 27.55 | -30.80 | -231.00 | 0.0 |
+| `Torch_63` | Always | 40.45 | -30.80 | -236.22 | 0.0 |
 | `Torch_64` | Always | 32.05 | -30.80 | -250.50 | 0.0 |
 | `Torch_65` | Always | 35.95 | -30.80 | -255.50 | 0.0 |
 | `Torch_66` | Always | 32.05 | -31.40 | -264.00 | 0.0 |
@@ -324,8 +286,9 @@ Every platform is flat. `check.py` proves gaps (at most 4.8 m), heights (at most
 | `Grate_2` | Always | 19.54 | -36.00 | -304.46 | -315.0 |
 | `Grate_3` | Always | 48.46 | -36.00 | -304.46 | -45.0 |
 | `Grate_4` | Always | 54.45 | -36.00 | -290.00 | -90.0 |
-| `Wellstone` | Always | 34.00 | -33.38 | -290.00 | 0.0 |
-| `Torch_71` | Always | 41.44 | -32.40 | -307.97 | 0.0 |
+| `Heartquake` | Always | 34.00 | -33.38 | -290.00 | 0.0 |
+| `MasonsDoor` | Always | 41.11 | -36.00 | -309.55 | -20.0 |
+| `Torch_71` | Always | 43.87 | -32.40 | -306.76 | 0.0 |
 | `Torch_72` | Always | 51.97 | -32.40 | -297.44 | 0.0 |
 | `Torch_73` | Always | 51.97 | -32.40 | -282.56 | 0.0 |
 | `Torch_74` | Always | 41.44 | -32.40 | -272.03 | 0.0 |
@@ -335,12 +298,97 @@ Every platform is flat. `check.py` proves gaps (at most 4.8 m), heights (at most
 | `Torch_78` | Always | 26.56 | -32.40 | -307.97 | 0.0 |
 | `Brazier_71` | Always | 46.45 | -34.55 | -277.55 | 0.0 |
 | `Brazier_72` | Always | 21.55 | -34.55 | -277.55 | 0.0 |
-| `Brazier_73` | Always | 38.79 | -34.55 | -304.74 | 0.0 |
-| `Brazier_74` | Always | 29.21 | -34.55 | -304.74 | 0.0 |
+| `Brazier_73` | Always | 36.40 | -34.55 | -302.37 | 0.0 |
+| `Brazier_74` | Always | 31.60 | -34.55 | -302.37 | 0.0 |
 | `Fall_71` | After | 38.00 | -11.60 | -281.00 | 0.0 |
 | `Fall_72` | After | 25.00 | -13.00 | -288.00 | 0.0 |
 | `Fall_73` | After | 43.00 | -13.00 | -295.00 | 0.0 |
 | `Fall_74` | After | 31.00 | -11.00 | -298.00 | 0.0 |
+
+### MasonsStair
+
+| Marker | State | X | Y | Z | Yaw |
+| --- | --- | --- | --- | --- | --- |
+| `Torch_61` | After | 45.79 | -32.87 | -316.66 | 0.0 |
+| `Torch_62` | After | 54.29 | -32.23 | -325.07 | 0.0 |
+| `Torch_63` | After | 68.00 | -31.60 | -328.10 | 0.0 |
+| `Torch_64` | After | 82.00 | -30.60 | -299.50 | 0.0 |
+| `Torch_65` | After | 70.00 | -20.40 | -299.60 | 0.0 |
+| `Torch_66` | After | 77.40 | -9.00 | -297.00 | 0.0 |
+| `Torch_67` | After | 69.67 | -8.00 | -290.03 | 0.0 |
+| `Torch_68` | After | 68.75 | -8.00 | -273.62 | 0.0 |
+| `Brazier_61` | After | 77.40 | -33.70 | -326.90 | 0.0 |
+| `Brazier_62` | After | 77.60 | -33.70 | -314.90 | 0.0 |
+| `Brazier_63` | After | 71.40 | -33.70 | -299.20 | 0.0 |
+| `Fall_61` | After | 43.60 | -31.70 | -315.60 | 0.0 |
+| `Fall_62` | After | 50.00 | -31.20 | -322.60 | 0.0 |
+| `Fall_63` | After | 60.50 | -30.80 | -323.60 | 0.0 |
+| `Fall_64` | After | 68.00 | -27.20 | -318.00 | 0.0 |
+| `Fall_65` | After | 74.00 | -27.20 | -323.50 | 0.0 |
+| `Fall_66` | After | 75.00 | -7.20 | -304.50 | 0.0 |
+| `Fall_67` | After | 73.00 | -7.20 | -300.00 | 0.0 |
+| `Fall_68` | After | 79.00 | -7.20 | -306.00 | 0.0 |
+| `Fall_69` | After | 71.40 | -7.00 | -290.50 | 0.0 |
+| `Fall_70` | After | 67.60 | -7.00 | -279.00 | 0.0 |
+
+### MasonsGallery
+
+| Marker | State | X | Y | Z | Yaw |
+| --- | --- | --- | --- | --- | --- |
+| `Crumble_81` | After | 66.00 | -2.00 | -225.40 | 0.0 |
+| `Crumble_82` | After | 67.30 | -2.00 | -221.50 | 0.0 |
+| `Crumble_83` | After | 65.20 | -1.00 | -210.20 | 0.0 |
+| `Blade_81` | After | 66.00 | 5.90 | -196.00 | 0.0 |
+| `Blade_82` | After | 66.00 | 5.90 | -189.50 | 0.0 |
+| `Dart_81` | After | 63.50 | 1.40 | -182.50 | -90.0 |
+| `Dart_82` | After | 68.50 | 1.40 | -182.50 | 90.0 |
+| `Torch_81` | After | 64.62 | -7.72 | -263.74 | 0.0 |
+| `Torch_82` | After | 69.83 | -5.24 | -255.56 | 0.0 |
+| `Torch_83` | After | 65.52 | -1.37 | -242.51 | 0.0 |
+| `Torch_84` | After | 68.34 | 1.00 | -233.34 | 0.0 |
+| `Torch_85` | After | 65.41 | 6.16 | -165.42 | 0.0 |
+| `Torch_86` | After | 69.63 | 9.00 | -154.36 | 0.0 |
+| `Torch_87` | After | 54.19 | 18.00 | -95.11 | 0.0 |
+| `Torch_88` | After | 47.85 | 18.45 | -84.50 | 0.0 |
+| `Torch_89` | After | 20.80 | 18.87 | -71.20 | 0.0 |
+| `Torch_90` | After | 12.29 | 19.53 | -58.04 | 0.0 |
+| `Torch_91` | After | 3.49 | 19.90 | -53.41 | 0.0 |
+| `Torch_92` | After | -1.83 | 21.06 | -44.00 | 0.0 |
+| `Torch_93` | After | 1.83 | 24.87 | -33.20 | 0.0 |
+| `Torch_94` | After | 63.95 | 3.10 | -199.40 | 0.0 |
+| `Torch_95` | After | 68.05 | 3.10 | -193.00 | 0.0 |
+| `Torch_96` | After | 63.95 | 3.10 | -186.00 | 0.0 |
+| `Torch_97` | After | 68.05 | 3.10 | -178.80 | 0.0 |
+| `Torch_98` | After | 62.90 | 3.40 | -203.65 | 0.0 |
+| `Torch_99` | After | 69.00 | 3.40 | -174.40 | 0.0 |
+| `Torch_100` | After | 58.70 | 0.60 | -226.00 | 0.0 |
+| `Torch_101` | After | 73.40 | 0.80 | -216.00 | 0.0 |
+| `Torch_102` | After | 58.60 | 1.60 | -207.80 | 0.0 |
+| `Torch_103` | After | 58.00 | 10.00 | -141.50 | 0.0 |
+| `Torch_104` | After | 57.40 | 9.60 | -115.00 | 0.0 |
+| `Torch_105` | After | 70.60 | 9.60 | -112.80 | 0.0 |
+| `Torch_106` | After | 57.60 | 18.60 | -103.40 | 0.0 |
+| `Torch_107` | After | 36.00 | 19.20 | -85.10 | 0.0 |
+| `Torch_108` | After | 46.50 | 19.00 | -76.40 | 0.0 |
+| `Brazier_81` | After | 59.60 | 7.30 | -122.60 | 0.0 |
+| `Brazier_82` | After | 76.60 | 7.30 | -134.60 | 0.0 |
+| `Brazier_83` | After | 26.60 | 16.80 | -80.80 | 0.0 |
+| `Brazier_84` | After | 43.00 | 16.80 | -72.40 | 0.0 |
+| `Fall_81` | After | 67.60 | -2.60 | -255.00 | 0.0 |
+| `Fall_82` | After | 66.40 | 1.60 | -238.00 | 0.0 |
+| `Fall_83` | After | 66.00 | 6.60 | -218.00 | 0.0 |
+| `Fall_84` | After | 67.40 | 7.80 | -166.00 | 0.0 |
+| `Fall_85` | After | 68.00 | 16.00 | -146.00 | 0.0 |
+| `Fall_86` | After | 66.00 | 16.40 | -129.00 | 0.0 |
+| `Fall_87` | After | 64.00 | 18.00 | -104.00 | 0.0 |
+| `Fall_88` | After | 52.00 | 19.20 | -91.00 | 0.0 |
+| `Fall_89` | After | 36.00 | 21.00 | -78.00 | 0.0 |
+| `Fall_90` | After | 15.00 | 20.40 | -63.50 | 0.0 |
+| `Fall_91` | After | 0.00 | 25.60 | -36.00 | 0.0 |
+| `Fall_92` | After | 0.00 | 31.40 | -20.00 | 0.0 |
+| `Shaft_81` | After | 69.40 | 24.50 | -103.40 | 0.0 |
+| `Shaft_82` | After | 35.60 | 25.90 | -77.20 | 0.0 |
+| `Dawn_1` | After | 0.00 | 31.00 | -3.00 | 0.0 |
 
 ### Vista
 
@@ -353,26 +401,30 @@ Visible ones, collision not counted. An area is cut into pieces of about 15 m, s
 
 | Area | Always | Before | After |
 | --- | --- | --- | --- |
-| `Outside` | 309,943 | 0 | 5,812 |
-| `Gatehall` | 87,885 | 16,482 | 13,562 |
-| `Carvings` | 277,240 | 20,888 | 61,327 |
-| `GreatStair` | 155,904 | 12,672 | 22,084 |
-| `Causeway` | 318,414 | 35,054 | 14,848 |
-| `Undercroft` | 329,046 | 21,900 | 63,874 |
-| `RelicChamber` | 170,175 | 616 | 7,534 |
+| `Outside` | 314,990 | 0 | 5,812 |
+| `Gatehall` | 105,684 | 0 | 0 |
+| `Carvings` | 300,788 | 0 | 0 |
+| `GreatStair` | 176,397 | 0 | 0 |
+| `Causeway` | 358,616 | 39,492 | 14,966 |
+| `Undercroft` | 357,131 | 3,156 | 13,816 |
+| `RelicChamber` | 189,564 | 616 | 12,306 |
+| `MasonsStair` | 179,233 | 0 | 0 |
+| `MasonsGallery` | 314,906 | 0 | 0 |
 | `Vista` | 116,258 | 0 | 0 |
 
 ## Deviations from the spec
 
 - The facade is 1.2 m thick and takes its thickness from the gatehall: the hall begins at z -1.2, the doors stand at z -0.6.
-- The way over the statue of the smith: the shoulder is at (16.6, -21, -129.6) instead of (15, -21, -127), the beam at (12.2, -23, -122.6). The forearm has two
-  landings (bracer and elbow), because the shoulder would have been out of reach from one.
-- The leaning column in the great stair stands at (-6, -14, -102) instead of (-7, -14, -103): from the old place the jump would have been 5.4 m.
-- Flight 4 on the way out: the "three pieces" are a stump at the foot, a piece in the middle and the top at L3. The two blocks (2 m and 4 m high) lie between the stump and the piece.
-- The pillars of the hall stand 7.5 m apart as asked, at the offsets that keep them clear of pits and blades.
+- The pillars of the hall stand 7.5 m apart.
 - The dais: 5 m is the radius of its top; the three steps around it reach out to 6.8 m.
 - `Always` has a few bodies more than the grey version had: `Pillars` (six old columns beside the forecourt at x -12.2 and 12.2, z 7, 12.5 and 18), the two piers of the portal
-  (x 3 to 6.2 on both sides, z 0 to 0.45), and two boxes in `Route` of the causeway for the carved stones beside the landing on the south side. None of them stands in a way.
+  (x 3 to 6.2 on both sides, z 0 to 0.45). None of them stands in a way.
+
+## The masons' way
+
+- The rock of both areas and of the crag around the opening is one field of distances (`masons_way.py`), cut up between `MasonsStair`, `MasonsGallery` and `Outside`, so nothing gapes at the seams. Numbers are in
+  `masons_layout.py`; the collision is the same field without the roughness, with exact floors.
+- Everything one leaps to has a box of its own with exact edges. Timber sets, ropes and small tools do not collide.
 
 ## Checks
 

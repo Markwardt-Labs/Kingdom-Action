@@ -218,12 +218,13 @@ def make(source, aim):
     return p
 
 
-beats = {"Attack1": 0.95, "Attack2": 0.6, "Taunt": 0.55, "HitA": 0.07, "HitB": 0.07, "DieA": 0.62, "DieB": 0.78, "DieC": 1.36}
+beats = {"Attack1": 0.95, "Attack2": 0.6, "Taunt": 0.55, "HitA": 0.07, "HitB": 0.07, "DieA": 0.62, "DieB": 0.78, "DieC": 1.36, "JumpDown": 0.42, "PlungeLand": 0.05}
 
 
 def acts(p, libraries):
     """All elbows and patience: he lets the hook circle, tilts his head and waits for a gap."""
     import brawls
+    import raids
     from act import breathe, change
     from brawls import planted, weapon
     from fights import Fighter, flex, gait, nudge, shake
@@ -324,4 +325,9 @@ def acts(p, libraries):
     limp = lambda s: arms.at(dict(swing=6 + s, out=16, turn=12, bend=26, along=(-0.05, 0.25, 0.97)), dict(swing=6 + s, out=16, turn=20, bend=22, palm=35, flex=12, grip=1.0))
     brawls.kneel_down(f, ready, length=2.0, side=-1, look=(58, 82, 0), slack=limp(3), swaying=limp(-5),
                       lying=dict(slant=20, shaft=flat(-0.260, 0.010, (0.85, 0.05, 0.4), (-0.4, 0, 0.85), (-0.9, 0.3, 0.3)), left=closed((0.300, 0.028, 0.440), (0.55, -0.02, 0.83), (-0.83, 0, 0.5), (0.8, 0.3, -0.6))))
+    # Over the wall and out of the air. The chain hangs from the fist whatever he does.
+    raised = dict(swing=140, out=40, turn=0, bend=54, along=(-0.05, 0.85, -0.50))
+    crouch = raids.climbs(f, arms, ready, dict(swing=40, out=44, turn=10, bend=84, along=(0.05, 0.90, 0.40)), True, 0.8)
+    raids.leaps(f, arms, ready, crouch, (dict(swing=126, out=34, turn=4, bend=54, along=(0.0, 0.88, -0.45)), dict(swing=70, out=54, turn=4, bend=40, palm=40, flex=0, grip=1.0), dict(swing=24, out=40, turn=4, bend=78, along=(0.05, 0.85, 0.50)), dict(swing=48, out=26, turn=16, bend=50, palm=40, flex=0, grip=1.0)))
+    raids.falls(f, arms, ready, raised, dict(swing=-34, out=80, turn=-16, bend=46, along=(-0.45, 0.70, -0.52)), 1.0, 1.1)
     p.clips = f.clips

@@ -2,6 +2,8 @@
 from vault_rooms import *
 from vault_layout import *
 from vault_sculpt import relief
+import masons_kit
+import masons_way
 
 NAME = "Outside"
 
@@ -158,6 +160,19 @@ def layout(a):
         a.solid("Camp", prism([(px + tx + nx, pz + tz + nz), (px + tx - nx, pz + tz - nz), (px - tx - nx, pz - tz - nz), (px - tx + nx, pz - tz + nz)], y + 0.45, y - 0.2))
         a.marker("Log_%d" % (1 if ang == 35 else 2), (px, y, pz), -math.degrees(math.atan2(tz, tx)))
     a.solid("Camp", prism([(-27.4, 58.2), (-26.4, 57.4), (-24.2, 60.8 - 7.0), (-25.0, 53.2)], y + 3.4, y - 0.5))
+    # The opening of the masons above the facade: its crag, the rock around it, and the sill from which one leaps.
+    masons_way.solids(a, "outside")
+    y = masons_kit.LOFT[1]
+    half, z0, z1 = masons_kit.SILL
+    a.solid_box("Floor", -2.4, 2.4, y - 1.2, y, masons_kit.MOUTH_Z, 0.0)
+    a.solid_box("Floor", -half - 0.25, half + 0.25, y - 0.5, y, z0, z1)
+    xs, ys = np.array([-24, -16, -10, -4.2, 4.2, 10, 16, 24.0]), np.array([22, 27.3, 36.3, 42, 50.0])
+    for i in range(len(xs) - 1):
+        for k in range(len(ys) - 1):
+            if (i, k) != (3, 1):
+                z = masons_way.cliff_z(ys[k:k + 2])
+                v = np.array([[xs[i], ys[k], z[0]], [xs[i + 1], ys[k], z[0]], [xs[i + 1], ys[k + 1], z[1]], [xs[i], ys[k + 1], z[1]]])
+                a.solid("Cliff", Mesh(v, np.array([[0, 1, 2], [0, 2, 3]])))
     a.marker("Campfire", CAMP)
     a.marks("Torch", [(-4.6, 3.6, 0.95), (4.6, 3.6, 0.95)], 1)
     a.marks("Brazier", [(-7.5, 1.45, 3.4), (7.5, 1.45, 3.4), (-5.4, 1.45, 22.4), (5.4, 1.45, 22.4)], 1)
@@ -267,6 +282,8 @@ def cliff(a):
     def p(s, t):
         x = x0 + s * (x1 - x0)
         top = 47.0 + 17.0 * fbm(np.stack([x / 26.0, x * 0, x * 0 + 4.0], -1), 3, 8) - 0.35 * np.maximum(x - 30, 0) + 0.3 * np.maximum(-x - 20, 0)
+        high = 50.0 + 5.0 * fbm(np.stack([x / 9.0, x * 0 + 2.0, x * 0], -1), 3, 9) - 0.008 * x * x      # over the opening of the masons the mountain goes on
+        top = np.maximum(top, np.where(np.abs(x) < 45, high, -99))
         y = y0 + t * (top - y0)
         return np.stack([x, y, base(x, y)], -1)
 
@@ -274,12 +291,15 @@ def cliff(a):
         side = np.maximum(np.abs(q[:, 0]) - 19.6, 0)
         up = np.maximum(q[:, 1] - 23.0, 0)
         gap = np.where((q[:, 1] > -1) & (q[:, 1] < 23.5) | (np.abs(q[:, 0]) > 19.6), np.where(np.abs(q[:, 0]) > 19.6, side, up), np.maximum(up, np.maximum(-1.0 - q[:, 1], 0)))
-        return 0.18 + 0.82 * smooth(0.0, 6.0, gap)
+        opening = smooth(4.0, 11.0, np.hypot(q[:, 0], q[:, 1] - 31.5))      # calm around the opening, so that the crag covers it
+        return (0.18 + 0.82 * smooth(0.0, 6.0, gap)) * (0.08 + 0.92 * opening)
 
     n = np.array([0, 0.25, 1.0]) / math.hypot(0.25, 1.0)
     m = rock_sheet(p, 150, 104, lambda s, t: np.tile(n, (len(s), 1)), 3.6, 7.0, 61, keep=keep, fine=0.45)
     c = m.v[m.f].mean(1)
-    m.f = m.f[~((np.abs(c[:, 0]) < 19.3) & (c[:, 1] > -0.9) & (c[:, 1] < 22.6))]
+    m.f = m.f[~((np.abs(c[:, 0]) < 19.3) & (c[:, 1] > -0.9) & (c[:, 1] < 21.5))]
+    c = m.v[m.f].mean(1)
+    m.f = m.f[~((np.abs(c[:, 0]) < 3.9) & (c[:, 1] > 27.9) & (c[:, 1] < 34.9))]
     a.add("Mountain", *cut_up(drop_unused(m), 40.0))
 
 
@@ -666,6 +686,8 @@ def ruin(a):
 def build(a):
     facade(a)
     cliff(a)
+    masons_way.rock(a, "outside")
+    a.put(masons_kit.mouth())
     ground_art(a)
     forecourt(a)
     stairs(a)

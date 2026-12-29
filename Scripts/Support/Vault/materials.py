@@ -69,12 +69,21 @@ for _name, _tint in (("Hall", Color(1.17, 1.06, 0.93)), ("Relic", Color(1.16, 1.
     for _kind in ("Blocks", "Stone"):
         _from = "WallBlocks" if _kind == "Blocks" else "Stone"
         MATERIALS[_name + _kind] = (MATERIALS[_from][0], {**MATERIALS[_from][1], "tint": _tint})
+# The masons' way: rock with the marks of picks, trodden grit, blocks in the warm light of torches, ropes.
+MATERIALS["Hewn"] = painted("Hewn", "LevelRock", meters=4.2, normal_depth=1.1, cover=0.5, cover_color=Color(0.30, 0.255, 0.225), cover_low=0.35, tint=Color(0.80, 0.82, 0.92), warm_range=0.32, edge_light=0.6)
+MATERIALS["MasonFloor"] = painted("Rubble", "LevelRock", meters=3.6, normal_depth=1.0, cover=0.85, cover_color=Color(0.30, 0.245, 0.20), cover_low=0.2, cover_scale=0.22, tint=Color(0.98, 0.86, 0.74))
+MATERIALS["MasonBlocks"] = painted("WallBlocks", normal_depth=1.1, cover=0.5, cover_color=Color(0.36, 0.30, 0.25), tint=Color(1.22, 1.03, 0.86))
+MATERIALS["MasonStone"] = painted("Stone", normal_depth=1.0, cover=0.5, cover_color=Color(0.36, 0.30, 0.25), tint=Color(1.22, 1.03, 0.86), tone_range=0.18)
+MATERIALS["Rope"] = painted("Rope", "LevelNear", near_fade=1.5, normal_depth=1.0, tone_range=0.15)
+MATERIALS["Leather"] = painted("Dirt", normal_depth=0.5, roughness_scale=0.8, tint=Color(0.30, 0.25, 0.22), tone_range=0.2, edge_light=0.8)
 MATERIALS["Star"] = (MATERIALS["Gold"][0], {**MATERIALS["Gold"][1], "glow_color": Color(1.0, 0.66, 0.26), "glow_energy": 0.55})
-MATERIALS["Wellstone"] = ("LevelCrystal", {"noise_texture": "Noise.png"})
-MATERIALS["WellstoneDrained"] = ("LevelCrystal", {"noise_texture": "Noise.png", "energy": 0.0, "body": Color(0.30, 0.29, 0.31)})
+MATERIALS["Heartquake"] = ("LevelCrystal", {"noise_texture": "Noise.png"})
+MATERIALS["HeartquakeDrained"] = ("LevelCrystal", {"noise_texture": "Noise.png", "energy": 0.0, "body": Color(0.30, 0.29, 0.31)})
 # The same surfaces for things that move or are placed by code: the weathering sticks to them.
-for _name in ("WallBlocks", "Stone", "Trim", "Wood", "Iron", "Gold", "Bronze", "Bones", "Bone", "Rubble", "TempleFloor", "Steel"):
+for _name in ("WallBlocks", "Stone", "Trim", "Wood", "Iron", "Gold", "Bronze", "Bones", "Bone", "Rubble", "TempleFloor", "Steel", "Rope", "Leather"):
     MATERIALS[_name + "Prop"] = ("Level", {**{key: value for key, value in MATERIALS[_name][1].items() if key != "near_fade"}, "own_space": True})
+MATERIALS["HewnProp"] = ("LevelRock", {**MATERIALS["Hewn"][1], "local_space": True, "meters": 2.6})
+MATERIALS["RockProp"] = ("LevelRock", {**MATERIALS["Rock"][1], "local_space": True, "meters": 3.0, "tint": Color(1.06, 1.02, 1.0)})
 MATERIALS["BarkProp"] = painted("Bark", own_space=True, **BARK)
 MATERIALS["StatueProp"] = (MATERIALS["Statue"][0], {**MATERIALS["Statue"][1], "local_space": True, "meters": 2.4, "tint": Color(0.60, 0.62, 0.63)})
 MATERIALS["StoneProp"][1]["tint"] = Color(0.74, 0.74, 0.76)

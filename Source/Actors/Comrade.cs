@@ -13,8 +13,11 @@ internal sealed partial class Comrade : Actor
     private readonly BlowBook blows = new();
     private readonly float seed;
     private Blow? blow;
+    private BoneAttachment3D? keg;
+    private Foe? aim;
     private bool hasStruck;
-    private float rest = 1;
+    private int struck;
+    private float rest;
     private float hurtFor;
     private float blockFor;
     private bool isDown;
@@ -27,6 +30,27 @@ internal sealed partial class Comrade : Actor
 
     /// <summary>Whom they fight, or null for whoever is nearest.</summary>
     public Foe? Foe { get; set; }
+
+    /// <summary>Whether they carry the keg of powder on their back.</summary>
+    public bool IsLaden
+    {
+        get => keg is not null;
+        set
+        {
+            keg?.QueueFree();
+            keg = null;
+
+            if (value && World.Kit.Scenery.Make(World.Kit.Scenery.PathOf("PowderKeg")) is { } model)
+            {
+                keg = new BoneAttachment3D { BoneName = "Chest" };
+                Figure.Skeleton.AddChild(keg);
+                keg.AddChild(model);
+
+                // Lying across the back, just above the belt.
+                model.Transform = new Transform3D(new Basis(Vector3.Forward, MathF.PI * 0.5f), new Vector3(-0.2f, 0.02f, -0.3f));
+            }
+        }
+    }
 
     /// <summary>How much harder they strike than an ordinary soldier.</summary>
     public float Might { get; init; } = 1;
@@ -46,7 +70,7 @@ internal sealed partial class Comrade : Actor
         }
 
         // Only the story kills them.
-        hurtFor = 0.45f;
+        hurtFor = 0.3f;
         blow = null;
         Thrust = hit.Way * hit.Push * 0.7f;
         Figure.Motion.Perform(seed < 0.5f ? "Hit" : "HitHead", 0.06f);
@@ -72,13 +96,14 @@ internal sealed partial class Comrade : Actor
     }
 
     /// <summary>Lies where they fell.</summary>
-    public void LieDead()
+    /// <param name="how">The movement whose end they lie in.</param>
+    public void LieDead(string how = "Fall")
     {
         isDown = true;
         IsActing = true;
         Health = 0;
         CollisionLayer = 0;
-        string clip = Figure.Motion.Knows("Fall") ? "Fall" : "Die";
+        string clip = Figure.Motion.Knows(how) ? how : "Die";
         Figure.Motion.Perform(clip, 0, 1, Figure.Motion.LengthOf(clip) - 0.02f, -1, true);
         Figure.Face.Mood = Mood.Asleep;
     }
@@ -126,19 +151,29 @@ internal sealed partial class Comrade : Actor
         Figure.Advance(step);
     }
 
+    // Whoever is nearest, but not somebody whom most of the others are at already.
     private Foe? Pick()
-        => Foe is { IsAlive: true } ? Foe : World.Foes.Where(foe => foe.IsAlive && foe.State != FoeState.Idle && foe.WayTo(GlobalPosition).Length() < 14).MinBy(foe => foe.WayTo(GlobalPosition).Length() + (foe.Prey == this ? 0 : 3));
+        => Foe is { IsAlive: true } ? Foe : World.Foes.Where(foe => foe.IsAlive && !foe.IsFlying && foe.State != FoeState.Idle && foe.WayTo(GlobalPosition).Length() < 22)
+            .MinBy(foe => foe.WayTo(GlobalPosition).Length() - (foe.Prey == this ? 2 : 0) + (1.5f * World.Comrades.Count(other => other != this && other.aim == foe)));
 
+    // They run at whoever they fight and give no rest.
     private void Close(Foe foe, float step)
     {
+        aim = foe;
         Vector3 way = WayTo(foe.GlobalPosition);
         float far = way.Length();
-        TurnTo(way, step, 8);
+        Vector3 course = Guide.Toward(foe.GlobalPosition, step);
+        bool isNear = Guide.IsStraight && MathF.Abs(foe.GlobalPosition.Y - GlobalPosition.Y) < 1.6f;
+
+        if (isNear)
+        {
+            TurnTo(way, step, 12);
+        }
 
         // A raised guard now and then keeps them alive.
-        if (foe.State == FoeState.Attack && foe.Prey == this && blockFor <= 0 && far < 3)
+        if (foe.State == FoeState.Attack && foe.Prey == this && blockFor <= -1.2f && far < 3 && rest > 0)
         {
-            blockFor = 0.9f;
+            blockFor = 0.5f;
         }
 
         if (blockFor > 0)
@@ -148,9 +183,10 @@ internal sealed partial class Comrade : Actor
             return;
         }
 
-        if (far > 1.9f)
+        if (far > 1.9f || !isNear)
         {
-            Drive = Drive.MoveToward(way / far * (far > 4 ? World.Hero.JogSpeed : 1.7f), step * 20);
+            TurnTo(course, step, 12);
+            Drive = Drive.MoveToward(course * (far > 2.8f || !isNear ? World.Hero.JogSpeed * 1.1f : 3.6f), step * 30);
             Stride(step, Calm);
             return;
         }
@@ -160,20 +196,26 @@ internal sealed partial class Comrade : Actor
 
         if (rest <= 0)
         {
-            blow = Figure.Motion.LengthOf("Swing") > 0 ? blows.Swing : null;
+            Blow next = blows.Drill[struck++ % blows.Drill.Count];
+            blow = Figure.Motion.Perform(next.Clip, 0.1f, next.Speed) ? next : null;
             hasStruck = false;
-            rest = 1.9f + (World.Dice.NextSingle() * 1.6f);
-            Figure.Motion.Perform("Swing", 0.1f);
+            rest = 0.7f + (World.Dice.NextSingle() * 0.5f);
+            World.Kit.Sounds.Play(Noise.ManEffort, GlobalPosition, -8, Member.Pitch);
         }
     }
 
     private void Fight(float step)
     {
-        Drive = Drive.MoveToward(Vector3.Zero, step * 20);
+        // Every blow carries them on toward whom it is meant for.
+        Vector3 way = aim is { IsAlive: true } ? WayTo(aim.GlobalPosition) : Vector3.Zero;
+        bool isLunging = !hasStruck && way.Length() > 1.4f && World.HasGround(GlobalPosition + (way.Normalized() * 0.7f), 1.3f);
+        Drive = Drive.MoveToward(isLunging ? way.Normalized() * 3.5f : Vector3.Zero, step * 30);
+        TurnTo(way, step, 8);
 
         if (Figure.Motion.Act != blow!.Clip || Figure.Motion.ActTime > blow.End)
         {
             blow = null;
+            Figure.Motion.Rest(0.2f);
         }
         else if (!hasStruck && Figure.Motion.ActTime >= blow.Impacts[0])
         {
@@ -201,11 +243,11 @@ internal sealed partial class Comrade : Actor
 
         (Vector3 goal, Vector3 along) = World.Path.Behind(place.X);
         goal += new Vector3(along.Z, 0, -along.X) * place.Y;
-        Vector3 way = WayTo(goal);
-        float far = way.Length();
+        Vector3 way = Guide.Toward(goal, step);
+        float far = Guide.Left;
         bool isGoing = far > (Drive.Length() > 0.3f ? 0.3f : 1);
         float speed = isGoing ? Math.Clamp(far * 3.2f, 1.3f, World.Hero.JogSpeed * 1.15f) : 0;
-        Drive = Drive.MoveToward(far > 0.01f ? way / far * speed : Vector3.Zero, step * 18);
+        Drive = Drive.MoveToward(way * speed, step * 18);
         TurnTo(isGoing ? way : WayTo(World.Hero.GlobalPosition), step, isGoing ? 8 : 3);
         Stride(step, Stance ?? Calm);
     }

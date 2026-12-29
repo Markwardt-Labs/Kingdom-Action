@@ -4,11 +4,17 @@ The Founder's Vault as it is played: `World`, `VaultShell`, `Dressing` with the 
 
 ## Rooms and their two states
 
-`VaultShell` puts all areas in place at their absolute coordinates and shows only those that can be seen from the one the hero is in. Each comes with nodes for both states of the temple, whole (`Before`) and falling (`After`), and the one that is not played is hidden and its collision taken away. `Dressing` then builds everything that moves from the marks in the models.
+`VaultShell` puts all areas in place at their absolute coordinates and shows only those that can be seen from the one the hero is in. Each comes with nodes for both states of the temple, whole (`Before`) and falling (`After`), and the one that is not played is hidden and its collision taken away. A scene may bring a single room into the other state while the rest stays as it is. `Dressing` then builds everything that moves from the marks in the models.
 
 ## Fixtures
 
 Whatever moves by itself is an `IFixture` and is stepped by the world. What can hurt is also an `IPeril`, which can say whether it threatens a place: safe ledges, comrades and the bot that tests the game all ask that. Traps show themselves before they strike: blades swing in a steady beat, the mouths of the darts glow and hiss, slabs tremble and shed grit.
+
+What is destroyed before the eyes of the player goes the same way everywhere: the thing is swapped for a model of its pieces, which `Shards` throws about, or `Rockfall` drops boulders and puts a closed pile in their place while the dust hides it. `CaveIn` brings a ceiling down behind the hero on his last run. It keeps to his pace and only looks as if it might catch him.
+
+## Ways
+
+`WayMap` knows where feet can go. The meshes are baked ahead for the four shapes the temple takes while the story goes on (whole, bridge gone, undercroft caved in, falling), because baking takes seconds. It follows the shell, and changes with it. What moves or falls is not in them: gates are held by the story, and blades are watched for by those who walk.
 
 ## Light and air
 

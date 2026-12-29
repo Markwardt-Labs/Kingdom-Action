@@ -673,7 +673,7 @@ def make(source, aim):
     return p
 
 
-beats = {"Heavy1": 0.45, "Heavy2": 0.6, "AirLight": 0.18, "PlungeLand": 0.07, "BlockHit": 0.05, "Roar": (0.13, 1.35), "Hands": 2.1, "Heave": (0.7, 3.0), "Plant": 0.64}
+beats = {"Heavy1": 0.45, "Heavy2": 0.6, "AirLight": 0.18, "PlungeLand": 0.07, "BlockHit": 0.05, "Roar": (0.13, 1.35), "Hands": 2.1, "Heave": (0.7, 3.0), "Plant": 0.64, "DoorSmash": 0.62, "LeapOut": 0.34, "HeroLand": 0.05, "PatDown": (0.42, 0.76, 1.13, 1.36), "SetStone": (0.95, 1.55)}
 
 
 def acts(p, libraries):
@@ -681,8 +681,10 @@ def acts(p, libraries):
     from act import breathe, change, rotation
     from fights import Fighter, gait, lifted, nudge, shake, tremble
     from gestures import bump, hand
+    from limbs import Limbs
     from moves import wave
     from surface import smoothstep
+    import feats
     import squad
 
     f = Fighter(p, libraries, 0.795)
@@ -887,4 +889,5 @@ def acts(p, libraries):
         q = breathe(q, t, 4.0, 1.6)
         return nudge(q, look=(5 * wave(t, 8.0, 0.1), 3 * wave(t, 8.0, 0.35), 2 * wave(t, 8.0)), spine=(1.0 * wave(t, 8.0), 0, 0), left=(0, 0.003 * wave(t, 8.0, 0.2, 2), 0))
     f.add("Rest", 8.0, sit, tune=by_fire)
+    feats.perform(f, Limbs(f), f.settled({**ready, "clasp": 0.0}), stand)
     p.clips = f.clips

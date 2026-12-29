@@ -15,7 +15,7 @@ internal sealed partial class Screens : Node
 
     private readonly CastId[] titleCast = [CastId.Champion];
     private readonly CastId[] storyCast = [CastId.Soldier, CastId.Champion, CastId.Fenn, CastId.Hob, CastId.Wat, CastId.Jory, CastId.Tam, CastId.Rusher, CastId.Bearer, CastId.Thrower, CastId.Headsman];
-    private readonly string[] props = ["Blade", "Campfire", "Chandelier", "CrumbleSlab", "CrumbleSlabBroken", "Dart", "DartBolt", "DoorBeam", "DoorGreat", "Grate", "GrateBroken", "Log", "Wellstone", "WellstoneDrained"];
+    private readonly string[] props = ["Blade", "Boulder_1", "Boulder_2", "Boulder_3", "Boulder_4", "BridgeSpan", "Campfire", "Chandelier", "CrumbleSlab", "CrumbleSlabBroken", "Dart", "DartBolt", "DoorGreat", "DoorWood", "DoorWoodBroken", "Grate", "Heartquake", "HeartquakeDrained", "Log", "NameStone_1", "NameStone_2", "NameStone_3", "NameStone_4", "NameStone_5", "Portcullis", "PowderKeg", "RockPile"];
     private Node? screen;
 
     /// <summary>Everything the screens share.</summary>

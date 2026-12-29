@@ -1,6 +1,6 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>Alone: the undercroft, where one twin goes back for the other.</summary>
+/// <summary>Alone: the undercroft, where one twin goes back for the other, and both bring the ceiling down on the swarm.</summary>
 internal sealed class AloneBeat : IBeat
 {
     /// <inheritdoc />
@@ -11,7 +11,10 @@ internal sealed class AloneBeat : IBeat
 
     /// <inheritdoc />
     public void Prepare(Stage stage)
-        => stage.Kit.Sounds.Play(Tune.Descent);
+    {
+        stage.Kit.Sounds.Play(Tune.Descent);
+        stage.World.Shell.Enter(VaultArea.Causeway, VaultState.After);
+    }
 
     /// <inheritdoc />
     public async Task Play(Stage stage)
@@ -21,133 +24,186 @@ internal sealed class AloneBeat : IBeat
         stage.Title(Point);
         stage.Follow(CastId.Jory, CastId.Tam);
         stage.Chat((jory, "Water. I can hear water. Tam cannot swim."), (tam, "Neither can you."), (jory, "I was not going to bring it up."));
-        await stage.Reach(place => place.Z < -231);
+        await stage.Reach(place => place.Z < -226.4f);
         await Fight(stage);
         await Part(stage);
     }
 
+    // Two of them were faster than the rest, and come out of the door the three want to go through.
     private async Task Fight(Stage stage)
     {
         Comrade jory = stage[CastId.Jory];
         Comrade tam = stage[CastId.Tam];
+        stage.Bar(new Vector3(12.8f, -34, -235), new Vector3(0.6f, 5, 6), "Not past those two!", jory);
+        stage.Bar(new Vector3(0, -34, -222), new Vector3(6, 5, 0.6f), "Not back! There is no bridge!", tam);
+        Foe[] foes = await stage.Arrive((CastId.Rusher, new Vector3(18.6f, -34, -234.4f), Compass.West), (CastId.Rusher, new Vector3(20.6f, -34, -235.8f), Compass.West));
         stage.Kit.Sounds.Play(Tune.FirstBlood, 1.2f);
+        stage.Kit.Sounds.Play(Noise.FoeGrowl, new Vector3(14, -33, -235), 5);
         stage.Stay(CastId.Jory, CastId.Tam);
         stage.Command(true);
-        stage.Bar(new Vector3(12.8f, -34, -235), new Vector3(0.6f, 5, 6), "Not with these at our backs!", jory);
-        stage.Bar(new Vector3(0, -34, -223.6f), new Vector3(6, 5, 0.6f), "Not that way! There are more of them!", tam);
-        Foe[] foes = await stage.Arrive((CastId.Rusher, new Vector3(0.8f, -34, -212), Compass.North), (CastId.Rusher, new Vector3(-0.8f, -34, -210), Compass.North), (CastId.Rusher, new Vector3(0, -34, -207.5f), Compass.North), (CastId.Rusher, new Vector3(0.8f, -34, -204.5f), Compass.North));
-
-        // Old Wat has not let them by unharmed.
-        foreach (Foe foe in foes)
-        {
-            foe.Health -= 40;
-        }
-
-        stage.Swarm(new Vector3(0, -33, -214));
-        stage.Rouse([foes[0], foes[2]]);
-        stage.Rouse([foes[1]], jory);
-        stage.Rouse([foes[3]], tam);
-        stage.Chat((tam, "Behind us!"));
+        stage.Rouse([foes[0]], jory);
+        stage.Rouse([foes[1]], tam);
+        stage.Chat((tam, "Ahead of us!"));
         await stage.Beat(foes);
         stage.Command(false);
         stage.Unbar();
+        stage.Bar(new Vector3(0, -34, -222), new Vector3(6, 5, 0.6f), "Not back! There is no bridge!", tam);
         stage.Kit.Sounds.Play(Noise.WarHorn, new Vector3(0, -33, -206), 3);
         stage.Swarm(new Vector3(0, -33, -210), 6);
-        stage.Chat((jory, "That is all of them. To the door, quick!"));
+        stage.Chat((tam, "How are they over here? There is no bridge!"), (jory, "They climb, Tam! To the door!"));
         stage.Follow(CastId.Jory, CastId.Tam);
-        await stage.Reach(place => place.X > 18);
+        await stage.Reach(place => place.X > 14.6f);
     }
 
+    // What holds up the ceiling over the door was put there by somebody in a hurry, a very long time ago.
     private async Task Part(Stage stage)
     {
         Hero hero = stage.Hero;
+        World world = stage.World;
         Comrade jory = stage[CastId.Jory];
         Comrade tam = stage[CastId.Tam];
+        Vector3 west = new(10.25f, -34, -232.75f);
+        Vector3 east = new(10.25f, -34, -237.25f);
         stage.Open("the twins");
-        stage.Put(hero, new Vector3(20.6f, -34, -235.8f), Compass.East);
-        stage.Put(jory, new Vector3(18.4f, -34, -234.3f), Compass.East);
-        stage.Put(tam, new Vector3(13, -34, -235.3f), Compass.East);
-        stage.Send(hero, new Vector3(22, -34, -235.9f), hero.JogSpeed, Compass.West);
-        stage.Send(jory, new Vector3(19.8f, -34, -234.3f), hero.JogSpeed, Compass.West);
-        stage.Send(tam, new Vector3(15, -34, -235.3f), hero.JogSpeed, Compass.East);
+        stage.Unbar();
+        stage.Put(hero, new Vector3(17, -34, -235.4f), Compass.East);
+        stage.Put(jory, new Vector3(14.6f, -34, -234.2f), Compass.East);
+        stage.Put(tam, new Vector3(6.2f, -34, -235.3f), Compass.East);
+        stage.Send(hero, new Vector3(18.4f, -34, -235.6f), hero.JogSpeed, Compass.West);
+        stage.Send(jory, new Vector3(16, -34, -234.2f), hero.JogSpeed, Compass.West);
+        stage.Send(tam, new Vector3(10, -34, -235.3f), hero.JogSpeed * 0.8f, Compass.East);
 
-        // The picture looks ahead of them while the dark fills up behind it.
-        stage.Film(new Shot(new Vector3(11.6f, -32.6f, -234.4f), new Vector3(20, -33, -235)) { Blend = 0, Seconds = 3, Fov = 42 });
-        Foe[] foes = stage.Bring(
-            (CastId.Rusher, new Vector3(6.6f, -34, -234), Compass.East),
-            (CastId.Rusher, new Vector3(5.4f, -34, -236.4f), Compass.East),
-            (CastId.Rusher, new Vector3(3.6f, -34, -233), Compass.East),
-            (CastId.Rusher, new Vector3(3, -34, -235.4f), Compass.East),
-            (CastId.Rusher, new Vector3(1.6f, -34, -237.4f), Compass.East),
-            (CastId.Rusher, new Vector3(0.6f, -34, -234.2f), Compass.East));
-        await stage.Wait(0.9f);
-        stage.Film(new Shot(new Vector3(22.8f, -32.6f, -233.9f), new Vector3(14.6f, -33.1f, -235.2f)) { Seconds = 5, Fov = 40 });
-        await stage.Wait(0.55f);
+        // The picture is on the two who are through already while the room behind it fills up.
+        stage.Film(new Shot(new Vector3(12.4f, -32.5f, -234.6f), new Vector3(18, -32.9f, -235)) { Blend = 0, Seconds = 3, Fov = 44 });
+        Foe[] foes = stage.Bring([.. Enumerable.Range(0, 9).Select(index => (index == 8 ? CastId.Thrower : CastId.Rusher, new Vector3(-1.8f + (index % 3 * 1.5f), -34, -224.6f + (index / 3 * 1.7f)), Compass.North))]);
+        await stage.Wait(1);
 
         // A hook out of the dark takes his leg.
+        stage.Film(new Shot(new Vector3(14.4f, -32.7f, -233.8f), new Vector3(9.4f, -33.2f, -235.3f)) { Seconds = 4, Fov = 44 });
+        await stage.Wait(0.35f);
+
         if (!stage.IsSkipping)
         {
-            stage.Kit.Sounds.Play(Noise.Throw, new Vector3(9, -33, -235));
+            stage.Kit.Sounds.Play(Noise.Throw, new Vector3(2, -33, -230));
             stage.Kit.Sounds.Play(Noise.Chain, tam.GlobalPosition, 3);
         }
 
-        stage.Land(tam, new Vector3(-1, 0, 0), HitResult.Landed);
+        stage.Land(tam, new Vector3(1, 0, 0), HitResult.Landed);
         tam.Stay();
-        tam.Stance = "Kneel";
+        tam.Stance = "LegHurt";
         await stage.Wait(0.5f);
         stage.Look(tam.GlobalPosition, jory, hero);
         await stage.Shout(jory, "TAM!");
-        stage.Film(new Shot(new Vector3(17.6f, -33.2f, -236.6f), new Vector3(15, -33.1f, -235.3f)) { Seconds = 6, Fov = 40 });
+        Vector3 lame = tam.GlobalPosition;
+        stage.Film(new Shot(lame + new Vector3(2.3f, 0.9f, -1.2f), lame + new Vector3(0, 0.8f, 0)) { Seconds = 6, Fov = 40 });
         await stage.Say(tam, "Go on. I am right behind you.", Mood.Hurt);
         stage.Look(hero.GlobalPosition, jory);
-        stage.Film(stage.Over(new Vector3(22, -34, -235.9f), new Vector3(19.8f, -34, -234.3f), -0.8f, 12, 38));
-        await stage.Say(jory, "In all our lives, he has never once left a room before me.", Mood.Sad);
+        stage.Film(stage.Over(new Vector3(18.4f, -34, -235.6f), new Vector3(16, -34, -234.2f), -0.8f, 12, 38));
+        await stage.Say(jory, "Whichever of us is faster waits for the other. He said so.", Mood.Sad);
         await stage.Say(jory, $"Take the stone, {stage.HeroName}. Do something clever with it.", Mood.Happy);
-        stage.Film(new Shot(new Vector3(21.2f, -32.5f, -235.4f), new Vector3(15, -33, -235)) { To = new Vector3(19.4f, -32.5f, -235.2f), Seconds = 7, Fov = 40 });
-        await stage.Go(jory, new Vector3(16.1f, -34, -234.5f), 4.6f, Compass.West);
+        stage.Film(new Shot(new Vector3(17.4f, -32.4f, -235.4f), new Vector3(9, -33, -235)) { To = new Vector3(15.6f, -32.4f, -235.2f), Seconds = 7, Fov = 42 });
+        await stage.Go(jory, lame + new Vector3(1, 0, 0.7f), 5.6f, Compass.West);
         stage.Look(tam.GlobalPosition, jory);
         _ = stage.Perform(jory, "Reach");
-        await stage.Wait(0.6f);
+        await stage.Wait(0.7f);
         tam.Stance = null;
-        _ = stage.Perform(tam, "Reach");
-        stage.Look(jory.GlobalPosition, tam);
-        await stage.Wait(0.9f);
+        stage.Look(new Vector3(9.8f, -29, -235), jory, tam);
 
         for (int index = 0; index < foes.Length; index++)
         {
-            stage.Send(foes[index], foes[index].GlobalPosition + new Vector3(4.6f, 0, 0), 1.7f, Compass.East);
+            stage.Send(foes[index], new Vector3(0.6f + (index % 3 * 1.4f), -34, -233.4f - (index / 3 * 1.6f)), 1.9f, Compass.East);
         }
 
-        stage.Swarm(new Vector3(8, -33, -235), 3);
-        stage.Film(new Shot(new Vector3(18.6f, -32.9f, -235.9f), new Vector3(15.4f, -32.6f, -235)) { Seconds = 9, Fov = 40 });
-        await stage.Say(jory, "Together, then.", Mood.Grim);
-        await stage.Say(tam, "I said nothing.", Mood.Grim);
-        await stage.Say(jory, "You thought it.", Mood.Happy);
-        stage.Send(jory, new Vector3(10.4f, -34, -234.4f), hero.JogSpeed, Compass.West);
-        stage.Send(tam, new Vector3(10.2f, -34, -235.8f), hero.JogSpeed, Compass.West);
-        stage.Film(new Shot(new Vector3(20.4f, -32.6f, -235.2f), new Vector3(11, -33, -235)) { To = new Vector3(21.4f, -32.5f, -235.3f), Seconds = 5, Fov = 34 });
-        await stage.Wait(0.8f);
-        stage.Kit.Sounds.Play(Noise.ManRoar, new Vector3(12, -33, -235), 0, 1.05f);
-        await stage.Wait(0.9f);
-        stage.Kit.Sounds.Play(Noise.HitHeavy, new Vector3(10, -33, -235));
-        _ = stage.Darken(0.7f);
-        await stage.Wait(1);
-        stage.Kit.Sounds.Play(Noise.ManDeath, new Vector3(12, -33, -235), 0, 1);
-        await stage.Wait(0.9f);
-        stage.Kit.Sounds.Play(Noise.ManDeath, new Vector3(12, -33, -235), 0, 0.96f);
-        await stage.Wait(1);
-        stage.World.Foes.ToList().ForEach(stage.World.Dismiss);
-        stage.World.Dismiss(jory);
-        stage.World.Dismiss(tam);
-        stage.Put(hero, new Vector3(27.6f, -34, -235), Compass.East);
-        hero.Gaze = null;
-        hero.Mend(100);
+        // Both of them see the same thing at the same time, as ever.
+        stage.Swarm(new Vector3(0, -33, -232), 4);
+        stage.Film(new Shot(new Vector3(6.4f, -33.1f, -236.8f), new Vector3(10.4f, -30.8f, -235)) { AtEnd = new Vector3(11, -29.4f, -234.8f), Seconds = 2.2f, Fov = 60 });
+        stage.Kit.Sounds.Play(Noise.Crumble, new Vector3(11, -28, -235), 1);
+        world.Effects.Dust(new Vector3(11, -28.6f, -235), 2);
+        await stage.Wait(1.8f);
+        stage.Film(new Shot(lame + new Vector3(1.9f, 1.4f, -1.8f), lame + new Vector3(0.2f, 1.35f, 0.2f)) { Seconds = 6, Fov = 42 });
+        await stage.Say(tam, "Jory. That ceiling has wanted to come down since before we were born.", Mood.Calm);
+        stage.Film(new Shot(lame + new Vector3(2.2f, 1.5f, -0.4f), lame + new Vector3(0, 1.35f, 0.3f)) { Seconds = 7, Fov = 44 });
+        await stage.Say(jory, "Then let us be polite and help it.", Mood.Happy);
+        await stage.Say(jory, "Together?");
+        await stage.Say(tam, "Obviously.", Mood.Grim);
+        stage.Send(jory, west, 4.6f, Compass.East);
+        stage.Send(tam, east, 3.4f, Compass.East);
+        await stage.Until(() => jory.Errand is null && tam.Errand is null);
+        jory.Gaze = tam.Gaze = null;
+        jory.TurnTo(Vector3.Right, 1, 99);
+        tam.TurnTo(Vector3.Right, 1, 99);
+        jory.Figure.Arm(false);
+        tam.Figure.Arm(false);
+        jory.Stance = tam.Stance = "Strain";
+        stage.Kit.Sounds.Play(Noise.ManRoar, new Vector3(9, -33, -235), 0, 1.05f);
+
+        for (int index = 0; index < foes.Length; index++)
+        {
+            stage.Send(foes[index], new Vector3(5.2f + (index % 3 * 1.3f), -34, -233.6f - (index / 3 * 1.4f)), 5.4f, Compass.East);
+        }
+
+        stage.Film(new Shot(new Vector3(14.6f, -32.7f, -235), new Vector3(8, -32.6f, -235)) { To = new Vector3(15.1f, -32.7f, -235), Seconds = 4, Fov = 56 });
+
+        for (int index = 0; index < 3 && !stage.IsSkipping; index++)
+        {
+            await stage.Wait(0.42f);
+            world.Add(new Debris(world, new Vector3(9 + index, -28.6f, -235 + ((index - 1) * 1.6f))));
+            stage.Kit.Sounds.Play(Noise.Crumble, new Vector3(9.6f, -31, -235), 2);
+            world.Camera.Shake(0.4f + (index * 0.2f));
+        }
+
+        await Bury(stage, foes);
+        world.Dismiss(jory);
+        world.Dismiss(tam);
         stage.Kit.Sounds.Play(Tune.Alone, 2);
-        stage.Lighten(1.4f);
-        stage.Film(new Shot(new Vector3(29.8f, -32.4f, -234.2f), new Vector3(27.6f, -32.5f, -235)) { To = new Vector3(29.6f, -32.4f, -234.3f), Seconds = 8, Fov = 40 });
-        await stage.Wait(1.4f);
+        stage.Put(hero, new Vector3(22, -34, -235), Compass.West);
+        hero.Mend(100);
+        stage.Film(new Shot(new Vector3(19.4f, -32.7f, -234.2f), new Vector3(22, -32.7f, -235)) { To = new Vector3(19.6f, -32.6f, -234.3f), Seconds = 9, Fov = 42 });
+        await stage.Wait(1.6f);
+        await stage.Say(hero, "Jory? Tam?", Mood.Afraid);
+        await stage.Wait(0.7f);
         await stage.Think("Six went in.", Mood.Sad);
-        await stage.Wait(0.3f);
-        stage.Close(1.2f, Compass.East);
+        stage.Close(1.2f, Compass.West);
+    }
+
+    private async Task Bury(Stage stage, Foe[] foes)
+    {
+        World world = stage.World;
+
+        if (stage.IsSkipping)
+        {
+            world.Shell.Enter(VaultArea.Undercroft, VaultState.After);
+            foes.ToList().ForEach(world.Dismiss);
+            return;
+        }
+
+        stage[CastId.Jory].Figure.Motion.Perform("HeaveBreak", 0.08f, 1, 0, -1, true);
+        stage[CastId.Tam].Figure.Motion.Perform("HeaveBreak", 0.08f, 1, 0, -1, true);
+        stage.Fly(stage[CastId.Jory], new Flight(stage[CastId.Jory].GlobalPosition + new Vector3(0.7f, 0, 0), 0.46f) { IsSteady = true });
+        stage.Fly(stage[CastId.Tam], new Flight(stage[CastId.Tam].GlobalPosition + new Vector3(0.7f, 0, 0), 0.46f) { IsSteady = true });
+        Rockfall fall = world.Add(new Rockfall(world, new Transform3D(new Basis(Vector3.Up, Compass.East), new Vector3(11.6f, -34, -235)), new Vector3(8, 6, 6), 6));
+        fall.Drop();
+        stage.Dressing.Life.Quake(1.5f);
+        await stage.Wait(0.55f);
+
+        foreach (Foe foe in foes)
+        {
+            foe.Suffer(new Hit(null, 1000, Vector3.Left, 3, true));
+        }
+
+        // From where he stands there is only dust.
+        stage.Film(new Shot(new Vector3(20.4f, -32.5f, -235.3f), new Vector3(12, -32.4f, -235)) { To = new Vector3(21.6f, -32.6f, -235.4f), Seconds = 5, Fov = 48 });
+
+        for (int index = 0; index < 9; index++)
+        {
+            world.Effects.Dust(new Vector3(13.6f + (index * 0.5f), -33.6f + (index % 3 * 1.1f), -235 + ((index % 2 == 0 ? 1 : -1) * 0.9f)), 3.6f);
+            world.Camera.Shake(1.2f - (index * 0.09f));
+            await stage.Wait(0.2f);
+        }
+
+        world.Shell.Enter(VaultArea.Undercroft, VaultState.After);
+        world.Remove(fall);
+        foes.ToList().ForEach(world.Dismiss);
+        await stage.Wait(1.2f);
     }
 }

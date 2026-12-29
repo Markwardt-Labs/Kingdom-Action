@@ -7,6 +7,13 @@ from vault_layout import *
 NAME = "Causeway"
 RAIL = 0.95
 DEEP = -75.0
+STRIP = 3.2                 # the floor beside the break, which is black with powder when the bridge is gone
+TORN = (-46.0, -39.0)       # what is left of the pier in the gap, and of the northern half of the one under the platform
+
+
+def climbs():
+    """Where stones that carry the rim of the platform stand out so far that one can climb over them: (x, z) of their middle."""
+    return [(s * 8.7, z) for s in (-1, 1) for z in CLIMBS_Z]
 
 
 def deck(a, z0, z1, half=3.0):
@@ -19,27 +26,25 @@ def rails(a, z0, z1, half=3.0):
 
 
 def layout(a):
-    deck(a, -118, -114)
-    rails(a, -117.4, -114)
-    deck(a, -160, -142, 9.0)
-    for z0, z1 in NORTH_WHOLE:
-        deck(a, z0, z1)
-        rails(a, z0 + (0.3 if z0 > -190 else 0), z1 - 0.3)
-    # Rim of the central platform. The openings are the bridge ends and, on the way out, the place of the jump to the statue.
+    south, north = BREAK
+    deck(a, -142, -114)
+    rails(a, -142, -114)
+    deck(a, south, -142, 9.0)
+    deck(a, -190, north)
+    rails(a, -190, north)
+    rails(a, south, -142, 9.0)
     for side in (-1, 1):
-        a.solid_box("Parapets", side * 9, side * 3, -30.2, -30 + RAIL, -160, -159.6)
-    a.solid_box("Parapets", -9, -3, -30.2, -30 + RAIL, -142.4, -142)
-    a.solid_box("Parapets", -9, -8.6, -30.2, -30 + RAIL, -160, -142)
-    a.solid_box("Parapets", 8.6, 9, -30.2, -30 + RAIL, -160, -146)
+        a.solid_box("Parapets", side * 9, side * 3, -30.2, -30 + RAIL, -142.4, -142)
+    for x, z in climbs():
+        with a.at("Always" if z > south else "Before"):
+            a.solid_box("Consoles", x - 1.25, x + 1.25, -32.9, -31.9, z - 0.75, z + 0.75)
     with a.at("Before"):
-        a.solid_box("Parapets", 8.6, 9, -30.2, -30 + RAIL, -146, -142)
-        a.solid_box("Parapets", 3, 9, -30.2, -30 + RAIL, -142.4, -142)
-        deck(a, -142, -118)
-        rails(a, -142, -117.4)
-        edges = [(-185.5, -181.5), (-178.5, -172.4), (-170.0, -160.0)]
-        for z0, z1 in edges:
-            deck(a, z0, z1)
-            rails(a, z0 - 0.3, z1 + (0.3 if z1 < -160 else 0))
+        deck(a, -160, south, 9.0)
+        rails(a, -160, south, 9.0)
+        for side in (-1, 1):
+            a.solid_box("Parapets", side * 9, side * 3, -30.2, -30 + RAIL, -160, -159.6)
+        deck(a, north, -160)
+        rails(a, north, -160)
     # The cavern: far walls, roof and a floor deep in the mist that only catches what falls.
     a.solid("Walls", box(-34, -32, DEEP - 2, 2, -192, -112), box(32, 34, DEEP - 2, 2, -192, -112), box(-34, 34, 0, 2, -192, -112), box(-34, 34, DEEP - 2, DEEP, -192, -112))
     a.solid("Walls", box(-32, -2.5, DEEP, 0, -114, -112.8), box(2.5, 32, DEEP, 0, -114, -112.8), box(-2.5, 2.5, -23.5, 0, -114, -112.8), box(-2.5, 2.5, DEEP, -31.5, -114, -112.8))
@@ -50,24 +55,11 @@ def layout(a):
         a.solid("Statues", prism(ngon(s * 19.2, z + t * 1.7, 3.6), -21.6, DEEP), prism(ngon(s * 18.2, z + t * 1.7, 1.9), -12.5, -21.6))
         a.solid("Statues", prism(ngon(s * 11.0, z - t * 4.0, 2.165), -27.5, -29.2))
     with a.at("After"):
-        n, x, y, z, hx, hz = STATUE_ROUTE[0]
-        a.solid_box("Route", x - hx, x + hx, DEEP, y, z - hz, z + hz)
-        for (n, x, y, z, hx, hz), low in zip(STATUE_ROUTE[2:5], (1.6, 1.8, 3.0)):
-            a.solid_box("Route", x - hx, x + hx, y - low, y, z - hz, z + hz)
-        for n, x, y, z, hx, hz in STATUE_ROUTE[5:]:
-            a.solid_box("Route", x - hx, x + hx, y - 1.4, y, z - hz, z + hz)
-        a.solid_box("Route", 11.1, 13.3, -24.35, -23.32, -121.2, -114)      # the beam reaches the wall
-        a.solid_box("Route", 5.4, 8.6, -26.4, -25.0, -115.4, -114)          # and so does the ledge
-        for i, p in enumerate(NORTH_CRUMBLE):
-            a.marker(f"Crumble_Bridge_{i + 1}", p)
-        a.marks("Fall", [(-4.0, -2.0, -150.0), (5.0, -2.0, -156.0), (0.0, -2.0, -172.0), (9.0, -2.0, -126.0), (-6.0, -2.0, -183.0), (14.0, -2.0, -140.0)], 41)
+        a.marks("Fall", [(-4.0, -2.0, -145.0), (5.0, -2.0, -156.0), (0.0, -2.0, -172.0), (9.0, -2.0, -126.0), (-6.0, -2.0, -183.0), (14.0, -2.0, -140.0)], 41)
+    a.marks("Brazier", [(11.0, -26.9, -132.0), (-11.0, -26.9, -132.0), (11.0, -26.9, -170.0), (-11.0, -26.9, -170.0), (-7.4, -28.55, -143.6)], 41)
     with a.at("Before"):
-        a.marker("Brazier_41", (11.0, -26.9, -132.0))   # the fire in the bowl of the smith goes out with the collapse
-    a.marker("Brazier_42", (-11.0, -26.9, -132.0))
-    a.marker("Brazier_43", (11.0, -26.9, -170.0))
-    a.marker("Brazier_44", (-11.0, -26.9, -170.0))
-    a.marks("Brazier", [(-7.4, -28.55, -143.6), (-7.4, -28.55, -158.4), (7.4, -28.55, -158.4)], 45)
-    a.marks("Torch", [(-3.7, -26.7, -114.55), (3.7, -26.7, -114.55), (-3.2, -26.7, -189.45), (3.2, -26.7, -189.45)], 41)
+        a.marks("Brazier", [(-7.4, -28.55, -158.4), (7.4, -28.55, -158.4)], 46)
+    a.marks("Torch", [(-5.1, -26.7, -115.1), (5.1, -26.7, -115.1), (-5.1, -26.7, -188.9), (5.1, -26.7, -188.9)], 41)
     a.marks("Drip", [(-14.0, -2.0, -140.0), (12.0, -2.0, -160.0), (-8.0, -2.0, -182.0)], 41)
 
 
@@ -131,14 +123,13 @@ def cavern(a):
         a.add("Rock", harden(m, 38).tone(r.uniform(0.3, 0.7)).move(x, top, z))
 
 
-def portal(a, put, w, spring, rise, depth, seed):
+def portal(a, put, w, spring, rise, depth, seed, foot=None):
     """Front of a gate in the living rock: masonry with a ragged outline, pilasters, a chain frieze and a broken gable."""
-    r = rng(seed)
+    ring, trim = 0.9, 0.6
     edge = lambda x, y: abs(x) < 10.2 + 1.5 * math.sin(y * 0.9 + seed) + 0.8 * math.sin(y * 2.3) - max(y - 13, 0) * 0.9 and y < 19.5 + 1.2 * math.sin(x * 1.3 + seed)
-    a.put(wall(-13, 13, -9, 21, seed, course=1.0, width=(1.3, 2.5), holes=[Hole(0, w, spring, 0.0, True, 0.3, rise)], inside=edge, rough=0.05, back=False), *put)
-    a.put(wall(-w / 2 - 0.6, w / 2 + 0.6, -9, 0, seed + 1, course=1.0), *put)
-    a.put([("WallBlocks", arch(w, spring, 0.9, depth, 0, seed + 2, out=0.25, rise=rise)),
-           ("Trim", archivolt(w + 1.95, spring, 0.6, "chain", 0.10, 0.12, base=0.0, rise=rise + 0.97))], *put)
+    a.put(wall(-13, 13, -9, 21, seed, course=1.0, width=(1.3, 2.5), holes=[door_hole(0, w, spring, rise, ring)], inside=edge, rough=0.05, back=False), *put)
+    a.put(wall(-w / 2 - 0.7, w / 2 + 0.7, -9, 0, seed + 1, course=1.0), *put)
+    a.put(doorway(w, spring, rise, depth, seed + 2, ring, 0.25, "chain", trim, 0.12, foot=foot, lift=0.10), *put)
     for x in (-5.1, 5.1, -8.8, 8.8):
         big = abs(x) < 6
         a.put(pilaster(x, 0, 11.2, 1.5 if big else 1.2, 0.55 if big else 0.35, seed + int(x) + 9), *put)
@@ -150,32 +141,41 @@ def portal(a, put, w, spring, rise, depth, seed):
         a.put(banner(1.9, 5.2, seed + int(x)), *on(put, x, 9.6, 0.42))
 
 
-def pier(x, z, hx, hz, top, low, seed, flare=0.0):
-    """Pillar of a bridge that goes down into the mist."""
+def pier(x, z, hx, hz, top, low, seed, flare=0.0, crown=None, holds=True):
+    """Pillar of a bridge that goes down into the mist. crown: height from which it grows wider, when its top is broken off.
+    holds: stones that stand out here and there, good enough for claws."""
     r = rng(seed)
-    cs = []
+    crown = top if crown is None else crown
+    cs, out = [], []
     y = top
     i = 0
     while y > low:
         h = r.uniform(1.2, 1.7)
-        grow = 0.012 * (top - y)
-        head = flare * max(0.0, 1 - (top - y) / 3.2) ** 1.4
+        grow = 0.012 * (crown - y)
+        head = flare * max(0.0, 1 - (crown - y) / 3.2) ** 1.4
         a, b = hx + grow, hz + grow + head
-        cut = (r.uniform(-0.25, 0.25) + (0.0 if i % 2 else 0.1)) * a
-        for x0, x1 in ((-a, cut), (cut, a)):
+        middle = (r.uniform(-0.25, 0.25) + (0.0 if i % 2 else 0.1)) * a
+        for x0, x1 in ((-a, middle), (middle, a)):
             c = corners_of(x0 + 0.006, x1 - 0.006, y - h + 0.006, y - 0.006, -b, b)
             c += r.uniform(-0.03, 0.03, c.shape)
             cs.append(c)
+        if holds and crown - y > 2.5 and y - h > low:
+            for s in (-1, 1):
+                for _ in range(2 if b > 2 else 1):
+                    if r.random() < 0.75:
+                        t, w, d = r.uniform(-0.7, 0.7) * b, r.uniform(0.3, 0.55), r.uniform(0.22, 0.42)
+                        u, v = sorted((s * (a - 0.3), s * (a + d)))
+                        out.append(corners_of(u, v, y - h * 0.75, y - h * 0.2, t - w, t + w, r, 0.04))
         y -= h
         i += 1
-    return [("WallBlocks", hexas(np.array(cs), 0.09, seed).move(x, 0, z))]
+    return [("WallBlocks", hexas(np.array(cs), 0.09, seed).move(x, 0, z))] + ([("WallBlocks", hexas(np.array(out), 0.07, seed + 1).move(x, 0, z))] if out else [])
 
 
-def bridge(a, z0, z1, seed, half=3.0, rail=(True, True), torn=(False, False), carry=True):
-    """A piece of the bridge from z0 (north) to z1: floor, edge stones, an arch under it, the parapets of the collision are built apart."""
-    out = [("TempleFloor", floor(-half, half, z0, z1, -30.0))]
+def bridge(z0, z1, seed, half=3.0):
+    """A piece of the bridge from z0 (north) to z1, without its floor: ornament, edge stones, the body between them."""
+    out = []
     length = z1 - z0
-    out.append(("Trim", border(-half, half, z0, z1, -30.0, 0.4, "knot", 0.42)) if length > 3 else ("Trim", None))
+    v0, v1, aspect = TRIM["knot"]
     for s in (-1, 1):
         row = blocks_along(length, -1.35, -0.014, -0.9, 0.16, 0, 1.5, seed + s, 0.07)
         if s > 0:
@@ -184,14 +184,13 @@ def bridge(a, z0, z1, seed, half=3.0, rail=(True, True), torn=(False, False), ca
         else:
             out.append(("WallBlocks", row.rot(-90).move(-half, -30, z0)))
             line = [(-half - 0.17, z0), (-half - 0.17, z1)]
-        v0, v1, aspect = TRIM["chain"]
         out.append(("Trim", run(line, -31.05, p_plain(0.62, 0.0), "chain", height=0.62, seed=seed)))
-    out += [(m, g.move(0, -30.0, (z0 + z1) / 2)) for m, g in slab_block(0, 0, 0, half - 0.8, length / 2, 1.25, seed + 4)]
-    if torn[0]:
-        out.append(("WallBlocks", curb((-half, z0), (half, z0), -30.0, seed + 5, high=1.3, depth=0.6, over=0.12)))
-    if torn[1]:
-        out.append(("WallBlocks", curb((half, z1), (-half, z1), -30.0, seed + 6, high=1.3, depth=0.6, over=0.12)))
-    return out
+        u = s * (half - 0.62)
+        n = max(2, round(length / 1.2))
+        t = np.linspace(0, 1, n + 1)
+        path = np.stack([np.full(n + 1, u), np.full(n + 1, -29.988), z0 + t * length], 1)
+        out.append(("Trim", sweep([(0, 0.2), (0, -0.2)], path if s > 0 else path[::-1], (0, 1, 0), (s, 0, 0), v=(v0, v1), repeat=length / max(1, round(length / (0.4 * aspect))))))
+    return out + [(m, g.move(0, -30.0, (z0 + z1) / 2)) for m, g in slab_block(0, 0, 0, half - 0.8, length / 2, 1.25, seed + 4)]
 
 
 def span(z0, z1, seed, rise=None, half=2.7):
@@ -225,17 +224,9 @@ def statues(a):
         a.put(platform(s * 16.8, low - 5.2, mid, 9.8, 12.0, -76, 305 + 10 * i, rows=7))
         # the bowl of fire
         fire = bowl(2.12, 0, 1.62, 310 + i, coals=40, thick=0.16)
-        cold = [(m, g if m != "Coal" else g.mask(0.0)) for m, g in fire]
         where = (s * 11.0, -27.5, z - t * 4.0)
-        if name == "Smith":
-            with a.at("Before"):
-                a.put([(m, g.copy()) for m, g in bowl(2.12, 0, 1.62, 310 + i, coals=40, thick=0.16)], *where)
-            with a.at("After"):
-                a.put(cold, *where)
-                a.add("Rubble", mound(where[0] - 1.9, where[0] + 1.9, where[2] - 1.9, where[2] + 1.9, -27.62, 0.10, 330, 8))
-        else:
-            a.put(fire, *where)
-        # carved plates of armor on the arm: flat, so that they can carry a climber
+        a.put(fire, *where)
+        # carved plates of armor on the arm: broad and flat
         p = lambda px, pz: (s * px, z - t * pz)
         for j, (px, pz, y, hx, hz, thick) in enumerate(((14.2, 4.6, -25.7, 1.1, 1.1, 1.0), (16.6, 5.05, -24.1, 1.1, 1.05, 1.1), (16.6, 1.6, -21.0, 1.5, 1.5, 1.2))):
             q = p(px, pz)
@@ -258,38 +249,98 @@ def mist(a):
     a.add("Rock", quad_plane((-34, -74, -192), (68, 0, 0), (0, 0, 80), 6, 8, (0, 1, 0), 8.0))
 
 
-def build(a):
-    cavern(a)
-    portal(a, SOUTH, 5.0, 4.0, 2.45, 1.3, 30)
-    portal(a, NORTH, 4.0, 3.6, 1.95, 1.5, 50)
-    a.add("TempleFloor", floor(-2.5, 2.5, -114, -112.6, -30.0))
-    statues(a)
-    colossal_chains(a)
-    mist(a)
-    # Whole pieces of the bridge and what carries them.
-    a.put(bridge(a, -118, -114, 60, torn=(False, False)))
-    a.put(corbel(-1.6, -31.35, -114, 180, 3.4, 1.4, 3.6, 61) + corbel(1.6, -31.35, -114, 180, 3.4, 1.4, 3.6, 62))
-    railing(a, -117.4, -114, 63)
-    a.put(corbel(-1.4, -31.35, -190, 0, 3.8, 1.3, 3.8, 64) + corbel(1.4, -31.35, -190, 0, 3.8, 1.3, 3.8, 65))
-    for i, (z0, z1) in enumerate(NORTH_WHOLE):
-        a.put(bridge(a, z0, z1, 70 + 10 * i))
-        railing(a, z0 + (0.3 if z0 > -190 else 0), z1 - 0.3, 74 + 10 * i)
-        if i:
-            a.put(pier(0, (z0 + z1) / 2, 2.6, 1.0 if i == 2 else 1.25, -31.25, -74, 77 + i))
-    # The central platform.
-    a.put(landing(-9, 9, -160, -142, -30, 1.4, 90))
-    a.add("Trim", ring_border(0, -151, 6.6, -30, 0.7, "chain", 64), ring_border(0, -151, 3.4, -30, 0.5, "knot", 40), ring_border(0, -151, 1.0, -30, 0.5, "rosette", 24))
+def console(x, z, seed):
+    """A heavy stone under the rim that stands out farther than the rim itself, and an old chain that hangs from it."""
+    s = 1 if x > 0 else -1
+    r = rng(seed)
+    inner, edge, far = sorted((s * 7.4, s * 9.95)), sorted((s * 7.5, s * 8.95)), sorted((s * 7.4, s * 9.3))
+    out = [("WallBlocks", hexas(np.array([corners_of(*inner, -32.9, -31.9, z - 0.72, z + 0.72, r, 0.03), corners_of(*edge, -31.95, -31.36, z - 0.62, z + 0.62),
+                                          corners_of(*far, -33.8, -32.88, z - 0.55, z + 0.55, r, 0.04)]), 0.09, seed))]
+    a = np.linspace(0, 2 * np.pi, 17)[:-1]
+    px = s * 10.02
+    out.append(("Iron", tube(np.stack([np.full(16, px), -32.55 + 0.2 * np.sin(a), z + 0.2 * np.cos(a)], 1), 0.045, 6, closed=True)))
+    out.append(("Iron", tube([(s * 9.8, -32.36, z), (s * 10.06, -32.36, z)], 0.06, 7)))
+    low = -32.7 - r.uniform(5.0, 11.0)
+    out.append(("Iron", chain([(px, -32.7, z), (px + s * 0.03, (low - 32.7) / 2, z + 0.02), (px + s * 0.02, low, z - 0.02)], 0.62, 0.38, 0.06, 6, 5)))
+    return out
+
+
+def platform_rim(a):
+    """The platform between the two halves of the bridge. What the powder will take lies under Before."""
+    south, _ = BREAK
+    ring = lambda *k: [ring_border(0, -151, *k)]
+    flat = [border(-9, 9, -160, -142, -30, 0.42, "chain", 0.5), *ring(6.6, -30, 0.7, "chain", 64), *ring(3.4, -30, 0.5, "knot", 40), *ring(1.0, -30, 0.5, "rosette", 24)]
     for side, line in enumerate(([(-9.02, -142.0), (9.02, -142.0)], [(9.02, -142.0), (9.02, -160.0)], [(9.02, -160.0), (-9.02, -160.0)], [(-9.02, -160.0), (-9.02, -142.0)])):
-        a.add("Trim", run(line, -31.05, p_plain(0.62, 0.03), "chain", height=0.62, seed=side))
-    a.put(pier(0, -151, 6.4, 6.4, -34.4, -74, 91))
+        flat.append(run(line, -31.05, p_plain(0.62, 0.03), "chain", height=0.62, seed=side))
+    for m in flat:
+        gone, rest = cut(m, 2, south)
+        a.add("Trim", rest)
+        with a.at("Before"):
+            a.add("Trim", gone)
+    a.put(slab_block(0, -30, (south - 142) / 2, 9, (-142 - south) / 2, 1.4, 90))
+    for s in (-1, 1):
+        a.put(parapet(*(((9, -142), (9, south)) if s > 0 else ((-9, south), (-9, -142))), 0, 0, 103 + s), 0, -30, 0)
+    a.put(parapet((-3, -142.0), (-9, -142.0), 0, 0, 102) + parapet((9, -142.0), (3, -142.0), 0, 0, 106), 0, -30, 0)
+    a.put(pier(0, -147.4, 6.4, 2.8, -34.4, -74, 91))
+    a.put(pier(0, -153.8, 6.4, 3.6, TORN[1], -74, 89, crown=-34.4))
+    with a.at("Before"):
+        a.put(slab_block(0, -30, (south - 160) / 2, 9, (south + 160) / 2, 1.4, 88))
+        for s in (-1, 1):
+            a.put(parapet(*(((9, south), (9, -160)) if s > 0 else ((-9, -160), (-9, south))), 0, 0, 108 + s), 0, -30, 0)
+        a.put(parapet((9, -159.6), (3, -159.6), 0, 0, 100) + parapet((-3, -159.6), (-9, -159.6), 0, 0, 101), 0, -30, 0)
+        a.put(pier(0, -153.8, 6.4, 3.6, -34.4, TORN[1], 87))
     for i in range(4):                       # a crown of brackets under the platform
         for k in (-6.4, -2.2, 2.2, 6.4):
             yaw = i * 90
             c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
-            a.put(corbel(k * c + 6.3 * s, -31.4, -151 - k * s + 6.3 * c, yaw, 2.5, 1.5, 3.2, 92 + 4 * i))
-    a.put(parapet((9, -159.6), (3, -159.6), 0, 0, 100) + parapet((-3, -159.6), (-9, -159.6), 0, 0, 101), 0, -30, 0)
-    a.put(parapet((-3, -142.0), (-9, -142.0), 0, 0, 102), 0, -30, 0)
-    a.put(parapet((-9, -160), (-9, -142), 0, 0, 103) + parapet((9, -146), (9, -160), 0, 0, 104), 0, -30, 0)
+            z = -151 - k * s + 6.3 * c
+            with a.at("Always" if z > south else "Before"):
+                a.put(corbel(k * c + 6.3 * s, -31.4, z, yaw, 2.5, 1.5, 3.2, 92 + 4 * i))
+    for i, (x, z) in enumerate(climbs()):
+        with a.at("Always" if z > south else "Before"):
+            a.put(console(x, z, 400 + i))
+
+
+def floors(a):
+    """The floor of bridge and platform. Beside the break it belongs to the state, since it is black afterwards."""
+    south, north = BREAK
+    a.add("TempleFloor", floor(-3, 3, -142, -114, -30), floor(-9, 9, south + STRIP, -142, -30), floor(-3, 3, -190, north - STRIP, -30))
+    for state in ("Before", "After"):
+        with a.at(state):
+            a.add("TempleFloor", floor(-9, 9, south, south + STRIP, -30, step=0.45), floor(-3, 3, north - STRIP, north, -30, step=0.45))
+    with a.at("Before"):
+        a.add("TempleFloor", floor(-9, 9, -160, south, -30), floor(-3, 3, north, -160, -30))
+
+
+def build(a):
+    south, north = BREAK
+    cavern(a)
+    portal(a, SOUTH, 5.0, 4.0, 2.5, 1.09, 30)
+    portal(a, NORTH, 4.0, 3.6, 1.95, 1.1, 50, foot=-0.9)
+    a.add("Stone", sill(5.3, -113.16, -114.0, 60).move(0, -30, 0))
+    statues(a)
+    colossal_chains(a)
+    mist(a)
+    floors(a)
+    # The southern bridge.
+    a.put(bridge(-142, -114, 61))
+    a.put(corbel(-1.6, -31.35, -114, 180, 3.4, 1.4, 3.6, 62) + corbel(1.6, -31.35, -114, 180, 3.4, 1.4, 3.6, 63))
+    railing(a, -142, -114.36, 114)
+    a.put(pier(0, -130, 2.6, 1.3, -31.25, -74, 117))
+    a.put(span(-128.7, -118.4, 118) + span(-141.6, -131.3, 121))
+    # What stays of the northern one, and what does not.
+    a.put(corbel(-1.4, -31.35, -190, 0, 3.8, 1.3, 3.8, 64) + corbel(1.4, -31.35, -190, 0, 3.8, 1.3, 3.8, 65))
+    a.put(bridge(-190, north, 70))
+    railing(a, -189.64, north, 74)
+    a.put(pier(0, -180, 2.6, 1.25, -31.25, -74, 78))
+    a.put(span(-189.4, -181.3, 160))
+    a.put(pier(0, -171.2, 2.6, 1.0, TORN[0], -74, 79, crown=-31.25))
+    platform_rim(a)
+    with a.at("Before"):
+        a.put(bridge(north, -160, 130))
+        railing(a, north, -160, 134)
+        a.put(pier(0, -171.2, 2.6, 1.0, -31.25, TORN[0], 80))
+        a.put(span(-178.8, -172.2, 163) + span(-170.2, -160.4, 166))
 
     def facing(p):
         if name_of(a, p) in ("Brazier_41", "Brazier_42", "Brazier_43", "Brazier_44"):
@@ -298,40 +349,74 @@ def build(a):
 
     fires(a, facing)
     with a.at("Before"):
-        a.put(parapet((9, -142), (9, -146), 0, 0, 105) + parapet((9, -142.0), (3, -142.0), 0, 0, 106), 0, -30, 0)
-        a.put(bridge(a, -142, -118, 110))
-        railing(a, -142, -117.4, 114)
-        a.put(pier(0, -130, 2.6, 1.3, -31.25, -74, 117))
-        a.put(span(-128.7, -118.4, 118) + span(-141.6, -131.3, 121))
-        for i, (z0, z1) in enumerate([(-185.5, -181.5), (-178.5, -172.4), (-170.0, -160.0)]):
-            a.put(bridge(a, z0, z1, 130 + 10 * i))
-            railing(a, z0 - 0.3, z1 + (0.3 if z1 < -160 else 0), 134 + 10 * i)
-        a.put(span(-189.4, -181.3, 160) + span(-178.8, -172.2, 163) + span(-170.2, -160.4, 166))
+        fires(a, facing)
     with a.at("After"):
         wreck(a)
+    after_bake(a, finish)
 
 
 def name_of(a, p):
     return next((n for _, n, q, _ in a.markers if q == p), "")
 
 
+def rods(points, look, seed):
+    """Iron cramps that held the stones together, bent where the powder tore them out."""
+    r = rng(seed)
+    out = []
+    for x, y, z in points:
+        long = r.uniform(0.7, 1.5)
+        side, down = r.uniform(-0.35, 0.35), r.uniform(0.1, 0.5)
+        out.append(tube(smooth_path([(x, y, z - look * 0.5), (x, y, z + look * long * 0.35), (x + side * 0.4, y - down * 0.3, z + look * long * 0.75), (x + side, y - down, z + look * long)], 3), 0.045, 6))
+    return merge(out)
+
+
 def wreck(a):
-    # Torn ends of the bridge.
-    edge = [(-118.0, "n"), (-142.0, "s"), (-185.5, "s"), (-181.5, "n"), (-178.5, "s"), (-172.4, "n"), (-170.0, "s"), (-160.0, "n")]
-    for i, (z, look) in enumerate(edge):
-        line = ((-3.0, z), (3.0, z)) if look == "n" else ((3.0, z), (-3.0, z))
-        a.add("WallBlocks", curb(*line, -30.0, 200 + i, depth=0.6, high=1.35, over=0.16))
-    a.add("WallBlocks", curb((9.0, -146.0), (9.0, -142.0), -30.0, 210, high=1.3), curb((9.0, -142.0), (3.0, -142.0), -30.0, 211, high=1.3))
-    a.put(pier(0.3, -130.3, 2.6, 1.3, -44.0, -74, 212))
-    a.add("WallBlocks", *rubble(-2.6, 3.0, -131.6, -129.0, -44.2, -43.2, 213, 8, (0.6, 1.3)))
-    n, x, y, z, hx, hz = STATUE_ROUTE[0]
-    a.put(platform(x, y, z, hx, hz, y - 1.5, 214, rows=1, trim="chain") + pier(x, z, hx - 0.06, hz - 0.06, y - 1.5, -74, 215))
-    n, x, y, z, hx, hz = STATUE_ROUTE[5]
-    a.put(platform(x, y, z, hx, hz, y - 1.4, 216, rows=1, trim="knot"))
-    a.add("WallBlocks", blocks_along(8.0, -1.35, -0.32, -1.1, 1.1, 0.0, 2.7, 217, 0.09).rot(90).move(x, y, -113.6))
-    n, x, y, z, hx, hz = STATUE_ROUTE[6]
-    a.put(platform(x, y, z, hx, hz, y - 1.4, 218, rows=1, trim="chain"))
-    a.add("WallBlocks", blocks_along(2 * hx, -1.4, -0.01, 0.0, 1.8, 0, 1.6, 219, 0.08).move(x - hx, y, -115.6))
-    a.put(corbel(x - 0.9, y - 1.4, -114.0, 180, 3.8, 1.2, 3.4, 220) + corbel(x + 0.9, y - 1.4, -114.0, 180, 3.8, 1.2, 3.4, 221))
-    a.add(*debris(-8, 8, -159, -143, -30, 70, 222, (0.08, 0.24)))
-    a.add(*debris(-2.4, 2.4, -189, -186, -30, 14, 223))
+    """What the keg of powder leaves: torn edges, bent iron, rubble on the stumps of the piers. `finish` blackens it."""
+    south, north = BREAK
+    r = rng(230)
+    a.add("WallBlocks", curb((9.0, south), (-9.0, south), -30.0, 200, depth=0.7, high=1.45, over=0.45), curb((-3.1, north), (3.1, north), -30.0, 201, depth=0.7, high=1.4, over=0.4))
+    # Broken stones under the edge that hang on by their mortar.
+    for i in range(16):
+        s = r.uniform(0.7, 1.4)
+        m = fragment(s * 1.2, s * 0.8, s, 240 + i, 2).rot(r.uniform(0, 360), r.uniform(-20, 20), r.uniform(-20, 20))
+        a.add("WallBlocks", m.move(r.uniform(-8.4, 8.4), r.uniform(-31.3, -30.75), south + r.uniform(-0.25, 0.35)))
+    for i in range(7):
+        s = r.uniform(0.7, 1.2)
+        a.add("WallBlocks", fragment(s * 1.2, s * 0.8, s, 260 + i, 2).rot(r.uniform(0, 360), r.uniform(-20, 20), r.uniform(-20, 20)).move(r.uniform(-2.5, 2.5), r.uniform(-31.3, -30.75), north + r.uniform(-0.3, 0.25)))
+    a.add("Iron", rods([(x, -30.55 - 0.35 * (i % 2), south) for i, x in enumerate(np.linspace(-8.2, 8.2, 9))], -1, 231), rods([(x, -30.6, north) for x in (-2.4, -0.7, 0.9, 2.3)], 1, 232))
+    # Ragged heads of the piers, with what fell on them.
+    a.add("WallBlocks", *rubble(-6.6, 6.6, -157.5, -150.4, TORN[1] - 0.15, TORN[1] + 2.4, 233, 46, (0.8, 2.0), slope=lambda x, z: 0.5 + 0.28 * (z + 157.5)))
+    a.add("Rubble", mound(-6.9, 6.9, -157.9, -149.4, TORN[1] - 0.1, 1.1, 234, 14))
+    a.add("WallBlocks", *rubble(-2.7, 2.7, -172.3, -170.1, TORN[0] - 0.1, TORN[0] + 0.9, 235, 12, (0.7, 1.4)))
+    for k in range(30):                                       # stones that lie across the rims
+        s = r.uniform(0.7, 1.3)
+        x0, z0, z1, top = (6.85, -157.8, -150.0, TORN[1]) if k < 22 else (2.85, -172.5, -169.9, TORN[0])
+        g = r.uniform(0, 2 * (2 * x0 + z1 - z0))
+        x, z = (g - x0, z0) if g < 2 * x0 else (g - 3 * x0, z1) if g < 4 * x0 else (-x0, z0 + (g - 4 * x0) % (z1 - z0)) if k % 2 else (x0, z0 + (g - 4 * x0) % (z1 - z0))
+        if z == z1 and k < 22:
+            x, z = math.copysign(x0, x), r.uniform(z0, z1)
+        a.add("WallBlocks", fragment(s * 1.25, s * 0.7, s, 280 + k, 2).rot(r.uniform(0, 360), r.uniform(-14, 14), r.uniform(-14, 14)).move(x, top + 0.18 * s, z))
+    # The first arch of the north side has lost its half; its springers stay.
+    for x in (-1.8, 0.0, 1.8):
+        for k in range(3):
+            a.add("WallBlocks", fragment(1.75, 0.9, 0.8, 270 + k + int(10 * x), 2).rot(0, 24 * k + 8).move(x, -36.5 + 0.95 * k, -178.6 + 0.12 * k * k))
+    a.add(*debris(-8.4, 8.4, south + 0.5, south + 6.5, -30, 80, 236, (0.10, 0.42)))
+    a.add(*debris(-2.4, 2.4, north - 6, north - 0.5, -30, 26, 237, (0.10, 0.35)))
+
+
+BLAST = np.array([0.0, -30.0, -162.0])
+
+
+def finish(a):
+    """After the baking: soot on what stays, and the pieces that fall, shaded as they were in their place."""
+    import blast
+    blast.write(a, BREAK)
+    for state, material, m, _ in a.parts:
+        if state != "After":
+            continue
+        gap = np.where(m.v[:, 2] > BLAST[2], m.v[:, 2] - BREAK[0], BREAK[1] - m.v[:, 2])
+        ragged = 1.1 * fbm(m.v * [0.8, 0.8, 0.8], 3, 9)
+        black = np.clip(1.0 - (gap + ragged + 0.02 * m.v[:, 0] ** 2) / 3.0, 0, 1)
+        patchy = np.clip(0.62 + 0.9 * fbm(m.v * 0.55 + 7.0, 3, 12), 0.25, 0.86)
+        m.c[:, 0] *= 1 - patchy * black
+        m.c[:, 1] *= 1 - 0.9 * black

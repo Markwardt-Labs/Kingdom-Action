@@ -27,10 +27,14 @@ internal abstract partial class Actor : CharacterBody3D
         FloorMaxAngle = Mathf.DegToRad(50);
         SafeMargin = 0.015f;
         PlatformOnLeave = PlatformOnLeaveEnum.DoNothing;
+        Guide = new Guide(this);
     }
 
     private readonly CapsuleShape3D capsule;
     private readonly CollisionShape3D shape;
+    private readonly Queue<Flight> flights = new();
+    private Vector3 flownFrom;
+    private float flown;
     private float steps;
     private int stepsBefore;
 
@@ -82,11 +86,20 @@ internal abstract partial class Actor : CharacterBody3D
     /// <summary>Somewhere they have been sent, or null.</summary>
     public Errand? Errand { get; protected set; }
 
+    /// <summary>Whether they follow the line of a leap, a climb or a fall.</summary>
+    public bool IsFlying => flights.Count > 0;
+
+    /// <summary>What leads them around corners and over stairs.</summary>
+    protected Guide Guide { get; }
+
     /// <summary>What they do when they stand still, or null for what they usually do.</summary>
     public string? Stance { get; set; }
 
     /// <summary>What they turn to while the story decides what they do and they stand still, or null for nothing.</summary>
     public Vector3? Gaze { get; set; }
+
+    /// <summary>Whether they stand still in the middle of what they do, as in a held breath.</summary>
+    public bool IsFrozen { get; set; }
 
     /// <summary>The loop they stand in when they are not in a fight.</summary>
     protected virtual string Calm => "Idle";
@@ -108,6 +121,7 @@ internal abstract partial class Actor : CharacterBody3D
         Thrust = Vector3.Zero;
         Drive = Vector3.Zero;
         Errand = null;
+        flights.Clear();
         Figure.Rotation = new Vector3(0, yaw, 0);
         Figure.Settle();
         ResetPhysicsInterpolation();
@@ -124,6 +138,29 @@ internal abstract partial class Actor : CharacterBody3D
     /// <summary>Takes back where they have been sent.</summary>
     public void Stay()
         => Errand = null;
+
+    /// <summary>Lets them leap, climb or fall along lines that are followed one after the other.</summary>
+    /// <param name="legs">The lines.</param>
+    public void Fly(params Flight[] legs)
+    {
+        bool isNew = !IsFlying;
+        Errand = null;
+        IsFrozen = false;
+
+        foreach (Flight leg in legs)
+        {
+            flights.Enqueue(leg);
+        }
+
+        if (isNew)
+        {
+            Launch(null);
+        }
+    }
+
+    /// <summary>Ends the line they follow, so that they go on by themselves from where they are.</summary>
+    protected void Alight()
+        => flights.Clear();
 
     /// <summary>Turns toward something.</summary>
     /// <param name="way">Which way.</param>
@@ -176,6 +213,12 @@ internal abstract partial class Actor : CharacterBody3D
     /// <param name="step">The seconds that pass.</param>
     protected void Move(float step)
     {
+        if (flights.TryPeek(out Flight? leg))
+        {
+            Soar(leg, step);
+            return;
+        }
+
         Vector3 before = GlobalPosition;
         Fall = IsOnFloor() && Fall <= 0 ? -1.5f : MathF.Max(Fall - (Weight * step), -26);
         float frame = MathF.Max((float)GetProcessDeltaTime(), 0.0001f);
@@ -198,15 +241,15 @@ internal abstract partial class Actor : CharacterBody3D
     /// <returns>Whether there was one.</returns>
     protected bool Obey(float step)
     {
-        if (Errand is not { } errand)
+        if (Errand is not { } errand || IsFlying)
         {
             return false;
         }
 
-        Vector3 way = WayTo(errand.Goal);
-        float far = way.Length();
+        float far = WayTo(errand.Goal).Length();
+        Vector3 course = Guide.Toward(errand.Goal, step);
 
-        if (far <= errand.Near || errand.Has(step, far))
+        if (far <= errand.Near || errand.Has(step, Guide.Left))
         {
             errand.IsDone = true;
             Errand = null;
@@ -214,9 +257,9 @@ internal abstract partial class Actor : CharacterBody3D
             return false;
         }
 
-        float speed = errand.Near > 0.5f ? errand.Speed : MathF.Min(errand.Speed, (far * 4) + 0.7f);
-        Drive = Drive.MoveToward(way / far * speed, step * 24);
-        TurnTo(way, step, 9);
+        float speed = errand.Near > 0.5f ? errand.Speed : MathF.Min(errand.Speed, (Guide.Left * 4) + 0.7f);
+        Drive = Drive.MoveToward(course * speed, step * 24);
+        TurnTo(course, step, 9);
         return true;
     }
 
@@ -235,6 +278,11 @@ internal abstract partial class Actor : CharacterBody3D
     /// <param name="calm">What to do when standing still.</param>
     protected void Stride(float step, string calm)
     {
+        if (IsFlying)
+        {
+            return;
+        }
+
         Animator motion = Figure.Motion;
         float speed = MathF.Min(Drive.Length(), Pace + 0.6f);
 
@@ -256,6 +304,67 @@ internal abstract partial class Actor : CharacterBody3D
         {
             stepsBefore = (int)steps;
             World.Kit.Sounds.Play(StepNoise, GlobalPosition, share > 0.5f ? -4 : -9);
+        }
+    }
+
+    private void Launch(string? before)
+    {
+        flown = 0;
+        flownFrom = GlobalPosition;
+
+        if (flights.TryPeek(out Flight? leg) && leg.Clip is { } clip)
+        {
+            if (leg.IsLoop)
+            {
+                Figure.Motion.Rest(0.1f);
+                Figure.Motion.Repeat(clip, 0.1f, leg.Speed);
+            }
+            else if (clip != before)
+            {
+                Figure.Motion.Perform(clip, 0.08f, leg.Speed, 0, -1, true);
+            }
+        }
+    }
+
+    private void Soar(Flight leg, float step)
+    {
+        flown += step;
+        float share = MathF.Min(1, flown / MathF.Max(leg.Seconds, 0.01f));
+        GlobalPosition = leg.At(flownFrom, share);
+        Drive = Thrust = Velocity = Vector3.Zero;
+        Fall = 0;
+        Pace = 0;
+        Figure.Rotation = new Vector3(0, Yaw, 0);
+
+        if (leg.IsLoop && leg.Clip is { } clip)
+        {
+            Figure.Motion.Repeat(clip, 0.1f, leg.Speed);
+        }
+        else if (leg is { Clip: { } first, Then: { } then } && Figure.Motion.Act == first && Figure.Motion.ActTime >= Figure.Motion.LengthOf(first) - 0.04f)
+        {
+            Figure.Motion.Rest(0.12f);
+            Figure.Motion.Repeat(then, 0.12f);
+        }
+
+        if (share < 1)
+        {
+            return;
+        }
+
+        flights.Dequeue();
+
+        if (leg.Impact > 0)
+        {
+            World.Pound(GlobalPosition, leg.Impact);
+        }
+
+        if (IsFlying)
+        {
+            Launch(leg.Clip);
+        }
+        else if (leg.Clip is not null && !leg.IsLoop)
+        {
+            Figure.Motion.Rest(0.2f);
         }
     }
 }

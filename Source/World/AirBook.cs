@@ -74,6 +74,9 @@ internal sealed class AirBook
     /// <summary>The chamber of the relic.</summary>
     public Air Chamber { get; } = new() { Ambient = new Color(0.6f, 0.53f, 0.76f), AmbientEnergy = 0.9f, Dust = 0.01f, DustColor = new Color(0.65f, 0.6f, 0.95f), Exposure = 1.35f, Echo = 0.85f };
 
+    /// <summary>The rough tunnels of the masons.</summary>
+    public Air Tunnels { get; } = new() { Ambient = new Color(0.62f, 0.55f, 0.6f), AmbientEnergy = 0.95f, Dust = 0.008f, DustColor = new Color(0.85f, 0.68f, 0.55f), Exposure = 1.35f, Echo = 0.5f };
+
     /// <summary>The hall in which everybody can be looked at.</summary>
     public Air Heroes { get; } = new() { Ambient = new Color(0.44f, 0.46f, 0.66f), AmbientEnergy = 0.62f, Haze = new Color(0.05f, 0.05f, 0.1f), HazeDensity = 0.012f, Dust = 0.012f, DustColor = new Color(0.52f, 0.52f, 0.55f), Echo = 0.4f };
 
@@ -122,6 +125,7 @@ internal sealed class AirBook
             VaultArea.GreatStair => Shaft,
             VaultArea.Causeway => Cavern,
             VaultArea.Undercroft => Depths,
+            VaultArea.MasonsStair or VaultArea.MasonsGallery => Tunnels,
             _ => Chamber
         }) with
         { Sky = outside.Sky, SkyEnergy = outside.SkyEnergy, Sun = outside.Sun, SunPlace = outside.SunPlace };

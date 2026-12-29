@@ -19,7 +19,7 @@ internal sealed class StoryBookTests(Node testScene) : TestClass(testScene)
     [Test]
     public void GoesOnFromASafePoint()
     {
-        book.From(StoryPoint.Carvings).First().Point.ShouldBe(StoryPoint.Carvings);
+        book.From(StoryPoint.Gallery).First().Point.ShouldBe(StoryPoint.Gallery);
         book.From((StoryPoint)9999).Single().Point.ShouldBe(StoryPoint.Camp);
     }
 

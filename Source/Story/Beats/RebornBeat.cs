@@ -1,8 +1,10 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>Reborn: the first fight in the new body, one or two at a time, and then all of them.</summary>
+/// <summary>Reborn: the first fight in the new body, one or two at a time, and then all of them, until the temple comes down and leaves only one way out.</summary>
 internal sealed class RebornBeat : IBeat
 {
+    private readonly DomeBook dome = new();
+
     /// <inheritdoc />
     public StoryPoint Point => StoryPoint.Reborn;
 
@@ -28,7 +30,7 @@ internal sealed class RebornBeat : IBeat
         await stage.Beat(brave);
         await stage.World.Clock.Wait(0.5f);
         stage.Muse("Oh, I could get used to this.");
-        Foe[] two = await From(stage, 0, 3);
+        Foe[] two = From(stage, 2);
         stage.Rouse(two);
         heavies = 0;
         stage.Hint("Heavy attack", keys.Heavy);
@@ -36,14 +38,15 @@ internal sealed class RebornBeat : IBeat
         await stage.World.Clock.Wait(0.6f);
         stage.Hint("End a combo with a heavy attack", keys.Light, keys.Light, keys.Heavy);
         await stage.Beat(two);
-        Foe[] rest = [.. await From(stage, 1, 2), .. await From(stage, 0, 3)];
+        Foe[] rest = From(stage, 5);
         stage.Rouse(rest);
         _ = stage.Teach("Dodge", () => hero.State == HeroState.Dodge, 14, keys.Dodge);
         await stage.Beat(rest);
         hero.Struck -= Count;
         await stage.World.Clock.Wait(0.6f);
         await Wake(stage);
-        await stage.Reach(place => place.Z > -262.4f);
+        await Smash(stage);
+        await stage.Reach(place => new Vector2(place.X - 34, place.Z + 290).Length() > 25);
 
         void Count(Blow blow)
         {
@@ -74,47 +77,135 @@ internal sealed class RebornBeat : IBeat
         return foes;
     }
 
-    // One out of each passage that is asked for, or out of another that he is not looking into.
-    private Task<Foe[]> From(Stage stage, params int[] which)
+    // They still come the way the first ones came, each through the opening that is the farthest behind him.
+    private Foe[] From(Stage stage, int count)
     {
-        IReadOnlyList<PassageGrate> grates = stage.Dressing.Grates;
-        List<PassageGrate> ways = [.. which.Select(index => grates[index])];
+        Hero hero = stage.Hero;
+        DomeHole[] holes = [.. dome.Holes.OrderBy(hole => hero.Ahead.Dot(hero.WayTo(hole.Landing).Normalized()))];
+        List<Foe> foes = [];
 
-        for (int index = 0; index < ways.Count; index++)
+        for (int index = 0; index < count; index++)
         {
-            if (stage.IsWatched(Behind(ways[index])) && grates.FirstOrDefault(grate => !ways.Contains(grate) && !stage.IsWatched(Behind(grate))) is { } other)
-            {
-                ways[index] = other;
-            }
+            DomeHole hole = holes[index % holes.Length];
+            Foe foe = stage.Hang((CastId.Rusher, hole.Start, 0))[0];
+            foe.PlungeIn(hole.Rim, hole.Landing, index * 0.3f);
+            foes.Add(foe);
         }
 
-        return stage.Arrive([.. ways.Select(grate => (CastId.Rusher, Behind(grate), MathF.Atan2(grate.Inward.X, grate.Inward.Z)))]);
+        return [.. foes];
     }
 
-    private Vector3 Behind(PassageGrate grate)
-        => grate.GlobalPosition - (grate.Inward * 2.5f);
-
-    // The old traps wake, and the mountain wants its hall back.
+    // The mountain wants its hall back, and begins with the way he came by.
     private async Task Wake(Stage stage)
     {
         Hero hero = stage.Hero;
+        Rockfall entrance = stage.Dressing.Entrance;
+        MasonsDoor door = stage.Dressing.Door;
         stage.Open("the vault wakes");
-        stage.Put(hero, new Vector3(34, -36, -276.5f), Compass.South);
+        stage.Put(hero, new Vector3(34, -36, -278.5f), Compass.South);
         stage.Kit.Sounds.Play(Tune.Escape, 2);
         stage.Dressing.Life.Quake(1.4f);
-        stage.Look(new Vector3(34, -20, -270), hero);
-        stage.Film(new Shot(hero.GlobalPosition + new Vector3(0.6f, 0.5f, 3.4f), hero.GlobalPosition + new Vector3(0, 2.2f, -2)) { Blend = 0, AtEnd = hero.GlobalPosition + new Vector3(0, 4, -3), Seconds = 3.4f, Fov = 52 });
+        stage.Film(new Shot(new Vector3(34.6f, -35.3f, -274.6f), new Vector3(34, -33.8f, -279)) { Blend = 0, AtEnd = new Vector3(34, -31.6f, -281), Seconds = 3, Fov = 52 });
+        await stage.Wait(1.6f);
+        await stage.Say(hero, "That is my cue.", Mood.Calm);
+        stage.Send(hero, new Vector3(34, -36, -275.4f), hero.JogSpeed, Compass.South);
+        stage.Film(new Shot(new Vector3(35.8f, -33.7f, -281.4f), new Vector3(34, -33.4f, -270)) { To = new Vector3(35.6f, -33.8f, -280.6f), Seconds = 5, Fov = 50 });
+        await stage.Wait(0.7f);
+        stage.Dressing.Life.Quake(1.5f);
 
-        // Whoever waits for him on the way out gets there while he is looked at from that side.
-        stage.Post(stage.Ambushes.Traps);
-        await stage.Wait(2);
-        stage.Dressing.Life.Quake(1);
-        stage.Film(new Shot(hero.GlobalPosition + new Vector3(1.1f, 1.75f, 2.1f), hero.GlobalPosition + new Vector3(0, 1.7f, 0)) { Seconds = 8, Fov = 40 });
-        await stage.Say(hero, "The mountain wants its hall back. Fine.", Mood.Calm);
-        await stage.Say(hero, "Five of us are still down here. I am not leaving without their swords.", Mood.Grim);
+        if (stage.IsSkipping)
+        {
+            entrance.Shut();
+        }
+        else
+        {
+            entrance.Drop();
+        }
+
+        await stage.Wait(0.5f);
+        stage.Send(hero, new Vector3(34.4f, -36, -279.4f), hero.JogSpeed * 1.3f, Compass.South);
+        await stage.Until(() => entrance.IsShut);
+        await stage.Wait(0.9f);
+        stage.Film(new Shot(new Vector3(33.2f, -34.3f, -276.6f), new Vector3(34.4f, -34, -279.4f)) { Seconds = 7, Fov = 42 });
+        await stage.Say(hero, "Or not that way.", Mood.Calm);
+        stage.Look(door.GlobalPosition, hero);
+        stage.Film(new Shot(new Vector3(33, -33, -283), door.GlobalPosition + new Vector3(0, 1.9f, 0)) { To = new Vector3(37.4f, -33.8f, -295.4f), Seconds = 4, Fov = 42 });
+        await stage.Wait(1.4f);
+        await stage.Say(hero, "Whoever built this place did not carry the stones in through the front door.", Mood.Calm);
         stage.Dressing.Life.IsQuaking = true;
         stage.Unbar();
-        stage.Close(1, Compass.South);
+        stage.Close(1, Compass.North);
         _ = stage.Teach("Hold to sprint", () => hero.Drive.Length() > 8, 9, stage.Kit.Keys.Sprint);
+    }
+
+    // It bears one blow, which is one more than most doors would.
+    private async Task Smash(Stage stage)
+    {
+        Hero hero = stage.Hero;
+        MasonsDoor door = stage.Dressing.Door;
+        int blows = 0;
+        float impact = 0;
+        hero.Struck += Hit;
+        await stage.World.Clock.Until(() => IsAt(4.5f) || blows > 0);
+        stage.Hint("Smash the door", stage.Kit.Keys.Heavy);
+        await stage.World.Clock.Until(() => blows > 0);
+
+        if (blows < 2)
+        {
+            await stage.World.Clock.Wait(impact);
+            door.Jolt();
+            await stage.World.Clock.Until(() => blows > 1);
+        }
+
+        await stage.World.Clock.Wait(impact);
+        hero.Struck -= Hit;
+        stage.Unhint();
+        door.Jolt();
+        await stage.World.Clock.Wait(0.3f);
+        await Charge(stage, door);
+        stage.Muse("Oak, iron, a hand thick. I used to be stopped by curtains.");
+
+        void Hit(Blow blow)
+        {
+            if (IsAt(3.2f))
+            {
+                blows += blow.IsHeavy ? 2 : 1;
+                impact = (blow.Impacts[0] - blow.From) / blow.Speed;
+            }
+        }
+
+        bool IsAt(float reach)
+            => hero.IsAlive && hero.WayTo(door.GlobalPosition).Length() < reach && hero.Ahead.Dot(-door.Inward) > 0.3f;
+    }
+
+    // The sword has only loosened it. The rest is done by the man.
+    private async Task Charge(Stage stage, MasonsDoor door)
+    {
+        Hero hero = stage.Hero;
+        Vector3 way = -door.Inward;
+        Vector3 aside = new(way.Z, 0, -way.X);
+        Vector3 foot = door.GlobalPosition;
+        Vector3 start = foot - (way * 2.03f);
+        stage.Open("the wooden door");
+        stage.Put(hero, start, MathF.Atan2(way.X, way.Z));
+
+        // From the dark on the other side, where nobody has been for a very long time.
+        stage.Film(new Shot(foot + (way * 4.4f) + (aside * 0.9f) + new Vector3(0, 0.9f, 0), foot + new Vector3(0, 1.6f, 0)) { Blend = 0, To = foot + (way * 4) + (aside * 0.8f) + new Vector3(0, 1, 0), Seconds = 1.6f, Fov = 50 });
+        await stage.Wait(0.35f);
+        _ = stage.Perform(hero, "DoorSmash", true);
+        stage.Fly(hero,
+            new Flight(start, 0.18f) { IsSteady = true },
+            new Flight(start + (way * 1.33f), 0.44f) { IsSteady = true },
+            new Flight(start + (way * 2.6f), 0.4f) { IsSteady = true });
+        stage.Kit.Sounds.Play(Noise.ManRoar, start, 1);
+        await stage.Wait(0.62f);
+        door.Smash(stage.IsSkipping);
+        stage.Slow(0.3f);
+        await stage.Wait(0.24f);
+        stage.Slow(1);
+        await stage.Until(() => !hero.IsFlying);
+        await stage.Wait(0.35f);
+        hero.Figure.Motion.Rest(0.25f);
+        stage.Close(0.7f, MathF.Atan2(way.X, way.Z));
     }
 }

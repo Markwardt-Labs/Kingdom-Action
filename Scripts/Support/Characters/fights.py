@@ -343,11 +343,13 @@ class Fighter:
         return out
 
     def flail(self, name, keys, hips=0.05, spine=0.03, look=0.05, tune=None, steps=None, floor=None, free=None):
-        """A clip of one movement whose arms swing by their joints. From the time free on the legs do so too; until then the feet stand where they are told."""
+        """A clip of one movement whose arms swing by their joints. From the time free on the legs do so too; until then the feet stand where they are told.
+        Free can also be a row of spans (start, end) that begin and end at keys, for bodies that leave the ground and come back to it."""
         keys = self.loose(keys)
+        spans = [] if free is None else [(free, math.inf)] if np.ndim(free) == 0 else free
 
         def run(time, pose):
-            if free is None or time < free:
+            if not any(start <= time < end for start, end in spans):
                 pose = {**pose, "limbs": {k: v for k, v in pose["limbs"].items() if k in arms}}
             return (tune(time, pose) or pose) if tune else pose
         self.add(name, keys[-1][0], lead(keys, hips, spine, look), tune=run, steps=steps, floor=floor)
@@ -405,9 +407,9 @@ def gait(length, sway=4.0, twist=8.0, tilt=2.5, side=0.004, bob=0.0, phase=0.24,
 def lifted(f, length=4.0):
     """Hangs in the air in the grip of the relic: arms spread, chest arched, head thrown back, legs hanging, trembling all over. The same pose for every body, so that one can be exchanged for another in a flash."""
     q = change(f.rest, hips=(0, 0.125, 0.0), turn=(0, -16, 0), spine=(0, -25, 0), look=(4, -58, 0), shoulders=(10, 10),
-               shaft=dict(at=(-0.375, 0.845, -0.055), along=(-0.55, -0.45, 0.55), edge=(0, -0.7, -0.6), on="chest", right_pole=(-0.2, -0.6, -0.8)),
-               left=dict(at=(0.345, 0.86, -0.045), pole=(0.2, -0.6, -0.8), fingers=(0.9, 0.35, 0.05), thumb=(0.15, 0.35, 0.95), grip=0.28, on="chest"),
-               left_foot=dict(at=(0.062, -0.075), lift=0.135, yaw=12, pitch=52, pole=(0.25, 0, 1)), right_foot=dict(at=(-0.058, -0.135), lift=0.165, yaw=-10, pitch=62, pole=(-0.2, 0, 1)))
+               shaft=dict(at=(-0.405, 0.850, -0.035), along=(-0.55, -0.45, 0.55), edge=(0, -0.7, -0.6), on="chest", right_pole=(-0.2, -0.6, -0.8)),
+               left=dict(at=(0.385, 0.865, -0.030), pole=(0.2, -0.6, -0.8), fingers=(0.9, 0.35, 0.05), thumb=(0.15, 0.35, 0.95), grip=0.28, on="chest"),
+               left_foot=dict(at=(0.058, -0.165), lift=0.120, yaw=10, pitch=62, pole=(0.25, 0, 1)), right_foot=dict(at=(-0.054, -0.250), lift=0.170, yaw=-8, pitch=74, pole=(-0.2, 0, 1)))
 
     def run(t, q):
         a = wave(t, length)

@@ -42,7 +42,7 @@ internal sealed partial class Effects : Node3D
             pools.Add((kind, tone), pool);
         }
 
-        GpuParticles3D? puff = pool.Count >= 8 ? pool[0] : pool.Find(each => !each.Emitting);
+        GpuParticles3D? puff = pool.Count >= 14 ? pool[0] : pool.Find(each => !each.Emitting);
 
         if (puff is null)
         {
@@ -55,6 +55,12 @@ internal sealed partial class Effects : Node3D
         puff.Position = place;
         Vector3 up = way.LengthSquared() > 0.001f ? way.Normalized() : Vector3.Up;
         puff.Basis = new Basis(new Quaternion(Vector3.Up, up)).Scaled(Vector3.One * size);
+
+        // The emitter gives its own size only to how far things fly, not to the things themselves.
+        ParticleProcessMaterial motion = (ParticleProcessMaterial)puff.ProcessMaterial;
+        float grown = kind == Burst.Dust ? MathF.Max(1, size * 0.8f) : MathF.Max(1, MathF.Sqrt(size));
+        motion.ScaleMin = 0.5f * grown;
+        motion.ScaleMax = 1.3f * grown;
         puff.Restart();
     }
 

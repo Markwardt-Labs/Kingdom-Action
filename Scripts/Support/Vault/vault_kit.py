@@ -131,6 +131,34 @@ def drop_unused(m):
     return Mesh(m.v[used], index[m.f], m.n[used], m.uv[used], m.c[used])
 
 
+def cut(m, axis, at):
+    """Cuts a mesh by the plane where the coordinate axis (0 x, 1 y, 2 z) is at: returns what is below and what is above.
+    None stands for a side with nothing on it."""
+    d = m.v[:, axis] - at
+    out = []
+    for sign in (-1, 1):
+        s = d * sign
+        inside = s[m.f] >= 0
+        count = inside.sum(1)
+        data = np.concatenate([m.v, m.n, m.uv, m.c], 1)
+        rows, faces = [data], [m.f[count == 3]]
+        base = len(data)
+        for k in (1, 2):
+            f, i = m.f[count == k], inside[count == k]
+            if not len(f):
+                continue
+            lone = np.argmax(i if k == 1 else ~i, 1)               # the corner that is alone on its side
+            a, b, c = (f[np.arange(len(f)), (lone + j) % 3] for j in range(3))
+            tb, tc = (s[a] / (s[a] - s[b]))[:, None], (s[a] / (s[a] - s[c]))[:, None]
+            rows += [data[a] + (data[b] - data[a]) * tb, data[a] + (data[c] - data[a]) * tc]
+            p, q = base + np.arange(len(f)), base + len(f) + np.arange(len(f))
+            faces += [np.stack([a, p, q], 1)] if k == 1 else [np.stack([p, b, c], 1), np.stack([p, c, q], 1)]
+            base += 2 * len(f)
+        r, f = np.concatenate(rows), np.concatenate(faces)
+        out.append(drop_unused(Mesh(r[:, :3], f, r[:, 3:6], r[:, 6:8], r[:, 8:])) if len(f) else None)
+    return out
+
+
 def corners_of(x0, x1, y0, y1, z0, z1, r=None, jitter=0.0):
     c = np.array([[x1 if i & 1 else x0, y1 if i & 2 else y0, z1 if i & 4 else z0] for i in range(8)], np.float32)
     if r is not None and jitter:
@@ -304,7 +332,7 @@ def wall(x0, x1, y0, y1, seed=0, course=0.86, width=(1.15, 2.1), holes=(), rough
     """Coursed masonry over a rectangle. Returns [("WallBlocks", mesh)] in the local frame of the wall.
     broken(x, y) -> 0..1 is the chance that a stone has fallen out there."""
     r = rng(seed)
-    plates = Plates(seed + 1)
+    plates, scars = Plates(seed + 1), Plates(seed + 2)
     rows = max(1, int(round((y1 - y0) / course)))
     hs = r.uniform(0.86, 1.14, rows)
     ys = y0 + np.concatenate([[0], np.cumsum(hs / hs.sum())]) * (y1 - y0)
@@ -347,10 +375,13 @@ def wall(x0, x1, y0, y1, seed=0, course=0.86, width=(1.15, 2.1), holes=(), rough
                     mid = np.mean(p, 0)
                     d = np.array([math.copysign(math.cos(a), mid[0] - p[k][0]), math.copysign(math.sin(a), mid[1] - p[k][1])])
                     q = clip(p, (p[k][0] + d[0] * size, p[k][1] + d[1] * size), d)
-                    p = q or p
+                    if q:
+                        scars.add(p, z=z - 0.09, depth=0.05, bevel=0.03, tone=t * 0.7, wear=0.2)
+                        p = q
                 plates.add(p, z=z, depth=depth, bevel=bevel, tone=t, tilt=0.03)
         last = joints
     out = [(material, plates.mesh())]
+    out += [(material, m) for m in (scars.mesh(),) if m]
     if back:
         out.append((material, backing(x0, x1, y0, y1, -depth * 0.9, holes)))
     return out
@@ -685,8 +716,9 @@ def border(x0, x1, z0, z1, y, w=0.55, ornament="chain", inset=0.0, up=0.012):
     return merge(out)
 
 
-def arch(w, spring, ring=0.6, depth=1.2, base=0.0, seed=0, out=0.12, n=None, jambs=True, bevel=0.06, broken=(), rise=None, skip=(), proud=0.09):
-    """Voussoirs over jamb stones around an opening w wide. The front lies at z = out, the back at out - depth."""
+def arch(w, spring, ring=0.6, depth=1.2, base=0.0, seed=0, out=0.12, n=None, jambs=True, bevel=0.06, broken=(), rise=None, skip=(), proud=0.09, teeth=(1.0, 0.72)):
+    """Voussoirs over jamb stones around an opening w wide. The front lies at z = out, the back at out - depth.
+    teeth: how far the long and the short jamb stones reach into the wall, as parts of the ring."""
     r = rng(seed)
     R = w / 2
     Y = R if rise is None else rise
@@ -716,7 +748,7 @@ def arch(w, spring, ring=0.6, depth=1.2, base=0.0, seed=0, out=0.12, n=None, jam
                 h = min(r.uniform(0.62, 0.95), spring - y)
                 if spring - (y + h) < 0.4:
                     h = spring - y
-                far = R + ring * (1.0 if k % 2 else 0.72)
+                far = R + ring * (teeth[0] if k % 2 else teeth[1])
                 x0, x1 = sorted((side * R, side * far))
                 cs.append(corners_of(x0, x1, y + 0.006, y + h - 0.006, out - depth, out + r.uniform(-0.02, 0.03)))
                 y += h
@@ -724,8 +756,25 @@ def arch(w, spring, ring=0.6, depth=1.2, base=0.0, seed=0, out=0.12, n=None, jam
     return hexas(np.array(cs), bevel, seed, skip=skip)
 
 
-def lintel(w, h, ring=0.8, depth=1.2, base=0.0, seed=0, out=0.12, bevel=0.08):
-    """Square opening: quoins at both sides and a lintel of wedge stones."""
+def reveal(w, spring, rise, z0, z1, seed=0, base=0.0, recess=0.12, ring=0.4):
+    """Lining of a passage between two rings, from local z0 back to z1. It stands back behind the rings, so that no two
+    stones share a face."""
+    n = max(1, round((z0 - z1) / 1.1))
+    d = (z0 - z1) / n
+    return merge([arch(w + 2 * recess, spring, ring, d + 0.004, base, seed + i, out=z0 - i * d, rise=rise + recess, proud=0, teeth=(1.0, 1.0)) for i in range(n)])
+
+
+def sill(w, z0, z1, seed=0, up=0.014, size=1.5, thick=0.3):
+    """Slabs of a threshold, from local z0 back to z1. Where the floors of two rooms meet, this is the only surface."""
+    r = rng(seed)
+    n = max(2, round(w / size))
+    cut = np.linspace(-w / 2, w / 2, n + 1)
+    cut[1:-1] += r.uniform(-0.2, 0.2, n - 1)
+    return hexas(np.array([corners_of(p + 0.005, q - 0.005, -thick, up, z1, z0) for p, q in zip(cut[:-1], cut[1:])]), 0.03, seed, skip=(BOTTOM,), uv="plain", scale=3.0, wear=0.8)
+
+
+def lintel(w, h, ring=0.8, depth=1.2, base=0.0, seed=0, out=0.12, bevel=0.08, teeth=(1.0, 0.7), drop=0.10):
+    """Square opening: quoins at both sides and a lintel of wedge stones, the middle one hangs down by drop."""
     r = rng(seed)
     cs = []
     for side in (-1, 1):
@@ -734,7 +783,7 @@ def lintel(w, h, ring=0.8, depth=1.2, base=0.0, seed=0, out=0.12, bevel=0.08):
             t = min(r.uniform(0.8, 1.15), h - y)
             if h - (y + t) < 0.5:
                 t = h - y
-            x0, x1 = sorted((side * w / 2, side * (w / 2 + ring * (1.0 if k % 2 else 0.7))))
+            x0, x1 = sorted((side * w / 2, side * (w / 2 + ring * (teeth[0] if k % 2 else teeth[1]))))
             cs.append(corners_of(x0, x1, y + 0.006, y + t - 0.006, out - depth, out + r.uniform(-0.02, 0.03)))
             y += t
             k += 1
@@ -744,7 +793,7 @@ def lintel(w, h, ring=0.8, depth=1.2, base=0.0, seed=0, out=0.12, bevel=0.08):
         x0, x1 = -e + 2 * e * i / n, -e + 2 * e * (i + 1) / n
         lean = 0.16
         key = i == n // 2
-        c = corners_of(x0 + 0.006, x1 - 0.006, h - (0.10 if key else 0), h + ring * (1.35 if key else 1.12), out - depth, out + (0.12 if key else r.uniform(0.0, 0.04)))
+        c = corners_of(x0 + 0.006, x1 - 0.006, h - (drop if key else 0), h + ring * (1.35 if key else 1.12), out - depth, out + (0.12 if key else r.uniform(0.0, 0.04)))
         c[:, 0] += np.where(c[:, 1] > h + 0.1, 1, -1) * np.sign(c[:, 0] * 1.0) * lean * np.abs(c[:, 0]) / e * 0.9
         cs.append(c)
     return hexas(np.array(cs), bevel, seed)

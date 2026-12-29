@@ -3,12 +3,13 @@
 Node names, origins and collision are the same as in the grey versions of props.py; nothing here may change them."""
 import bpy
 import props
+import props_ruin
 import vault_bake
 from vault_rooms import *
 from vault_sculpt import ball, limb, remesh
 
 # Materials whose weathering sticks to the thing instead of the place, because these things move.
-OWN = ("WallBlocks", "Stone", "Trim", "Wood", "Iron", "Gold", "Bronze", "Bones", "Bone", "Rubble", "TempleFloor", "Steel", "Bark")
+OWN = ("WallBlocks", "Stone", "Trim", "Wood", "Iron", "Gold", "Bronze", "Bones", "Bone", "Rubble", "TempleFloor", "Steel", "Bark", "Rope", "Leather", "Rock")
 
 
 def own(parts):
@@ -122,19 +123,6 @@ def _half(n):
     """The picture carries its own shade: half of the slopes is enough."""
     n = n * [0.6, 0.6, 1]
     return (n / np.linalg.norm(n, axis=1, keepdims=True)).astype(np.float32)
-
-
-def door_beam():
-    parts = [("Wood", beam((-3.5, 0.0, 0.0), (3.5, 0.0, 0.0), 0.46, 0.56, 3))]
-    for i, x in enumerate((-3.2, -1.7, 0.0, 1.7, 3.2)):
-        w = 0.17 if i % 2 else 0.24
-        parts.append(("Iron", stone(x - w / 2, x + w / 2, -0.315, 0.315, -0.265, 0.265, 0.03, 0.0, 4 + i, uv="plain", scale=1.2)))
-        parts.append(("Iron", merge([rivet(x, y, 0.262, 0.042) for y in (-0.18, 0.18)] + [rivet(-x, y, 0.262, 0.042).rot(180) for y in (-0.18, 0.18)])))
-    v0, v1, aspect = TRIM["links"]
-    for s in (1, -1):
-        parts.append(("Trim", sweep(p_plain(0.26, 0.012), [(x, -0.13, s * 0.236) for x in np.linspace(-1.55, -0.14, 4)][::s], (0, 0, s), v=(v0, v1), repeat=0.26 * aspect)))
-        parts.append(("Trim", sweep(p_plain(0.26, 0.012), [(x, -0.13, s * 0.236) for x in np.linspace(0.14, 1.55, 4)][::s], (0, 0, s), v=(v0, v1), repeat=0.26 * aspect)))
-    return parts
 
 
 # ------------------------------------------------------------------------------------------------- traps
@@ -380,7 +368,7 @@ CANDLES = [(2.94 * math.cos(k * math.pi / 6), 0.16, 2.94 * math.sin(k * math.pi 
 
 
 def egg(seed=5, count=64):
-    """The Wellstone: an egg with cut faces, heart sized, 0.45 high; the origin is its middle."""
+    """The Heartquake: an egg with cut faces, heart sized, 0.45 high; the origin is its middle."""
     r = rng(seed)
     planes = []
     k = np.arange(count) + 0.5
@@ -414,7 +402,7 @@ def shards(seed=6):
     return out
 
 
-def wellstone(material):
+def heartquake(material):
     return [(material, merge([egg(), *shards()]))]
 
 
@@ -431,8 +419,8 @@ def cell_of(x, y):
     return min(3, max(0, int(x + 2.0))) + 4 * min(2, max(0, int(np.searchsorted(ROWS[1:], y))))
 
 
-def grate_parts(broken=False):
-    """cell -> parts. Whole and broken grate are made of the same pieces."""
+def grate_parts():
+    """cell -> parts"""
     out = {i: [] for i in range(12)}
     r = rng(12)
 
@@ -445,9 +433,8 @@ def grate_parts(broken=False):
         top = arch_top(x) - 0.12
         ys = [0.18, *[y for y in ROWS[1:-1] if y < top - 0.3], top]
         for a, b in zip(ys[:-1], ys[1:]):
-            bent = r.uniform(-0.07, 0.07, 2) if broken else (0, 0)
             mid = (a + b) / 2
-            add(x, mid, "Iron", tube([(x, a, 0), (x, a + (b - a) * 0.3, 0), (x, a + (b - a) * 0.7, 0), (x + bent[0], b, bent[1])], 0.052, 8, scale=0.7))
+            add(x, mid, "Iron", tube([(x, a, 0), (x, a + (b - a) * 0.3, 0), (x, a + (b - a) * 0.7, 0), (x, b, 0)], 0.052, 8, scale=0.7))
         add(x, top - 0.1, "Iron", lathe([(0.0, 0.20), (0.05, 0.07), (0.075, 0.0), (0.05, -0.05), (0.052, -0.10)], 8, repeat=0.5, vscale=0.5, flat=True).move(x, top - 0.02, 0))
         for y in (0.95, 2.55):
             add(x, y, "Iron", lathe([(0.052, 0.09), (0.085, 0.05), (0.085, -0.05), (0.052, -0.09)], 10, repeat=0.5, vscale=0.5).move(x, y, 0))
@@ -499,14 +486,6 @@ def grate_parts(broken=False):
 
 def grate():
     return [p for ps in grate_parts().values() for p in ps]
-
-
-def grate_broken():
-    out = []
-    for i, ps in grate_parts(True).items():
-        at = (-1.5 + i % 4, 0.8 + 1.65 * (i // 4), 0.0)
-        out.append((f"Chunk_{i + 1}", at, [(m, g.move(-at[0], -at[1], 0)) for m, g in ps]))
-    return out
 
 
 # ------------------------------------------------------------------------------------------------- small things
@@ -619,11 +598,13 @@ def skulls():
 
 def make(names=()):
     one = {
-        "DoorGreat": door_great, "DoorBeam": door_beam, "Blade": blade, "Dart": dart, "DartBolt": dart_bolt, "CrumbleSlab": crumble_slab, "Chandelier": chandelier,
-        "Wellstone": lambda: wellstone("Wellstone"), "WellstoneDrained": lambda: wellstone("WellstoneDrained"), "Grate": grate, "Campfire": campfire, "Log": log,
+        "DoorGreat": door_great, "Blade": blade, "Dart": dart, "DartBolt": dart_bolt, "CrumbleSlab": crumble_slab, "Chandelier": chandelier,
+        "Heartquake": lambda: heartquake("Heartquake"), "HeartquakeDrained": lambda: heartquake("HeartquakeDrained"), "Grate": grate, "Campfire": campfire, "Log": log,
         "Torch": lambda: torch(0.5, 3), "Brazier": lambda: brazier(4), "Rubble_1": lambda: rubble_heap(0), "Rubble_2": lambda: rubble_heap(1), "Rubble_3": lambda: rubble_heap(2),
-        "Banner": lambda: banner(1.7, 3.6, 5), "Skulls": skulls}
-    many = {"CrumbleSlabBroken": crumble_broken, "GrateBroken": grate_broken}
+        "Banner": lambda: banner(1.7, 3.6, 5), "Skulls": skulls,
+        "DoorWood": props_ruin.door_wood, "Portcullis": props_ruin.portcullis, "RockPile": props_ruin.rock_pile, "PowderKeg": props_ruin.powder_keg,
+        **{f"Boulder_{i + 1}": lambda i=i: props_ruin.boulder_prop(i) for i in range(4)}, **{f"NameStone_{i + 1}": lambda i=i: props_ruin.name_stone(i) for i in range(5)}}
+    many = {"CrumbleSlabBroken": crumble_broken, "DoorWoodBroken": props_ruin.door_broken}
     grey = props.grey_props()
     out = {}
     for name in names or [*one, *many]:
@@ -641,7 +622,7 @@ def make(names=()):
 def shade(nodes):
     """Baked occlusion, every node by itself."""
     for _, _, ps in nodes:
-        solid = [g for m, g in ps if m not in ("Wellstone", "Banner")]
+        solid = [g for m, g in ps if m not in ("Heartquake", "HeartquakeDrained", "Banner")]
         if not solid:
             continue
         m = merge(solid)

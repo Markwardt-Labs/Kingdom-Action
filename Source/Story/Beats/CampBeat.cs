@@ -1,6 +1,6 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>The campfire: five swords in the ground, and a man who sits down between them. The end for now.</summary>
+/// <summary>The campfire: five stones with five signs on them, as soldiers bury those they could not bring home, and a man who sits down between them. The end for now.</summary>
 internal sealed class CampBeat : IBeat
 {
     private readonly CastId[] squad = [CastId.Jory, CastId.Hob, CastId.Fenn, CastId.Wat, CastId.Tam];
@@ -19,7 +19,7 @@ internal sealed class CampBeat : IBeat
     public async Task Play(Stage stage)
     {
         Camp camp = stage.Dressing.Camp;
-        await Plant(stage, camp);
+        await Bury(stage, camp);
         stage.Title(Point);
 
         while (true)
@@ -30,52 +30,32 @@ internal sealed class CampBeat : IBeat
         }
     }
 
-    private async Task Plant(Stage stage, Camp camp)
+    // There is nothing of them left to bury, so he does what soldiers do then: a stone for each, and his sign on it.
+    private async Task Bury(Stage stage, Camp camp)
     {
         Hero hero = stage.Hero;
         World world = stage.World;
-        stage.Open("five swords");
+        stage.Open("five stones");
+        hero.Figure.Arm(false);
         stage.Put(hero, camp.Hearth + new Vector3(0, 0, 3.2f), Compass.North);
         await stage.Wait(0.3f);
         stage.Film(new Shot(camp.Hearth + new Vector3(2.7f, 1.5f, 6.6f), camp.Hearth + new Vector3(-0.5f, 1.05f, 0)) { To = camp.Hearth + new Vector3(2.3f, 1.4f, 5.9f), Seconds = 7, Fov = 44 });
-        await stage.Say(hero, "The road goes on from here. You have all walked far enough.", Mood.Sad);
-        Vector3 point = hero.Figure.Motion.JointAt("Plant", hero.Figure.Motion.LengthOf("Plant") - 0.05f, "WeaponR") * new Vector3(0, hero.Figure.WeaponLength, 0);
-        float reach = new Vector2(point.X, point.Z).Length();
+        await stage.Say(hero, "The mountain keeps them. So the mountain can spare them a stone each.", Mood.Sad);
         (CastId Who, string Words)[] words =
         [
             (CastId.Hob, "Hob. Finish your sentence. There is time now."),
-            (CastId.Wat, "Wat. I will tell you how it ends."),
+            (CastId.Wat, "Wat. You shut it well, old man. I will tell you how it ends."),
             (CastId.Jory, "Jory."),
-            (CastId.Tam, "And Tam. Side by side."),
+            (CastId.Tam, "And Tam. Neither of you left first."),
             (CastId.Fenn, "Ser Aldous Fenn. The champion they were waiting for.")
         ];
 
         foreach ((CastId who, string said) in words)
         {
-            int index = Array.IndexOf(squad, who);
-            Transform3D grave = camp.Grave(index);
-            Vector3 stand = grave.Origin + ((camp.Hearth - grave.Origin) with { Y = 0 }).Normalized() * reach;
-            Vector3 way = grave.Origin - stand;
-            stage.Put(hero, stand, MathF.Atan2(way.X, way.Z));
-            Vector3 aside = new Vector3(way.Z, 0, -way.X).Normalized() * (index < 2 ? 1 : -1);
-            stage.Film(new Shot(stand + (way.Normalized() * (who == CastId.Fenn ? -0.3f : 1.3f)) + (aside * 3.9f) + new Vector3(0, 1.2f, 0), stand + (way * 0.5f) + new Vector3(0, 1.2f, 0)) { AtEnd = stand + (way * 0.5f) + new Vector3(0, 0.92f, 0), Seconds = 3, Fov = 42 });
-            Task planting = stage.Perform(hero, "Plant", true, 1, 0.1f);
-            await stage.Wait(0.64f);
-
-            if (!stage.IsSkipping)
-            {
-                stage.Kit.Sounds.Play(Noise.SwordPlant, grave.Origin);
-                world.Effects.Play(Burst.Chips, grave.Origin + new Vector3(0, 0.2f, 0), Vector3.Up, null, 0.5f);
-            }
-
-            await stage.Say(hero, said, Mood.Sad);
-            await planting;
-            hero.Figure.Motion.Rest(0);
-
-            // Until here it was the one in his hands.
-            world.Add(new PlantedSword(world, who, grave, false), VaultArea.Outside);
+            await Raise(stage, camp, who, said);
         }
 
+        hero.Figure.Arm(true);
         stage.Put(hero, camp.Hearth + new Vector3(0, 0, 1.5f), Compass.North);
         stage.Film(new Shot(camp.Hearth + new Vector3(-3, 0.6f, 2.6f), camp.Hearth + new Vector3(0, 0.7f, 0)) { To = camp.Hearth + new Vector3(-2.6f, 0.7f, 2.9f), Seconds = 6, Fov = 44 });
         _ = stage.Perform(hero, "Kneel", true, 1, 0.3f);
@@ -100,6 +80,87 @@ internal sealed class CampBeat : IBeat
         hero.Figure.Face.Mood = Mood.Calm;
         stage.Put(hero, camp.Hearth + new Vector3(0.4f, 0, 3), Compass.North);
         stage.Close(1.2f, Compass.North);
+    }
+
+    private async Task Raise(Stage stage, Camp camp, CastId who, string words)
+    {
+        Hero hero = stage.Hero;
+        int index = Array.IndexOf(squad, who);
+        Transform3D grave = camp.Grave(index);
+        Vector3 inward = ((camp.Hearth - grave.Origin) with { Y = 0 }).Normalized();
+        Vector3 stand = grave.Origin + (inward * 0.52f);
+        float yaw = MathF.Atan2(-inward.X, -inward.Z);
+        Vector3 aside = new Vector3(inward.Z, 0, -inward.X) * (index < 2 ? -1 : 1);
+
+        // The second of the movement in which the stone touches the ground.
+        float down = 0.95f;
+
+        if (stage.IsSkipping)
+        {
+            camp.Remember(who, index);
+            return;
+        }
+
+        // Rock that three men could not have moved, carried like a loaf of bread.
+        Node3D? load = stage.Kit.Scenery.Make(stage.Kit.Scenery.PathOf(camp.StoneOf(who)));
+        stage.Put(hero, stand + (inward * 1.9f), yaw);
+        hero.Stance = "CarryStone";
+        hero.Figure.Arm(false);
+
+        if (load is not null)
+        {
+            // What he carries would push him away.
+            load.FindChildren("*", nameof(StaticBody3D), true, false).ToList().ForEach(body => body.Free());
+            stage.World.AddChild(load);
+        }
+
+
+        // The one in the middle has other stones on both sides.
+        Vector3 back = index == 2 ? inward * 2.2f : Vector3.Zero;
+        aside *= index == 2 ? 0.75f : 1;
+        stage.Film(new Shot(stand + back + (inward * 0.4f) + (aside * 3.6f) + new Vector3(0, 1.3f, 0), stand + new Vector3(0, 1.1f, 0)) { To = stand + back + (aside * 3.2f) + new Vector3(0, 1.2f, 0), AtEnd = grave.Origin + new Vector3(0, 0.9f, 0), Seconds = 5, Fov = 44 });
+        stage.Send(hero, stand, 1.5f, yaw);
+        Hold();
+        await stage.World.Clock.Until(() =>
+        {
+            Hold();
+            return stage.IsSkipping || hero.Errand is null;
+        });
+        hero.Stance = null;
+        hero.Figure.Motion.Perform("SetStone", 0.12f, 1, 0, -1, true);
+        await stage.World.Clock.Until(() =>
+        {
+            Hold();
+            return stage.IsSkipping || hero.Figure.Motion.ActTime >= 1.74f;
+        });
+        load?.QueueFree();
+        camp.Remember(who, index);
+
+        if (!stage.IsSkipping)
+        {
+            stage.World.Pound(grave.Origin, 0.6f);
+        }
+
+        await stage.Say(hero, words, Mood.Sad);
+        await stage.Wait(0.3f);
+        hero.Figure.Motion.Rest(0);
+
+        // Between both hands, and in the end where it is to stand.
+        void Hold()
+        {
+            if (load is null)
+            {
+                return;
+            }
+
+            Vector3 middle = hero.Figure.Joint("LeftHand").Origin.Lerp(hero.Figure.Joint("RightHand").Origin, 0.5f);
+            Transform3D held = new(new Basis(Vector3.Up, hero.Yaw + MathF.PI), middle + (hero.Ahead * 0.115f) - new Vector3(0, 0.58f, 0));
+            float time = hero.Figure.Motion.Act == "SetStone" ? hero.Figure.Motion.ActTime : 0;
+
+            // It stands loosely first, and then he leans on it.
+            Transform3D stood = grave with { Origin = grave.Origin + new Vector3(0, 0.1f * (1 - Mathf.SmoothStep(1.55f, 1.74f, time)), 0) };
+            load.GlobalTransform = held.InterpolateWith(stood, Mathf.SmoothStep(down * 0.5f, down, time));
+        }
     }
 
     private async Task Rest(Stage stage, Camp camp)

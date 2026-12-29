@@ -28,7 +28,7 @@ internal sealed class CampaignTests(Node testScene) : TestClass(testScene)
             Name = "Maren",
             Look = new HeroLook(5, 3, 8),
             Difficulty = Difficulty.Warlord,
-            Point = StoryPoint.Stair,
+            Point = StoryPoint.Shaft,
             Seconds = 1234.5,
             Falls = 3,
             Saved = DateTimeOffset.UnixEpoch
@@ -43,7 +43,7 @@ internal sealed class CampaignTests(Node testScene) : TestClass(testScene)
         Campaign read = text.Read("""{"name":" \n ","look":{"skin":1},"point":72,"difficulty":9,"seconds":-5,"falls":-2}""", rules)!;
         read.Name.ShouldBe("Soldier");
         read.Look.Skin.ShouldBe(1);
-        read.Point.ShouldBe(StoryPoint.Traps);
+        read.Point.ShouldBe(StoryPoint.Reborn);
         read.Difficulty.ShouldBe(Difficulty.Knight);
         read.Seconds.ShouldBe(0);
         read.Falls.ShouldBe(0);

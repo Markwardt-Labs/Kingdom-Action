@@ -22,5 +22,11 @@ internal enum VaultArea
     Undercroft,
 
     /// <summary>The round chamber of the relic.</summary>
-    RelicChamber
+    RelicChamber,
+
+    /// <summary>The tunnel and the shaft of the masons, behind the wooden door of the chamber.</summary>
+    MasonsStair,
+
+    /// <summary>The long way of the masons through the mountain, up to the opening above the doors.</summary>
+    MasonsGallery
 }

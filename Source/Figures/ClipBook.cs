@@ -5,7 +5,8 @@ internal sealed class ClipBook
 {
     private readonly HashSet<string> loops =
     [
-        "Idle", "Ready", "Walk", "Run", "Sprint", "Talk", "Block", "Airborne", "Hang", "Sit", "SitTalk", "Kneel", "Stand", "Lie", "Sleep", "Rally", "Push", "Back", "Rest", "Struggle", "Crouch", "FoldArms", "Prowl", "Shamble", "Guard", "Vigil", "Plead", "Lift", "Cower", "Dead", "Hurt", "Limp", "Dying", "Lifted", "Plunge", "GuardWalk", "Stagger", "Hold", "Forge", "Pet", "Reach", "Overrun"
+        "Idle", "Ready", "Walk", "Run", "Sprint", "Talk", "Block", "Airborne", "Hang", "Sit", "SitTalk", "Kneel", "Stand", "Lie", "Sleep", "Rally", "Push", "Back", "Rest", "Struggle", "Crouch", "FoldArms", "Prowl", "Shamble", "Guard", "Vigil", "Plead", "Lift", "Cower", "Dead", "Hurt", "Limp", "Dying", "Lifted", "Plunge", "GuardWalk", "Stagger", "Hold", "Forge", "Pet", "Reach", "Overrun",
+        "Lock", "Plummet", "Pound", "Scale", "Swept", "Brace", "Freefall", "DiveDown", "CarryStone", "CarryWalk", "KegStand", "LegHurt", "Strain"
     ];
     private readonly Dictionary<string, string> titles = new()
     {
@@ -40,7 +41,29 @@ internal sealed class ClipBook
         ["Seize"] = "Take the relic",
         ["Pet"] = "Pet the tiger",
         ["Hook"] = "Swing the hook",
-        ["Rake"] = "Rake with the hook"
+        ["Rake"] = "Rake with the hook",
+        ["Lock"] = "Blade against blade",
+        ["LockBreak"] = "Break the lock",
+        ["RiseWorn"] = "Rise, wounded",
+        ["Shoutout"] = "Shout an order",
+        ["KneeHit"] = "Struck in the leg",
+        ["HelmHit"] = "Struck on the helm",
+        ["Pound"] = "Pound on a gate",
+        ["Scale"] = "Scale a wall",
+        ["Mount"] = "Climb over the edge",
+        ["Swept"] = "Swept away",
+        ["DoorSmash"] = "Break a door",
+        ["PeerDown"] = "Look over the edge",
+        ["HeroLand"] = "Land on one knee",
+        ["PatDown"] = "Pat himself down",
+        ["CarryStone"] = "Carry a stone",
+        ["CarryWalk"] = "Walk with a stone",
+        ["SetStone"] = "Set a stone",
+        ["Kindle"] = "Light the fuse",
+        ["KegStand"] = "Stand over the keg",
+        ["Strain"] = "Strain against a post",
+        ["HeaveBreak"] = "The post gives way",
+        ["LegHurt"] = "Hurt leg"
     };
 
     /// <summary>Whether the end of a clip runs into its beginning.</summary>

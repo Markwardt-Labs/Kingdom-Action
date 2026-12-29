@@ -55,16 +55,18 @@ def muffler(p):
     squad.end_of(p, "Loose", path[-4] + out[-4] * 0.020, (-0.030, -0.20, 0.0), 0.075, joints=3, seed=5, color="#47702f", tail=1.1)
 
 
-beats = {"Swing": 0.41, "BlockHit": 0.05, "Fall": (0.09, 0.42, 1.8)}
+beats = {"Swing": 0.41, "BlockHit": 0.05, "Fall": (0.09, 0.42, 1.8), "Hooked": (0.29, 1.92)}
 
 
 def acts(p, libraries):
     """Never still: shoulders at his ears, a hand on the scarf or at the shirt that will not reach his belt, and a sword he holds as if it belonged to somebody else."""
     import brawls
+    import stands
     from act import breathe, change
     from brawls import weapon
     from fights import Fighter, nudge, tremble
     from gestures import bump
+    from limbs import Limbs
     from moves import wave
     from squad import carried_low, free
 
@@ -116,4 +118,5 @@ def acts(p, libraries):
                       slack=dict(shaft=weapon((-0.190, 0.225, 0.050), (0.10, 0.05, 1.0), (0, -1, 0.05), pole=(-0.6, 0.1, -0.8)), left=free((0.060, 0.400, 0.150), (-0.75, 0.35, 0.2), (-0.2, 0.0, -1), (0.8, -0.8, 0.0), 0.4, on="world"), look=(0, 44, 0)),
                       swaying=dict(shaft=weapon((-0.195, 0.235, 0.010), (0.12, 0.05, 1.0), (0, -1, 0.05), pole=(-0.6, 0.1, -0.8)), left=free((0.150, 0.330, 0.150), (-0.30, -0.4, 0.85), (-0.3, 0.8, 0.2), (0.8, -0.6, -0.3), 0.2, on="world"), look=(4, -14, 12)),
                       lying=dict(shaft=weapon((-0.270, 0.020, 0.270), (0.45, 0.02, 0.90), (0.9, 0, -0.45), pole=(-0.9, 0.3, 0.3)), left=dict(at=(0.215, 0.026, 0.590), fingers=(-0.2, -0.02, 0.98), thumb=(-0.98, 0, -0.2), pole=(0.9, 0.3, -0.3), grip=0.3, on="world")))
+    stands.hooked(f, Limbs(f), stand)
     p.clips = f.clips

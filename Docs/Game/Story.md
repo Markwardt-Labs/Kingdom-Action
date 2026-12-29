@@ -10,7 +10,7 @@ One for each power level. The chapter names are *(proposed)*.
 
 | Chapter | Power level | Begins when | Main goals | Ends with |
 | --- | --- | --- | --- | --- |
-| The Soldier | 0 | The game starts | Reach the Wellstone | It transforms him |
+| The Soldier | 0 | The game starts | Reach the Heartquake | It transforms him |
 | The Champion | 1 | The relic | Escape the Vault. Reach the king and find the first armor. The king is killed, the hero flees and the kingdom is given up for lost. Free the core companions. Destroy the first tyrant with their device | He absorbs the first tyrant |
 | The Rebel | 2 | The first tyrant | Start the resistance, destroy the tier 1 and tier 2 tyrants and the first overlord | He absorbs the first overlord |
 | The Slayer | 3 | The first overlord | Destroy the remaining overlords and any tier 3 tyrants left | He has absorbed all four overlords |
@@ -59,7 +59,7 @@ Four overlords are inside him and the last is the one who has waited. The Chain 
 
 King or overlord, with nothing left in the kingdom that can stand against him.
 
-The Wellstone lies empty in its Vault, and will fill again in a few hundred years.
+The Heartquake lies empty in its Vault, and will fill again in a few hundred years.
 
 ## How the story is told
 

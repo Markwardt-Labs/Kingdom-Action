@@ -59,6 +59,36 @@ def held(side, arm):
     return up * c + knuckles * k, knuckles * c - up * k, slant, up, knuckles
 
 
+def legs(pose, left=None, right=None):
+    """Legs told by their joints, for bodies that do not stand: swing lifts the thigh ahead (90 is square to the trunk), out spreads it, turn rolls the knee outward, bend folds the knee, point stretches the foot and toes curls them down."""
+    limbs = dict(pose.get("limbs", {}))
+    for side, s, leg in (("Left", 1, left), ("Right", -1, right)):
+        if leg:
+            k = {**dict(swing=0.0, out=4.0, turn=6.0, bend=8.0, point=20.0, toes=0.0), **leg}
+            thigh = rotation(0, 0, -k["out"] * s) @ rotation(0, -k["swing"], 0) @ rotation(k["turn"] * s, 0, 0)
+            for name, turned in (("UpperLeg", thigh), ("LowerLeg", rotation(0, k["bend"], 0)), ("Foot", rotation(0, k["point"], 0)), ("Toes", rotation(0, k["toes"], 0))):
+                limbs[f"{side}{name}"] = tuple(rig.matrix_quat(turned))
+    return {**pose, "limbs": limbs}
+
+
+def wheeled(pose, degrees, about=(0.0, 0.0)):
+    """The same pose turned to the left as a whole around a place on the floor. Only for hands that are told from the body."""
+    way = rotation(degrees, 0, 0)
+    middle = np.array([about[0], 0, about[1]])
+    place = lambda x, z: way @ (np.array([x, 0, z]) - middle) + middle
+    out = dict(pose)
+    x, y, z = pose["hips"]
+    spot = place(x, z)
+    out["hips"] = (spot[0], y, spot[2])
+    for k in ("turn", "look"):
+        yaw, pitch, roll = pose[k]
+        out[k] = (yaw + degrees, pitch, roll)
+    for k in ("left_foot", "right_foot"):
+        spot = place(*pose[k]["at"])
+        out[k] = {**pose[k], "at": (spot[0], spot[2]), "yaw": pose[k].get("yaw", 0) + degrees}
+    return out
+
+
 class Limbs:
     """Puts the arms of one fighter into poses."""
 
@@ -142,6 +172,14 @@ class Limbs:
             fore = unit(there[I["LeftHand"]] - there[I["LeftLowerArm"]])
         if share > 0.998:
             return {**rest, "left": goal}
+        if any(k.startswith("LeftUpperArm") for k in pose.get("limbs", {})):
+            # From joint to joint, so that the elbow never flips on the way.
+            E, _ = who.solve({**rest, "left": goal})
+            limbs, t = dict(pose["limbs"]), float(smoothstep(0, 1, share))
+            for name in [k for k in limbs if k.startswith("Left") and not k.endswith(("Leg", "Foot", "Toes"))]:
+                a, b = np.asarray(limbs[name], float), np.asarray(rig.matrix_quat(E[rig.parents[I[name]]].T @ E[I[name]]), float)
+                limbs[name] = tuple(unit(a * (1 - t) + (b if a @ b >= 0 else -b) * t))
+            return {**pose, "limbs": limbs}
         free = respace(who, pose, "Left", "world")
         t = float(smoothstep(0, 1, share))
         blend = {k: tuple(unit(unit(np.asarray(free[k], float)) * (1 - t) + unit(np.asarray(goal[k], float)) * t + 1e-6)) for k in ("pole", "thumb", "fingers")}
@@ -178,3 +216,47 @@ class Limbs:
             spots = who.spots(D, root)
             fore = D[I["UpperChest"]].T @ unit(spots[I["LeftHand"]] - spots[I["LeftLowerArm"]])
         return {**pose, "left": best}
+
+
+class Grip:
+    """Something long that is wielded with one hand or with both: the right arm leads it, and the left hand finds its place on it at every moment. Low is how far that lies from the right fist, in meters."""
+
+    def __init__(self, arms, low, pole=(0.7, -0.7, -0.2)):
+        self.arms, self.low, self.pole = arms, low, pole
+
+    def both(self, pose, right, far=None, pole=None, frame="level"):
+        """Both hands on it."""
+        far, pole = self.low if far is None else far, pole or self.pole
+        return {**self.arms.grasp(self.arms(pose, right, dict(swing=35, out=10, turn=50, bend=70, grip=1.0), frame), far, pole=pole), "far": far, "share": 1.0, "elbow": pole}
+
+    def alone(self, pose, right=None, left=None, frame="level"):
+        """In the right hand alone."""
+        return {**self.arms(pose, right, left, frame), "far": self.low, "share": 0.0, "elbow": self.pole}
+
+    def kept(self, more=None):
+        """A tune that keeps the left hand where it belongs however the right one moves."""
+        def run(t, q):
+            q = more(t, q) if more else q
+            return self.arms.grasp(q, q["far"], q["share"], q["elbow"])
+        return run
+
+    def spot(self, pose):
+        """Where it is in a pose, to keep it there with stuck."""
+        from moves import shaft_of
+        return {**shaft_of(self.arms.who, pose), "slant": pose.get("slant", 0.0)}
+
+    def stuck(self, pose, spot, share, right_pole=(-0.7, -0.6, -0.2)):
+        """A pose of a flail that holds something that does not move, such as an axe in the floor: share (0 to 1) says how much the arms follow it instead of the body."""
+        if share < 0.002:
+            return pose
+        from moves import two_hands
+        who = self.arms.who
+        slant = spot["slant"]
+        hold = {k: v for k, v in spot.items() if k != "slant"}
+        plain = {**{k: v for k, v in pose.items() if k not in ("shaft", "right")}, "slant": slant, "limbs": {k: v for k, v in pose["limbs"].items() if k.endswith(("Leg", "Foot", "Toes"))}}
+        D, _ = who.solve(two_hands(who, {**plain, "shaft": {**hold, "right_roll": 0.0, "right_pole": right_pole}}))
+        limbs, t = dict(pose["limbs"]), float(smoothstep(0, 1, share))
+        for name in [k for k in limbs if k.startswith("Right") and not k.endswith(("Leg", "Foot", "Toes"))]:
+            a, b = np.asarray(limbs[name], float), np.asarray(rig.matrix_quat(D[rig.parents[I[name]]].T @ D[I[name]]), float)
+            limbs[name] = tuple(unit(a * (1 - t) + (b if a @ b >= 0 else -b) * t))
+        return {**pose, "limbs": limbs, "slant": pose.get("slant", 0.0) * (1 - t) + slant * t}

@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import vault_core as core
 
-AREAS = ["outside", "gatehall", "carvings", "greatstair", "causeway", "undercroft", "relic", "vista"]
+AREAS = ["outside", "gatehall", "carvings", "greatstair", "causeway", "undercroft", "relic", "masonsstair", "masonsgallery", "vista"]
 
 
 def main(args):
@@ -27,7 +27,10 @@ def main(args):
             area.rename(getattr(module, "MATERIALS", {}))
             if not draft and name != "vista":
                 import vault_bake
-                vault_bake.bake(area)
+                vault_bake.bake(area, distance=getattr(module, "SHADE", 7.0))
+                least = getattr(module, "LEAST", 0.0)
+                for _, _, m, _ in area.parts:
+                    m.c[:, 0] = least + (1 - least) * m.c[:, 0]
         path = os.path.join(core.VAULT, module.NAME + ".glb")
         size = area.write(path)
         print(f"{module.NAME}: {area.triangles()} triangles, {len(area.markers)} markers, {size / 1e6:.1f} MB")

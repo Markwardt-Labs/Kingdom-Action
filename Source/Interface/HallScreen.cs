@@ -183,11 +183,11 @@ internal sealed partial class HallScreen : Control
         {
             // What begins and ends in a fighting stance goes back to it.
             figure.Motion.Repeat(clip is "Strike" or "Swing" or "Light1" or "Light2" or "Light3" or "Heavy1" or "Heavy2" && figure.Motion.Knows("Ready") ? "Ready" : "Idle", 0.25f);
-            figure.Motion.Perform(clip, 0.15f, 1, 0, -1, clip.StartsWith("Die", StringComparison.Ordinal) || clip.EndsWith("Down", StringComparison.Ordinal) || clip is "Fall" or "Plant" or "Struck");
+            figure.Motion.Perform(clip, 0.15f, 1, 0, -1, clip.StartsWith("Die", StringComparison.Ordinal) || clip.EndsWith("Down", StringComparison.Ordinal) || clip is "Fall" or "Plant" or "Struck" or "LastBlow" or "Hooked" or "HeaveBreak");
         }
 
         // For some things he has put his sword away.
-        figure.Arm(clip is not ("Hands" or "Heave" or "Rest"));
+        figure.Arm(clip is not ("Hands" or "Heave" or "Rest" or "PatDown" or "CarryStone" or "CarryWalk" or "SetStone" or "Strain" or "HeaveBreak"));
 
         figure.Face.Mood = clip switch
         {

@@ -117,12 +117,13 @@ def make(source, aim):
     return p
 
 
-beats = {"Attack1": 0.8, "Attack2": 0.95, "Taunt": 0.5, "HitA": 0.07, "HitB": 0.07, "DieA": 0.62, "DieB": 0.78, "DieC": 1.36}
+beats = {"Attack1": 0.8, "Attack2": 0.95, "Taunt": 0.5, "HitA": 0.07, "HitB": 0.07, "DieA": 0.62, "DieB": 0.78, "DieC": 1.36, "JumpDown": 0.42, "PlungeLand": 0.05, "Pounce": 0.98}
 
 
 def acts(p, libraries):
     """Never still: he hops, scratches, jerks his head and comes in low."""
     import brawls
+    import raids
     from act import breathe, change
     from brawls import planted, weapon
     from fights import Fighter, flex, gait, nudge, shake
@@ -232,4 +233,35 @@ def acts(p, libraries):
     limp = lambda s: arms.at(dict(swing=8 + s, out=20, turn=10, bend=38, along=(-0.20, 0.45, 0.87)), dict(swing=6 + s, out=18, turn=18, bend=30, palm=35, flex=16, grip=0.2))
     brawls.kneel_down(f, ready, slack=limp(4), swaying=limp(-4),
                       lying=dict(slant=20, shaft=flat(-0.440, 0.480, (-0.55, 0.02, 0.83), (-0.83, 0, -0.55), (-0.6, 0.3, -0.8)), left=claw((0.330, 0.026, 0.020), (0.55, -0.05, -0.83), (-0.83, 0, -0.5), (0.9, 0.3, 0.4), 0.3)))
+    # Over the wall and out of the air.
+    raised = dict(swing=142, out=34, turn=2, bend=62, along=(-0.10, 0.72, -0.68))
+    crouch = raids.climbs(f, arms, ready, dict(swing=26, out=34, turn=16, bend=58, along=(-0.20, 0.62, 0.76)))
+    raids.leaps(f, arms, ready, crouch, (dict(swing=132, out=24, turn=4, bend=60, along=(-0.10, 0.80, -0.58)), dict(swing=74, out=52, turn=4, bend=34, palm=60, flex=-10, grip=0.12), dict(swing=20, out=34, turn=8, bend=60, along=(-0.35, 0.60, 0.72)), dict(swing=52, out=24, turn=14, bend=34, palm=70, flex=-14, grip=0.12)))
+    raids.falls(f, arms, ready, raised, dict(swing=-34, out=62, turn=-10, bend=44, along=(-0.55, 0.60, -0.58)), 0.12)
+    pounce(f, arms, ready)
     p.clips = f.clips
+
+
+def pounce(f, arms, ready):
+    """The great leap: everything he has goes far behind his head, and all of it comes down at once."""
+    from act import change
+    from fights import nudge, shake
+    from limbs import legs
+
+    lx, lz, rx, rz = 0.095, 0.115, -0.095, -0.105
+    foot = lambda x, z, yaw=0, lift=0.0, pitch=0, pole=(0, 0, 1): dict(at=(x, z), yaw=yaw, lift=lift, pitch=pitch, pole=pole)
+    squat = arms(change(ready, hips=(0.0, -0.215, -0.050), turn=(4, 40, 0), spine=(-4, 30, 0), look=(0, -8, 0), shoulders=(4, 4), left_foot=foot(lx + 0.010, lz - 0.020, 16, 0, 12, (0.6, 0, 1)), right_foot=foot(rx - 0.010, rz, -34, 0, 30, (-0.6, 0, 1))),
+                 dict(swing=-66, out=24, turn=6, bend=30, along=(-0.20, 0.45, 0.87)), dict(swing=-64, out=24, turn=6, bend=28, palm=10, flex=8, grip=0.4))
+    launch = arms(change(ready, hips=(0.0, 0.035, 0.040), turn=(0, 10, 0), spine=(0, -16, 0), look=(0, 8, 0), shoulders=(12, 12), left_foot=foot(0.080, 0.020, 10, 0.060, 52, (0.3, 0, 1)), right_foot=foot(-0.080, -0.110, -12, 0.065, 62, (-0.3, 0, 1))),
+                  dict(swing=128, out=14, turn=6, bend=40, along=(-0.05, 0.75, -0.66)), dict(swing=124, out=14, turn=8, bend=42, palm=40, flex=0, grip=0.5))
+    # Bent like a bow, from the heels over the belly to the point of the hook.
+    back = dict(swing=172, out=8, turn=10, bend=76, along=(0.04, -0.62, -0.78))
+    claw = dict(swing=170, out=8, turn=12, bend=78, palm=30, flex=14, grip=0.6)
+    bow = legs(arms(change(ready, hips=(0.0, 0.060, 0.060), turn=(0, 14, 0), spine=(0, -52, 0), look=(0, 4, 0), shoulders=(20, 20)), back, claw, "chest"), dict(swing=-20, out=8, turn=8, bend=84, point=46, toes=16), dict(swing=-34, out=8, turn=8, bend=98, point=48, toes=18))
+    more = legs(arms(nudge(bow, hips=(0, 0.004, 0.004), turn=(0, 3, 0), spine=(0, -5, 0), look=(0, 6, 0)), dict(back, swing=175, bend=80), dict(claw, swing=173, bend=82), "chest"), dict(swing=-24, out=8, turn=8, bend=90, point=48, toes=18), dict(swing=-38, out=8, turn=8, bend=104, point=50, toes=20))
+    snap = legs(arms(change(ready, hips=(0.0, 0.020, 0.030), turn=(0, 26, 0), spine=(0, 14, 0), look=(0, 24, 0), shoulders=(8, 10)), dict(swing=126, out=6, turn=14, bend=34, along=(-0.02, 0.90, 0.30)), dict(swing=118, out=10, turn=14, bend=36, palm=70, flex=-10, grip=0.2)), dict(swing=42, out=14, turn=12, bend=50, point=0), dict(swing=6, out=12, turn=10, bend=58, point=30))
+    struck = arms(change(ready, hips=(0.0, -0.215, 0.040), turn=(4, 42, 0), spine=(2, 36, 0), look=(0, 8, 0), shoulders=(0, 0), left_foot=foot(0.120, 0.135, 20, 0, 0, (0.6, 0, 1)), right_foot=foot(-0.115, -0.090, -28, 0, 36, (-0.6, 0, 1))),
+                  dict(swing=62, out=4, turn=24, bend=14, along=(-0.04, 0.20, 0.98)), dict(swing=58, out=16, turn=16, bend=26, palm=74, flex=-16, grip=0.15))
+    dragged = arms(change(struck, hips=(0.006, -0.230, 0.005), turn=(12, 40, 2), spine=(8, 34, 3), look=(0, 0, 4)), dict(swing=20, out=14, turn=16, bend=54, along=(-0.05, 0.34, 0.94)), dict(swing=10, out=30, turn=10, bend=84, palm=35, flex=8, grip=0.35))
+    f.flail("Pounce", [(0, ready), (0.22, squat, "flow"), (0.31, nudge(squat, hips=(0, -0.012, -0.006)), "hold"), (0.39, launch, "snap"), (0.55, bow, "flow"), (0.75, more, "flow"), (0.90, snap, "flow"), (0.98, struck, "flow"), (1.06, nudge(struck, hips=(0, -0.014, 0), spine=(0, 4, 0)), "flow"), (1.22, dragged, "flow"), (1.55, ready)], hips=0, spine=0, look=0, free=[(0.39, 0.98)], tune=lambda t, q: nudge(q, spine=(0, shake(t, 0.98, 4), 0)),
+            steps=[("left_foot", 1.24, 1.40, (0.120, 0.135), (lx, lz), 20, 14, 0.02), ("right_foot", 1.34, 1.52, (-0.115, -0.090), (rx, rz), -28, -42, 0.03)])

@@ -10,7 +10,7 @@ Zone histories are in [Zones.md](Zones.md), foes in [Villains.md](Villains.md) a
 | --- | --- |
 | The kingdom | Valdrenn |
 | The capital and its castle | Highcrown, and the Crownhold |
-| The relic | The Wellstone |
+| The relic | The Heartquake |
 | The temple that held it | The Founder's Vault |
 | The first king | Orvane the Founder |
 | The king of the war | Osric |
@@ -43,7 +43,7 @@ The first king became a demigod with a relic. He destroyed or drove off other de
 
 *(proposed)*
 
-- **Orvane** was a quarryman on one of Karzoth's chains when the slide that killed the guards uncovered the Wellstone, full after an age underground. He broke his own chain first.
+- **Orvane** was a quarryman on one of Karzoth's chains when the slide that killed the guards uncovered the Heartquake, full after an age underground. He broke his own chain first.
 - He did not fight alone. Five companions, mortals all, fought beside him. They are the First Companions, and they lie in the tombs under the lakes.
 - He made four alliances, and each became a zone: the forge clans built his walls, the forest clans taught his people to hunt and shoot, the lake cities tended his sick and his dead, and the highland scholars kept his magic and watched the north.
 - His defenses were the **Four Wards**, one in each of those lands: great beacons feeding a wall of power around the kingdom. All four peoples had to keep their ward lit. No demigod could cross while the wall held, though ordinary people could, and a little trade went on with the wastes.
@@ -63,7 +63,7 @@ With no war, the king absorbed no more energy. After a very long life he grew ol
 
 Much later the kingdom has mostly forgotten demigods and relics. It trusts in its own defenses.
 
-*(proposed)* Orvane reigned for over three hundred years, and his heirs, all mortal, for some six hundred more. The wards became a custom, then a festival, then a tax nobody liked. Demigods became a story for children. The Wellstone slowly filled.
+*(proposed)* Orvane reigned for over three hundred years, and his heirs, all mortal, for some six hundred more. The wards became a custom, then a festival, then a tax nobody liked. Demigods became a story for children. The Heartquake slowly filled.
 
 ## The Concord
 
@@ -103,4 +103,4 @@ The 25 memories of the first king are told in his own words, five to a place. To
 | Drowned Marsh | Burying the five, one after another, while he did not age |
 | Frostpeaks | Growing old on purpose. He could have gone to war to stay strong, and chose not to |
 
-The last one ends with why he left the Wellstone behind for someone he would never meet.
+The last one ends with why he left the Heartquake behind for someone he would never meet.

@@ -1,0 +1,113 @@
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+uid="uid://d2gensx4mhl24"
+path="res://.godot/imported/MasonsGallery.glb-32ebb68812b3d9edfb695a1f95633601.scn"
+
+[deps]
+
+source_file="res://Assets/Vault/MasonsGallery.glb"
+dest_files=["res://.godot/imported/MasonsGallery.glb-32ebb68812b3d9edfb695a1f95633601.scn"]
+
+[params]
+
+nodes/root_type=""
+nodes/root_name=""
+nodes/root_script=null
+mesh_library/use_node_names_as_mesh_names=false
+array_mesh/deduplicate_surfaces=true
+nodes/apply_root_scale=true
+nodes/root_scale=1.0
+nodes/import_as_skeleton_bones=false
+nodes/use_name_suffixes=true
+nodes/use_node_type_suffixes=true
+meshes/ensure_tangents=true
+meshes/generate_lods=true
+meshes/create_shadow_meshes=true
+meshes/light_baking=1
+meshes/lightmap_texel_size=0.2
+meshes/force_disable_compression=false
+skins/use_named_skins=true
+animation/import=true
+animation/fps=30
+animation/trimming=false
+animation/remove_immutable_tracks=true
+animation/import_rest_as_RESET=false
+import_script/path=""
+materials/extract=0
+materials/extract_format=0
+materials/extract_path=""
+_subresources={
+"materials": {
+"Bark": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/Bark.tres",
+"use_external/path": "res://Assets/Vault/Materials/Bark.tres"
+},
+"Coal": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/Coal.tres",
+"use_external/path": "res://Assets/Vault/Materials/Coal.tres"
+},
+"Hewn": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/Hewn.tres",
+"use_external/path": "res://Assets/Vault/Materials/Hewn.tres"
+},
+"Iron": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/Iron.tres",
+"use_external/path": "res://Assets/Vault/Materials/Iron.tres"
+},
+"MasonBlocks": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/MasonBlocks.tres",
+"use_external/path": "res://Assets/Vault/Materials/MasonBlocks.tres"
+},
+"MasonFloor": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/MasonFloor.tres",
+"use_external/path": "res://Assets/Vault/Materials/MasonFloor.tres"
+},
+"MasonStone": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/MasonStone.tres",
+"use_external/path": "res://Assets/Vault/Materials/MasonStone.tres"
+},
+"Rope": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/Rope.tres",
+"use_external/path": "res://Assets/Vault/Materials/Rope.tres"
+},
+"Rubble": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/Rubble.tres",
+"use_external/path": "res://Assets/Vault/Materials/Rubble.tres"
+},
+"TempleFloor": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/TempleFloor.tres",
+"use_external/path": "res://Assets/Vault/Materials/TempleFloor.tres"
+},
+"Trim": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/Trim.tres",
+"use_external/path": "res://Assets/Vault/Materials/Trim.tres"
+},
+"WallBlocks": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/WallBlocks.tres",
+"use_external/path": "res://Assets/Vault/Materials/WallBlocks.tres"
+},
+"Wood": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/Wood.tres",
+"use_external/path": "res://Assets/Vault/Materials/Wood.tres"
+}
+}
+}
+gltf/naming_version=2
+gltf/embedded_image_handling=1
+gltf/texture_map_mode=1

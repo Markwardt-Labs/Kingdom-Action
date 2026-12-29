@@ -76,11 +76,6 @@ _subresources={
 "use_external/fallback_path": "res://Assets/Vault/Materials/Rock.tres",
 "use_external/path": "res://Assets/Vault/Materials/Rock.tres"
 },
-"Rubble": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Vault/Materials/Rubble.tres",
-"use_external/path": "res://Assets/Vault/Materials/Rubble.tres"
-},
 "Statue": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Assets/Vault/Materials/Statue.tres",

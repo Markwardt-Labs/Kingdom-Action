@@ -32,6 +32,11 @@ internal sealed partial class VaultLife : Node3D, IFixture
                 case "Shaft":
                     world.Add(Beam(mark.Place.Origin), mark.Area);
                     break;
+
+                case "Dawn":
+                    SpotLight3D dawn = world.Add(Dawn(mark.Place.Origin), mark.Area);
+                    dawn.LookAt(new Vector3(0, 21, -36));
+                    break;
             }
         }
     }
@@ -132,6 +137,11 @@ internal sealed partial class VaultLife : Node3D, IFixture
     // Every shadow draws the walls around its fire again, so only the nearest fires throw any.
     private void Shade()
     {
+        foreach ((Fire fire, VaultMark mark) in fires)
+        {
+            fire.Visible = world.Shell.Has(mark);
+        }
+
         Vector3 eye = world.Camera.GlobalPosition;
         int most = world.Kit.Graphics.Shadows switch { Detail.Low => 1, Detail.Medium => 3, _ => 5 };
         HashSet<Fire> near = [.. fires.Select(each => each.Fire).Where(fire => fire.IsVisibleInTree()).Select(fire => (Fire: fire, Far: fire.GlobalPosition.DistanceTo(eye) - (fire.HasShadow ? 1.5f : 0))).Where(each => each.Far < 26).OrderBy(each => each.Far).Take(most).Select(each => each.Fire)];
@@ -159,4 +169,19 @@ internal sealed partial class VaultLife : Node3D, IFixture
         beam.RotationDegrees = new Vector3(-84, 20, 0);
         return beam;
     }
+
+    // The morning that shines in through the opening, all the way down the last stretch.
+    private SpotLight3D Dawn(Vector3 place)
+        => new()
+        {
+            Position = place + new Vector3(0, 2, 7),
+            LightColor = new Color(1, 0.74f, 0.62f),
+            LightEnergy = 11,
+            SpotRange = 62,
+            SpotAngle = 24,
+            SpotAttenuation = 0.35f,
+            SpotAngleAttenuation = 0.6f,
+            LightVolumetricFogEnergy = 1.4f,
+            ShadowEnabled = true
+        };
 }

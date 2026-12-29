@@ -1,4 +1,4 @@
-// The Wellstone: dark crystal with veins of violet and cyan light at several depths. Set energy to 0 for the drained stone.
+// The Heartquake: dark crystal with veins of violet and cyan light at several depths. Set energy to 0 for the drained stone.
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 

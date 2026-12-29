@@ -86,7 +86,7 @@ The triggers are *(proposed)*.
 
 | Base | Before | Now |
 | --- | --- | --- |
-| Temple camp | Where pilgrims once slept before visiting the Founder's Vault | A campfire, two logs and the memory of a squad. It never changes. The hero's comrades' swords stand in the ground beside it |
+| Temple camp | Where pilgrims once slept before visiting the Founder's Vault | A campfire, two logs and the memory of a squad. It never changes. Five stones stand beside it, one for each of the hero's comrades |
 | Ashgate | The toll keep where the clans taxed cider, then Mograth's slave pen | Headquarters: the cells are workshops, the gate flies Aurelia's banner and the hero sleeps in the filthy cellar |
 | Highbough | The clans' tallest watch tree, strung with Ulrek's snares and circled by Old Tine in its pain | Cleared and hung with new rope walks, its lookouts manned by clan archers |
 | Lanternwater Abbey | The healers' house, which Morrow seized and named himself abbot of | Pumped dry by Brother Odo's volunteers, its still working again |

@@ -166,16 +166,18 @@ def cap(p):
     p.add(sweep(rim, surface.strap_profile(0.024, 0.010, 0.3), unit(out * (1, 0.2, 1)), closed=True, weights=w, material="leather", color=dark, wear=0.9))
 
 
-beats = {"Swing": 0.41, "BlockHit": 0.05, "Overrun": (0.26, 0.96, 1.76), "Fall": (0.1, 0.44, 0.98, 1.3)}
+beats = {"Swing": 0.41, "BlockHit": 0.05, "Overrun": (0.26, 0.96, 1.76), "Fall": (0.1, 0.44, 0.98, 1.3), "Kindle": (1.04, 1.60, 1.90)}
 
 
 def acts(p, libraries):
     """Feet apart, square on both of them, nothing to prove. When it starts he is lower, closer and quicker than anybody expects."""
     import brawls
+    import stands
     from act import breathe, change
     from brawls import told
     from fights import Fighter, nudge, shake
     from gestures import bump
+    from limbs import Limbs
     from moves import wave
     from squad import carried_low, free
 
@@ -235,4 +237,5 @@ def acts(p, libraries):
     seat = change(brawls.mix(f, thrown, down, 0.55), hips=(0.0, down["hips"][1] + 0.012, -0.22), turn=(2, -56, 0), spine=(0, 12, 0), look=(0, -36, 0), left_foot=dict(at=(0.120, 0.140), lift=0.10, yaw=22, pitch=-26, pole=(0.4, 0.3, 1)), right_foot=dict(at=(-0.105, 0.190), lift=0.07, yaw=-22, pitch=-30, pole=(-0.45, 0.4, 1)))
     f.flail("Fall", [(0, start), (0.10, told(f, give(block, (0.0, -0.035))), "snap"), (0.26, told(f, block), "flow"), (0.44, beaten, "snap"), (0.62, knee, "flow"), (0.86, nudge(knee, hips=(0, 0.004, 0.006), spine=(0, -4, 0), look=(0, -6, 0)), "hold"), (0.98, thrown, "snap"), (1.22, seat, "flow"), (1.42, change(down, hips=(0, down["hips"][1] + 0.012, down["hips"][2]), look=(-4, -96, 0), right_foot=dict(lift=0.05)), "flow"), (1.75, change(down, look=(-12, -86, 0)), "flow"), (2.3, down)], hips=0, spine=0, look=0,
             floor=lambda t: ("trunk", "arms", "legs") if t > 0.95 else ("knees",), free=0.64, tune=lambda t, q: nudge(q, spine=(0, shake(t, 0.10, 3) + shake(t, 0.44, 3) + shake(t, 0.98, 3), 0)))
+    stands.kindles(f, Limbs(f), stand, ready)
     p.clips = f.clips

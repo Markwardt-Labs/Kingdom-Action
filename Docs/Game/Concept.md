@@ -29,7 +29,7 @@ Anything marked *(proposed)* is a suggestion that has not been approved. Everyth
 
 ## Pitch
 
-A kingdom on the brink of total collapse, besieged by an evil army under several dark overlords. A nobody soldier becomes a demigod with an ancient relic, the Wellstone *(proposed name)*, and fights, leaps and recruits his way across the ruins until the kingdom is free. An open world platformer with a heavy metal, sexy, 80s medieval action vibe.
+A kingdom on the brink of total collapse, besieged by an evil army under several dark overlords. A nobody soldier becomes a demigod with an ancient relic, the Heartquake *(proposed name)*, and fights, leaps and recruits his way across the ruins until the kingdom is free. An open world platformer with a heavy metal, sexy, 80s medieval action vibe.
 
 ## Inspiration
 

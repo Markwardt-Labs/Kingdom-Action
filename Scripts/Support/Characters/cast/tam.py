@@ -64,12 +64,13 @@ def cropped(p):
     groom.crop(p, ("#4a210e", "#7e3f1c", "#a3622f"), line, comb, lambda q: 0.0042 + 0.0035 * smoothstep(1.0, 3.0, q.high), lock=0.0052, depth=0.0016, reach=0.017, ragged=0.0035, seed=11)
 
 
-beats = {"Swing": 0.41, "BlockHit": 0.05, "Fall": 0.62}
+beats = {"Swing": 0.41, "BlockHit": 0.05, "Fall": 0.62, "HeaveBreak": 0.42}
 
 
 def acts(p, libraries):
     """The quiet one: square on both feet, few movements and all of them strong, and an eye on his brother."""
     import brawls
+    import stands
     from act import breathe, change
     from brawls import weapon
     from fights import Fighter, nudge
@@ -122,4 +123,6 @@ def acts(p, libraries):
     brawls.fall_back(f, ready, name="Fall", length=1.6, look=(62, -80, 0), flung=held(weapon((-0.330, 0.780, 0.080), (-0.5, 0.45, 0.75), (0.2, -0.8, 0.5), pole=(-0.7, -0.6, 0.0)), fist((0.290, 0.820, 0.190), (0.50, 0.65, 0.55), (-0.6, 0.3, 0.7), (0.6, -0.6, 0.1))),
                      falling=held(weapon((-0.360, 0.690, -0.080), (-0.6, 0.35, 0.7), (0.2, -0.85, 0.4), pole=(-0.6, -0.6, -0.2)), fist((0.330, 0.740, 0.040), (0.70, 0.60, 0.35), (-0.6, 0.3, 0.7), (0.6, -0.6, 0.0))),
                      lying=held(weapon((-0.365, 0.022, -0.480), (-0.55, 0.02, 0.83), (0.8, 0, 0.55), pole=(-0.4, 0.15, -0.9)), fist((0.405, 0.030, -0.700), (0.98, 0.02, 0.10), (0.1, 0.1, -0.98), (0.2, 0.1, -0.95))))
+    stands.heaves(f, ready, 1)
+    stands.leg_hurt(f, stand)
     p.clips = f.clips

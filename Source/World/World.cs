@@ -23,6 +23,8 @@ internal sealed partial class World : Node3D
         Effects = new Effects(Fires);
         Shell = new VaultShell(kit.Scenery, areas);
         AddChild(Shell);
+        AddChild(Ways);
+        Shell.Changed += () => Ways.Learn(Shell);
         Shell.Enter(state);
         AddChild(Effects);
         Sky = new Atmosphere(kit.Graphics, kit.Sounds, Airs.Of(VaultArea.Outside, state));
@@ -76,8 +78,14 @@ internal sealed partial class World : Node3D
     /// <summary>Everything that flies, glows and puffs for a moment.</summary>
     public Effects Effects { get; }
 
+    /// <summary>The small stones that lie and fall about.</summary>
+    public StoneBook Stones { get; } = new();
+
     /// <summary>The temple.</summary>
     public VaultShell Shell { get; }
+
+    /// <summary>Where one can walk in it.</summary>
+    public WayMap Ways { get; } = new();
 
     /// <summary>The air of every place.</summary>
     public AirBook Airs { get; } = new();
@@ -105,6 +113,9 @@ internal sealed partial class World : Node3D
 
     /// <summary>The seconds of the step that is being taken.</summary>
     public float Step { get; private set; }
+
+    /// <summary>Whether the minions throw themselves at their prey all at once, without waiting for their turn.</summary>
+    public bool IsFrenzied { get; set; }
 
     /// <summary>How fast time passes.</summary>
     public float Pace { get; set; } = 1;
@@ -172,6 +183,7 @@ internal sealed partial class World : Node3D
         Comrade comrade = new(this, who) { Might = who switch { CastId.Fenn => 4, CastId.Wat => 3, _ => 2 } };
         AddChild(comrade);
         comrade.Put(place, yaw);
+        comrade.IsLaden = who == CastId.Wat;
         comrades.Add(comrade);
         return comrade;
     }
@@ -190,6 +202,23 @@ internal sealed partial class World : Node3D
     /// <param name="seconds">How long.</param>
     public void Hold(float seconds)
         => hold = MathF.Max(hold, seconds);
+
+    /// <summary>Lets something heavy hit the ground: dust, noise, and a ground that shakes under whoever is near.</summary>
+    /// <param name="place">Where.</param>
+    /// <param name="strength">How heavy it is, where one is a man who has leaped from high above.</param>
+    public void Pound(Vector3 place, float strength)
+    {
+        Effects.Dust(place, 1.6f * strength);
+        Effects.Play(Burst.Chips, place + new Vector3(0, 0.1f, 0), Vector3.Up, null, 0.8f * strength);
+        Kit.Sounds.Play(strength > 1.5f ? Noise.Quake : Noise.LandHeavy, place, MathF.Min(6, (strength - 1) * 3));
+
+        if (strength > 1.5f)
+        {
+            Effects.Ring(place, 5 * strength, new Color(0.85f, 0.75f, 0.62f, 0.6f), 0.6f);
+        }
+
+        Camera.Shake(strength * 0.5f * Math.Clamp(1.4f - (Camera.GlobalPosition.DistanceTo(place) / 26), 0, 1));
+    }
 
     /// <summary>Tells everybody that a minion has died.</summary>
     /// <param name="foe">Which.</param>
@@ -383,6 +412,8 @@ internal sealed partial class World : Node3D
             VaultArea.GreatStair => -33,
             VaultArea.Causeway => -42,
             VaultArea.Undercroft => place.Z > -224 ? -38 : -37.4f,
+            VaultArea.MasonsStair => -38.5f,
+            VaultArea.MasonsGallery => place.Z < -180 ? -14 : -4,
             _ => -41
         };
         return place.Y < bottom;
@@ -468,11 +499,12 @@ internal sealed partial class World : Node3D
     private void Advance(float step)
     {
         Step = step;
-        Ring.Most = Hero.IsChampion ? Rules.Attackers : 1;
+        Ring.Most = IsFrenzied ? int.MaxValue : Hero.IsChampion ? Rules.Attackers : 1;
+        Ring.Apart = IsFrenzied ? 0.06 : 0.35;
         Hero.Advance(step);
         Path.Add(Hero.GlobalPosition);
 
-        foreach (Actor actor in comrades.Cast<Actor>().Concat(foes).ToArray())
+        foreach (Actor actor in comrades.Cast<Actor>().Concat(foes).Where(actor => !actor.IsFrozen).ToArray())
         {
             actor.Advance(step);
         }
@@ -515,7 +547,7 @@ internal sealed partial class World : Node3D
     // Nobody stands in the same place as somebody else.
     private void Part()
     {
-        Actor[] all = [.. Friends.Concat(foes).Where(actor => actor.IsAlive)];
+        Actor[] all = [.. Friends.Concat(foes).Where(actor => actor.IsAlive && !actor.IsFlying)];
 
         for (int first = 0; first < all.Length; first++)
         {

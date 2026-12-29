@@ -76,6 +76,11 @@ _subresources={
 "use_external/fallback_path": "res://Assets/Vault/Materials/Ground.tres",
 "use_external/path": "res://Assets/Vault/Materials/Ground.tres"
 },
+"Hewn": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/Hewn.tres",
+"use_external/path": "res://Assets/Vault/Materials/Hewn.tres"
+},
 "Iron": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Assets/Vault/Materials/Iron.tres",
@@ -85,6 +90,16 @@ _subresources={
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Assets/Vault/Materials/Leaves.tres",
 "use_external/path": "res://Assets/Vault/Materials/Leaves.tres"
+},
+"MasonBlocks": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/MasonBlocks.tres",
+"use_external/path": "res://Assets/Vault/Materials/MasonBlocks.tres"
+},
+"MasonFloor": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/MasonFloor.tres",
+"use_external/path": "res://Assets/Vault/Materials/MasonFloor.tres"
 },
 "Mountain": {
 "use_external/enabled": true,
@@ -105,6 +120,11 @@ _subresources={
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Assets/Vault/Materials/OuterStone.tres",
 "use_external/path": "res://Assets/Vault/Materials/OuterStone.tres"
+},
+"Rope": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Assets/Vault/Materials/Rope.tres",
+"use_external/path": "res://Assets/Vault/Materials/Rope.tres"
 },
 "Rubble": {
 "use_external/enabled": true,

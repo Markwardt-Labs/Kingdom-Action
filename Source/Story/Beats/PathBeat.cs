@@ -53,7 +53,7 @@ internal sealed class PathBeat : IBeat
         await stage.World.Clock.Until(() => !march.IsWaiting && fenn.GlobalPosition.Z < 46);
         stage.Chat((stage[CastId.Hob], "Is this steep for anybody else?"), (stage[CastId.Wat], "It is a mountain, Hob."));
         await stage.World.Clock.Until(() => !march.IsWaiting && fenn.GlobalPosition.Z < 27);
-        stage.Chat((stage[CastId.Jory], "Tam says he is not nervous."), (stage[CastId.Tam], "I said nothing."), (stage[CastId.Jory], "You said it very quietly."));
+        stage.Chat((stage[CastId.Jory], "What is in the keg, Wat?"), (stage[CastId.Wat], "Something for locked doors."), (stage[CastId.Jory], "It is wine, then."), (stage[CastId.Wat], "Do not drink it, Jory."), (stage[CastId.Jory], "Tam says he is not nervous."), (stage[CastId.Tam], "I said nothing."), (stage[CastId.Jory], "You said it very quietly."));
         await led;
     }
 }

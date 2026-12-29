@@ -12,16 +12,19 @@ internal sealed class Dressing(World world)
     /// <summary>The gate.</summary>
     public GreatDoors Doors { get; private set; } = null!;
 
-    /// <summary>The gate at the head of the stair down from the balcony.</summary>
-    public Portcullis StairGate { get; private set; } = null!;
+    /// <summary>The wooden door of the masons in the chamber of the relic.</summary>
+    public MasonsDoor Door { get; private set; } = null!;
 
-    /// <summary>The beam across the gate, or null as long as there is none.</summary>
-    public Beam? Beam { get; private set; }
+    /// <summary>What closes the corridor by which one enters the chamber of the relic, when it comes down.</summary>
+    public Rockfall Entrance { get; private set; } = null!;
+
+    /// <summary>The gate between the great stair and the bridge.</summary>
+    public Portcullis StairGate { get; private set; } = null!;
 
     /// <summary>The grates around the chamber of the relic.</summary>
     public IReadOnlyList<PassageGrate> Grates { get; private set; } = [];
 
-    /// <summary>The Wellstone.</summary>
+    /// <summary>The Heartquake.</summary>
     public Relic Relic { get; private set; } = null!;
 
     /// <summary>The camp of the pilgrims.</summary>
@@ -49,9 +52,10 @@ internal sealed class Dressing(World world)
         Doors = Keep(new GreatDoors(world, 0), null);
         Relic = Keep(new Relic(world, isAfter), VaultArea.RelicChamber);
         Camp = Keep(new Camp(world, false), VaultArea.Outside);
-        Beam = isAfter ? Keep(new Beam(world), VaultArea.Gatehall) : null;
-        StairGate = Keep(new Portcullis(world, new Vector3(12.75f, -18, -100.3f), isAfter), VaultArea.GreatStair);
-        Grates = [.. marks.Where(mark => mark.Kind == "Grate").Select(mark => Keep(new PassageGrate(world, mark.Place, isAfter), mark.Area))];
+        StairGate = Keep(new Portcullis(world, new Vector3(0, -30, -113)), VaultArea.GreatStair);
+        Door = Keep(new MasonsDoor(world, world.Shell.Mark("MasonsDoor")), VaultArea.RelicChamber);
+        Entrance = Keep(new Rockfall(world, new Transform3D(new Basis(Vector3.Up, MathF.PI), new Vector3(34, -36, -270.8f)), new Vector3(6.9f, 6.7f, 4), 7), VaultArea.RelicChamber);
+        Grates = [.. marks.Where(mark => mark.Kind == "Grate").Select(mark => Keep(new PassageGrate(world, mark.Place), mark.Area))];
         Slabs = [.. marks.Where(mark => mark.Name.StartsWith("Crumble", StringComparison.Ordinal)).Select(mark => Keep(new Slab(world, mark.Place), mark.Area))];
         Blades = [.. marks.Where(mark => mark.Kind == "Blade").Select((mark, index) => Keep(new Blade(world, mark.Place, index * 0.37f), mark.Area))];
         Darts = [.. marks.Where(mark => mark.Kind == "Dart").Select((mark, index) => Keep(new DartMouth(world, mark.Place, 1 + (index / 2 * 0.85f)), mark.Area))];
@@ -62,12 +66,7 @@ internal sealed class Dressing(World world)
             Keep(vista, VaultArea.Outside);
         }
 
-        if (isAfter)
-        {
-            // The fire of the kneeling smith has gone out, but the way leads over him.
-            Keep(new OmniLight3D { Position = new Vector3(8.5f, -21.5f, -141), LightColor = new Color(1, 0.66f, 0.42f), LightEnergy = 5.5f, OmniRange = 30, OmniAttenuation = 1.1f, LightVolumetricFogEnergy = 0.2f }, VaultArea.Causeway);
-            Life.IsQuaking = false;
-        }
+        Life.IsQuaking = false;
     }
 
     private void Hang(string prop, VaultMark mark)

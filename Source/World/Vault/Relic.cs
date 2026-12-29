@@ -1,6 +1,6 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>The Wellstone: glows as long as there is something in it.</summary>
+/// <summary>The Heartquake: glows as long as there is something in it.</summary>
 internal sealed partial class Relic : Node3D, IFixture
 {
     /// <summary>Puts it on its altar.</summary>
@@ -9,8 +9,8 @@ internal sealed partial class Relic : Node3D, IFixture
     public Relic(World world, bool isDrained)
     {
         this.world = world;
-        Position = world.Shell.Mark("Wellstone").Origin;
-        model = world.Kit.Scenery.Make(world.Kit.Scenery.PathOf(isDrained ? "WellstoneDrained" : "Wellstone"));
+        Position = world.Shell.Mark("Heartquake").Origin;
+        model = world.Kit.Scenery.Make(world.Kit.Scenery.PathOf(isDrained ? "HeartquakeDrained" : "Heartquake"));
 
         if (model is not null)
         {
@@ -60,7 +60,9 @@ internal sealed partial class Relic : Node3D, IFixture
     private readonly AudioStreamPlayer3D hum;
     private Node3D? model;
     private Actor? holder;
+    private Actor? below;
     private float clock;
+    private float turned;
 
     /// <summary>How much is left in it, where one is what it has at rest.</summary>
     public float Power { get; set; }
@@ -68,7 +70,12 @@ internal sealed partial class Relic : Node3D, IFixture
     /// <summary>Puts it into somebody's arms.</summary>
     /// <param name="who">Whose, or null to leave it where it is.</param>
     public void Give(Actor? who)
-        => holder = who;
+        => (holder, below) = (who, null);
+
+    /// <summary>Lets it rise out of his hands and float above somebody's head.</summary>
+    /// <param name="who">Above whose.</param>
+    public void Hover(Actor who)
+        => (holder, below) = (null, who);
 
     /// <summary>Lets it be empty from now on.</summary>
     public void Drain()
@@ -76,7 +83,7 @@ internal sealed partial class Relic : Node3D, IFixture
         Power = 0;
         motes.Emitting = false;
         model?.QueueFree();
-        model = world.Kit.Scenery.Make(world.Kit.Scenery.PathOf("WellstoneDrained"));
+        model = world.Kit.Scenery.Make(world.Kit.Scenery.PathOf("HeartquakeDrained"));
 
         if (model is not null)
         {
@@ -89,7 +96,7 @@ internal sealed partial class Relic : Node3D, IFixture
     /// <param name="turn">How it lies.</param>
     public void Lay(Vector3 place, Vector3 turn)
     {
-        holder = null;
+        holder = below = null;
         GlobalPosition = place;
         Rotation = turn;
     }
@@ -107,9 +114,18 @@ internal sealed partial class Relic : Node3D, IFixture
             GlobalPosition = left.Lerp(chest, 0.45f);
             Rotation = new Vector3(0.2f, who.Yaw, 0.35f);
         }
-        else if (Power > 0 && model is not null)
+        else if (below is { } man)
         {
-            model.Rotation = new Vector3(0, clock * 0.25f, 0);
+            Vector3 goal = man.Figure.GlobalPosition + new Vector3(0, 2.75f + (0.08f * MathF.Sin(clock * 1.7f)), 0);
+            GlobalPosition = GlobalPosition.Lerp(goal, 1 - MathF.Exp(-2.6f * step));
+            Rotation = Rotation.Lerp(Vector3.Zero, 1 - MathF.Exp(-3 * step));
+        }
+
+        if (holder is null && Power > 0 && model is not null)
+        {
+            // The more there is on its way out of it, the faster it spins.
+            turned += step * (below is null ? 0.25f : 1.5f + (Power * 2.2f));
+            model.Rotation = new Vector3(0, turned, 0);
         }
 
         lamp.LightEnergy = Power * 4.5f * (1 + (0.12f * MathF.Sin(clock * 2.1f)) + (0.05f * MathF.Sin(clock * 7.7f)));

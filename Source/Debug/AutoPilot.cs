@@ -34,6 +34,7 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
                 "story" => Story(),
                 "play" => Play(),
                 "look" => Look(),
+                "ways" => Ways(),
                 _ => throw new ArgumentException($"There is no script {script}.")
             });
         }
@@ -269,7 +270,7 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
         ];
     }
 
-    // A fight in the chamber of the Wellstone, without the story around it.
+    // A fight in the chamber of the Heartquake, without the story around it.
     private async Task Fight()
     {
         GameKit kit = screens.Kit;
@@ -341,7 +342,19 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
             ("corridor", new Vector3(15, -34, -235), Compass.East, null),
             ("ossuary", new Vector3(30, -34, -231), Compass.North - 0.5f, null),
             ("entrance", new Vector3(34, -36, -272), Compass.North, null),
-            ("chamber", new Vector3(24, -36, -284), Compass.North - 0.8f, null)
+            ("chamber", new Vector3(24, -36, -284), Compass.North - 0.8f, null),
+            ("tunnel", new Vector3(47, -35.7f, -320.4f), Compass.East, null),
+            ("workshop", new Vector3(66, -35, -321), Compass.East, null),
+            ("shaft_foot", new Vector3(74, -35, -309), Compass.South, null),
+            ("shaft_top", new Vector3(72.6f, -11, -298.6f), Compass.North, null),
+            ("sledge", new Vector3(66.6f, -11, -266), Compass.South, null),
+            ("chasm", new Vector3(66, -2, -231), Compass.South, null),
+            ("guard", new Vector3(66, 0.2f, -203), Compass.South, null),
+            ("trestle", new Vector3(68, 6, -155), Compass.South, null),
+            ("quarry", new Vector3(65, 6, -114.6f), Compass.South, null),
+            ("pillars", new Vector3(45, 15.5f, -84), Compass.West, null),
+            ("run", new Vector3(0, 17, -47.6f), Compass.South, null),
+            ("window", new Vector3(0, 29, -10), Compass.South, null)
         ];
         dressing.Doors.Swing(1, 0.01f);
 
@@ -370,6 +383,44 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
             await Wait(0.7f);
             Shoot($"{name}");
         }
+    }
+
+    // Works out where one can walk in the temple, in each of its states, and writes it down for the game.
+    private async Task Ways()
+    {
+        VaultShell shell = new(screens.Kit.Scenery, Enum.GetValues<VaultArea>());
+        screens.AddChild(shell);
+        WayMap ways = new();
+        DirAccess.MakeDirRecursiveAbsolute(Godot.ProjectSettings.GlobalizePath(ways.PathOf("")).GetBaseDir());
+
+        foreach ((string name, IReadOnlyList<VaultArea> ruins) in ways.States)
+        {
+            foreach (VaultArea area in Enum.GetValues<VaultArea>())
+            {
+                shell.Enter(area, ruins.Contains(area) ? VaultState.After : VaultState.Before);
+            }
+
+            await Frame();
+            NavigationMesh mesh = new()
+            {
+                GeometryParsedGeometryType = NavigationMesh.ParsedGeometryType.StaticColliders,
+                GeometryCollisionMask = 1,
+                CellSize = ways.Grain,
+                CellHeight = ways.Step,
+                AgentRadius = 0.45f,
+                AgentHeight = 1.9f,
+                AgentMaxClimb = 0.4f,
+                AgentMaxSlope = 48,
+                RegionMinSize = 12
+            };
+            NavigationMeshSourceGeometryData3D source = new();
+            NavigationServer3D.ParseSourceGeometryData(mesh, source, shell);
+            NavigationServer3D.BakeFromSourceGeometryData(mesh, source);
+            Error result = ResourceSaver.Save(mesh, ways.PathOf(name), ResourceSaver.SaverFlags.Compress);
+            GD.Print($"{name}: {mesh.GetPolygonCount()} faces, {result}");
+        }
+
+        ways.Free();
     }
 
     // Plays the story from a safe point on. Only says up to which one, Seconds how many of them there are at most.
@@ -429,7 +480,7 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
     private async Task Play()
     {
         IInputBindings keys = screens.Kit.Keys;
-        screens.Play(2, new Campaign { Name = "Alden", Look = new HeroLook(), Point = options.Point ?? StoryPoint.Stair });
+        screens.Play(2, new Campaign { Name = "Alden", Look = new HeroLook(), Point = options.Point ?? StoryPoint.Gallery });
         GameScreen game = await For<GameScreen>();
 
         void Tell(string what)
