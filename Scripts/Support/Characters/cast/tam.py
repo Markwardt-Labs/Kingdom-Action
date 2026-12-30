@@ -76,12 +76,13 @@ def acts(p, libraries):
     from fights import Fighter, nudge
     from gestures import bump
     from moves import wave
-    from squad import carried_low, free
+    from squad import free, stood_easy
 
     f = Fighter(p, libraries, 0.775, squad.held_up)
     hanging = free((0.205, 0.498, 0.030), (-0.02, -0.97, 0.22), (-0.95, 0.0, 0.1), (0.7, 0.1, -0.9), 0.75)
-    stand = change(f.rest, slant=squad.aslant, hips=(0.0, -0.012, 0.004), turn=(8, 2, 0), spine=(-2, 5, 0), look=(4, 8, 0), shoulders=(-4, -4), shaft=carried_low(f, (-0.04, -0.76, 0.65), out=0.18), left=hanging,
+    stand = change(f.rest, slant=squad.aslant, hips=(0.0, -0.012, 0.004), turn=(8, 2, 0), spine=(-2, 5, 0), look=(4, 8, 0), shoulders=(-4, -4), left=hanging,
                    left_foot=dict(at=(0.092, 0.012), yaw=20, pole=(0.2, 0, 1)), right_foot=dict(at=(-0.092, 0.0), yaw=-20, pole=(-0.2, 0, 1)))
+    stand["shaft"] = stood_easy(f, stand, out=11.0)
     stand = f.settled(stand)
     at_neck = free((0.105, 0.830, -0.030), (-0.75, 0.25, -0.60), (-0.45, 0.0, 0.9), (0.95, 0.30, 0.20), 0.25)
     at_neck = f.touching(change(stand, left=at_neck, look=(14, 16, -7), spine=(-4, 8, 0)), "head", deep=0.004)["left"]

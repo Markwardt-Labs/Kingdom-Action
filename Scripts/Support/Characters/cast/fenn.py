@@ -192,12 +192,13 @@ def acts(p, libraries):
     from fights import Fighter, nudge, shake
     from gestures import bump
     from moves import wave
-    from squad import carried_low, free
+    from squad import free, stood_easy
 
     f = Fighter(p, libraries, 0.775, squad.held_up)
     on_belt = free((0.158, 0.606, 0.092), (-0.62, -0.45, 0.62), (-0.55, 0.1, -0.8), (1.0, 0.05, -0.55), 0.45, hips=1.0)
-    stand = change(f.rest, slant=squad.aslant, hips=(-0.008, -0.010, 0.0), turn=(5, 0, 2), spine=(-3, 1, -3), look=(1, 3, 0), shoulders=(-5, -5), shaft=carried_low(f, (-0.06, -0.75, 0.66)), left=on_belt,
+    stand = change(f.rest, slant=squad.aslant, hips=(-0.008, -0.010, 0.0), turn=(5, 0, 2), spine=(-3, 1, -3), look=(1, 3, 0), shoulders=(-5, -5), left=on_belt,
                    left_foot=dict(at=(0.098, 0.045), yaw=24), right_foot=dict(at=(-0.078, -0.022), yaw=-13))
+    stand["shaft"] = stood_easy(f, stand, out=9.0)
     stand = f.touching(f.settled(stand), "trunk")
 
     def calm(t, q):

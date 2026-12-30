@@ -179,12 +179,13 @@ def acts(p, libraries):
     from gestures import bump
     from limbs import Limbs
     from moves import wave
-    from squad import carried_low, free
+    from squad import free, stood_easy
 
     f = Fighter(p, libraries, 0.775, squad.held_up)
     thumb_in_belt = free((0.172, 0.590, 0.135), (-0.62, -0.60, 0.50), (-0.6, 0.1, -0.8), (1.0, 0.0, -0.45), 0.55, hips=1.0)
-    stand = change(f.rest, slant=squad.aslant, hips=(0.0, -0.007, 0.0), turn=(6, 1, 0), spine=(-3, 7, 0), look=(-2, 4, -3), shoulders=(-2, -2), shaft=carried_low(f, (-0.05, -0.78, 0.62), out=0.20, pole=(-0.8, 0, -0.8)), left=thumb_in_belt,
+    stand = change(f.rest, slant=squad.aslant, hips=(0.0, -0.007, 0.0), turn=(6, 1, 0), spine=(-3, 7, 0), look=(-2, 4, -3), shoulders=(-2, -2), left=thumb_in_belt,
                    left_foot=dict(at=(0.100, 0.022), yaw=24, pole=(0.2, 0, 1)), right_foot=dict(at=(-0.094, 0.0), yaw=-22, pole=(-0.2, 0, 1)))
+    stand["shaft"] = stood_easy(f, stand, out=14.0)
     stand = f.touching(f.settled(stand), "trunk")
     # The hand goes with the head while it is in the beard.
     in_beard = f.touching(change(stand, left=free((0.062, 0.782, 0.170), (-0.72, 0.62, -0.10), (-0.25, 0.10, -0.95), (0.8, -0.8, 0.1), 0.35, head=1.0), look=(3, 5, 5)), "head", deep=0.008, grips=(0.2, 0.8))["left"]

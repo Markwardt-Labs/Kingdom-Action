@@ -157,7 +157,7 @@ aslant, held_up, outstretched = 38.0, 22.0, 42.0
 
 
 def carried_low(f, along=(-0.06, -0.80, 0.60), out=0.10, ahead=0.02, straight=0.972, pole=(-0.5, 0.0, -1)):
-    """The sword at the side in an arm that hangs: the wrist stays straight and the point is low and ahead. Out and ahead say where the arm hangs, straight how far it is stretched."""
+    """The sword carried low on the move: Out and ahead say where the arm hangs, straight how far it is stretched."""
     from act import I
     from moves import leaning
     t, tall = f.who.t, f.who.tall
@@ -171,6 +171,48 @@ def carried_low(f, along=(-0.06, -0.80, 0.60), out=0.10, ahead=0.02, straight=0.
     from moves import fist_offset
     fist = wrist + unit(fingers) * np.linalg.norm(fist_offset(f.who.sk, "Right")) * 0.95
     return dict(at=tuple(fist / tall), along=tuple(along), edge=tuple(knuckles), on="chest", right_pole=pole)
+
+
+def hung(f, pose, side, out, ahead, bend, pole):
+    """Where the wrist of an arm that hangs by its own weight is, and where its forearm points, both told on the chest. Out and ahead lean the line from shoulder to wrist away from straight down, bend is that of the elbow, all in degrees."""
+    from act import I
+    who = f.who
+    D, root = who.solve({k: v for k, v in pose.items() if k not in ("shaft", "right", "left")})
+    spots = who.spots(D, root)
+    chest = D[I["UpperChest"]]
+    upper, lower, hand = (I[f"{side}{b}"] for b in ("UpperArm", "LowerArm", "Hand"))
+    shoulder = who.t[I["UpperChest"]] + chest.T @ (spots[upper] - spots[I["UpperChest"]])
+    a, b = np.linalg.norm(who.t[lower] - who.t[upper]), np.linalg.norm(who.t[hand] - who.t[lower])
+    s = 1 if side == "Left" else -1
+    # Down is where gravity pulls, however far the chest leans, and ahead is where the chest looks.
+    down, front = np.array([0, -1.0, 0]), chest[:, 2] * (1, 0, 1)
+    front = unit(front)
+    line = chest.T @ unit(down + np.cross((0, 1.0, 0), front) * s * math.tan(math.radians(out)) + front * math.tan(math.radians(ahead)))
+    reach = math.sqrt(a * a + b * b + 2 * a * b * math.cos(math.radians(bend)))
+    elbow, wrist, _ = who.bend(shoulder, shoulder + line * reach, np.asarray(pole, float), a, b)
+    return wrist, unit(wrist - elbow)
+
+
+def stood_easy(f, pose, out=7.0, ahead=1.0, bend=16.0, turned=8.0, slant=aslant, ease=4.0, pole=(-0.25, 0.0, -1)):
+    """The sword at the side in an arm that hangs: the wrist stays straight and the point is low, ahead and turned out a little. Ease drops the point by bending the wrist that many degrees. The pose this is for has to lean the sword by the same slant."""
+    from moves import fist, fist_offset, leaning
+    wrist, fore = hung(f, pose, "Right", out, ahead, bend, pole)
+    front = np.array([-math.sin(math.radians(turned)), 0.0, math.cos(math.radians(turned))])
+    thumb = unit(front - fore * (front @ fore))
+    thumb, fingers = leaning(thumb, fore, -ease)
+    # The other way round than a fist leans: from where thumb and knuckles point to the shaft.
+    c, s = math.cos(math.radians(slant)), math.sin(math.radians(slant))
+    along, knuckles = thumb * c + fingers * s, fingers * c - thumb * s
+    goal = fist(f.who, "Right", (0, 0, 0), thumb, fingers)
+    spot = wrist / f.who.tall - np.asarray(goal["at"])
+    return dict(at=tuple(spot), along=tuple(along), edge=tuple(knuckles), on="chest", right_pole=pole)
+
+
+def hanging_hand(f, pose, out=8.0, ahead=1.0, bend=16.0, grip=0.42, pole=(0.3, 0.0, -1)):
+    """The empty left hand at the end of an arm that hangs: straight on from the forearm, the palm toward the thigh."""
+    wrist, fore = hung(f, pose, "Left", out, ahead, bend, pole)
+    front = np.array([0.0, 0.0, 1.0])
+    return dict(at=tuple(wrist / f.who.tall), pole=pole, fingers=tuple(fore), thumb=tuple(unit(front - fore * (front @ fore))), grip=grip, on="chest")
 
 
 def talking(f, name, length, stand, marks, tune=None):

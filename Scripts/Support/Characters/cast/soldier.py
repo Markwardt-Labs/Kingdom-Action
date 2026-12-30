@@ -256,9 +256,9 @@ def acts(p, libraries):
     f = Fighter(p, libraries, 0.775, squad.held_up)
     rest = f.rest
     stand = change(rest, slant=squad.aslant, hips=(-0.014, -0.014, 0.004), turn=(6, 2, 3), spine=(-3, 8, -4), look=(3, 2, 1), shoulders=(-4, -3),
-                   shaft=squad.carried_low(f, (-0.05, -0.72, 0.69), out=0.06, ahead=0.05),
-                   left=dict(at=(0.168, 0.502, 0.030), pole=(0.6, 0.0, -1), fingers=(-0.02, -1, 0.16), thumb=(-0.35, 0.12, 1), grip=0.42, on="chest"),
                    left_foot=dict(at=(0.092, 0.040), yaw=22), right_foot=dict(at=(-0.062, -0.018), yaw=-10))
+    stand["shaft"] = squad.stood_easy(f, stand, out=8.0)
+    stand["left"] = squad.hanging_hand(f, stand)
     stand = f.settled(stand)
 
     def idle(t, q):

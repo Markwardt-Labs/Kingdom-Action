@@ -34,7 +34,7 @@ Short hair and beards are not made of single locks but combed as one mass (`groo
 
 Long manes are drawn by `tresses.py`, with such a mass close to the head below them.
 
-Long hair that is to lie heavy, as the champion's, is made by `falls.py`: every lock starts on the combed mass, runs flat over the head, hangs free beside the neck, and slides on over shoulders and back, above the skin and whatever is worn there. It goes with the head down to the neck and with the skin of the shoulders below it, so that a turning head never drags it through them. Only the ends hang on chains, which belong to the chest. A character with such hair needs a `TrunkGirth` small enough that the capsule stays below the hair at rest, or it is pushed off the back.
+Long hair that is to lie heavy, as the champion's, is made by `falls.py`: its locks are rooted at the brow and over the crown, share their waves with their neighbors, hang free beside the neck, and slide on over shoulders and back, above the skin and whatever is worn there. It goes with the head down to the neck and with the skin of the shoulders below it, so that a turning head never drags it through them. Only the ends hang on chains, which belong to the chest. A character with such hair needs a `TrunkGirth` small enough that the capsule stays below the hair at rest, or it is pushed off the back.
 
 ## The women
 
@@ -44,7 +44,7 @@ Hair is made while the arms are stretched out. What is to fall over the shoulder
 
 ## Hands and clothes
 
-The grip of a sword lies aslant in the fist, since a blade held straight across the hand bends the wrist whenever it hangs or points. A pose names that angle (`slant`): most when the blade hangs, least when it is raised.
+The grip of a sword lies aslant in the fist, since a blade held straight across the hand bends the wrist whenever it hangs or points. A pose names that angle (`slant`): most when the blade hangs, least when it is raised. The soldiers' and the champion's `Idle` is worked out the other way round from other poses: the arm is hung by gravity first, and the sword points wherever a straight wrist then holds it.
 
 The soldiers of the Chain have arms far longer than a person's, so places for their hands, thought out for human arms, would push the elbows out to the shoulders. `limbs.py` tells their arms and the Headsman's by the joints instead: how far the upper arm swings, stands off and rolls, and how far the elbow bends. What is held is given the direction it should point in, and the wrist follows only as far as a real one turns. A second hand on a haft is then laid onto it, wherever the first one carries it.
 

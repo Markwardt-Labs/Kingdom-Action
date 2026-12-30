@@ -81,21 +81,21 @@ def acts(p, libraries):
     from fights import Fighter, nudge
     from gestures import bump
     from moves import wave
-    from squad import carried_low, free
+    from squad import free, stood_easy
 
     f = Fighter(p, libraries, 0.775, squad.held_up)
     on_hip = free((0.178, 0.560, 0.045), (-0.55, -0.60, 0.55), (-0.75, 0.2, -0.5), (1.0, 0.1, -0.6), 0.5, hips=1.0)
-    stand = change(f.rest, slant=squad.aslant, hips=(-0.018, -0.014, 0.0), turn=(-10, 1, 4), spine=(2, 3, -7), look=(-4, 1, 5), shoulders=(-6, -2), shaft=carried_low(f, (-0.05, -0.76, 0.65), out=0.16), left=on_hip,
+    stand = change(f.rest, slant=squad.aslant, hips=(-0.018, -0.014, 0.0), turn=(-10, 1, 4), spine=(2, 3, -7), look=(-4, 1, 5), shoulders=(-6, -2), left=on_hip,
                    left_foot=dict(at=(0.108, 0.055), yaw=30, pole=(0.3, 0, 1)), right_foot=dict(at=(-0.066, -0.020), yaw=-10))
+    stand["shaft"] = stood_easy(f, stand, out=11.0)
     stand = f.touching(f.settled(stand), "trunk")
 
     def easy(t, q):
         q = breathe(q, t, 2.5, 1.5)
         right, roll, far = bump(t, 0.4, 1.7, 0.3), bump(t, 1.9, 3.1, 0.3), bump(t, 3.6, 4.7, 0.3)
-        turn = roll * wave(t, 0.6), roll * wave(t, 0.6, 0.25)
-        q = nudge(q, hips=(0.006 * wave(t, 5.0), 0, 0), spine=(-8 * right + 6 * far, 0, 0), look=(-34 * right + 26 * far, 2 * right - 3 * far, 6 * right), shaft=(0.018 * turn[0], 0.020 * roll + 0.016 * turn[1], 0.010 * roll))
-        a, b, c = q["shaft"]["along"]
-        return change(q, shaft=dict(along=(a + 0.22 * turn[1], b + 0.24 * roll - 0.20 * turn[0], c)))
+        q = nudge(q, hips=(0.006 * wave(t, 5.0), 0, 0), spine=(-8 * right + 6 * far, 0, 0), look=(-34 * right + 26 * far, 2 * right - 3 * far, 6 * right))
+        # He twirls it in his fingers, the wrist at ease.
+        return change(q, weapon_r=(0, 22 * roll * wave(t, 0.6), 0))
     f.add("Idle", 5.0, stand, tune=easy)
 
     ready = change(f.rest, hips=(0.0, -0.075, -0.006), turn=(34, 9, 0), spine=(-16, 11, 0), look=(0, 2, 5), shoulders=(4, 4), shaft=dict(at=(-0.168, 0.600, 0.215), along=(-0.22, 0.40, 0.89), edge=(0, -0.89, 0.40), on="chest", right_pole=(-0.8, -0.6, -0.4)),

@@ -9,6 +9,7 @@ import garments as g
 import groom
 import rig
 import surface
+import tresses
 from cast import soldier
 from surface import Noise, Piece, catmull, lerp, smoothstep, unit
 
@@ -586,66 +587,71 @@ tones = ("#585858", "#b4b4b4", "#eeeeee")
 
 
 def hair(p, worn):
-    """Long wild hair, swept back from the brow and close to the head, that falls behind the ears onto shoulders and back and rests there."""
-    line = ((0, 2.28), (8, 2.36), (18, 2.36), (27, 1.95), (35, 1.40), (41, 1.02), (46, 0.62), (50, 0.12), (57, 0.10), (61, 0.35), (68, 0.60), (86, 0.60), (97, -0.2), (106, -1.4), (119, -2.6), (150, -3.1), (180, -3.2))
-
-    def comb(q):
-        behind, top = smoothstep(95, 150, q.angle), smoothstep(1.6, 2.9, q.high)
-        sweep = np.stack([(q.side * (0.22 + 0.20 * smoothstep(0.0, 0.8, q.across)) + 0.06 * np.sin(q.angle * 0.06 + q.high * 2.2)) * top, 0.55 * smoothstep(2.9, 2.3, q.high) * smoothstep(40, 20, q.angle) - 0.32 * (1 - top), -1.0 + 0 * q.x], 1)
-        return lerp(sweep, np.stack([0.10 * q.side, -1.0 + 0 * q.x, -0.15 + 0 * q.x], 1), (behind * (1 - 0.5 * top))[:, None])
-
-    def height(q):
-        top = smoothstep(1.3, 3.0, q.high)
-        front = smoothstep(52, 15, q.angle) * smoothstep(2.1, 2.9, q.high)
-        return 0.0080 + 0.018 * top + 0.012 * front + 0.005 * smoothstep(60, 95, q.angle) * smoothstep(0.6, 1.6, q.high) + 0.006 * smoothstep(100, 160, q.angle) * smoothstep(-3.0, 0.5, q.high)
-
-    mass = groom.crop(p, tones, line, comb, height, lock=0.015, depth=0.0050, reach=0.10, seed=7)
-    t = falls.Falls(p, mass, tones, worn, seed=11)
-    r, eye, size = t.r, t.eye, t.size
+    """Long wild waves, thrown back from the brow, that lie close to the skull and fall over neck and shoulders onto the back, where they rest."""
+    t = tresses.Tresses(p, tones[1], tip=tones[2], root=tones[0], seed=11, cap=0.6, vary=0.12, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (41, 40, 34, 22, 6, -6, 4, -14, -36, -42)))
+    h, r = t.h, t.r
+    f = falls.Falls(p, h, t.cover, worn)
+    h.body = f.ground
+    size, eye = f.size, h.eye
     p.loose_below = p.y("chin")
-    way = groom.swept(p, side=0.14, wide=0.24, part=0.0, down=0.42)
-    shoulder, neck = p.joint["LeftUpperArm"][1], p.joint["Neck"]
+    shoulder, neck = p.joint["LeftUpperArm"][1], p.joint["Neck"][1]
+    jaw, low, reach = eye[1] - 1.7 * size, shoulder - 0.19, abs(p.joint["LeftUpperArm"][0])
 
-    def drift(ahead):
+    def drift(ahead, wide=1.0):
         """Straight down, and where the shoulders carry it to the front or to the back of them."""
         def to(q, n):
             s, x = np.sign(q[:, 0] + 1e-6), np.abs(q[:, 0])
-            carried = smoothstep(0.10, 0.60, n[:, 1]) * smoothstep(eye[1] - 2.5 * size, neck[1], q[:, 1])
-            return np.stack([s * smoothstep(0.0, 0.09, x) * lerp(0.05 + 0.25 * smoothstep(0.03, 0.07, x) * smoothstep(shoulder - 0.02, neck[1], q[:, 1]), 0.30, carried), -1.0 + 0 * x, ahead * carried * 1.4], 1)
+            carried = smoothstep(0.10, 0.60, n[:, 1]) * smoothstep(eye[1] - 2.5 * size, neck, q[:, 1])
+            # Nothing slides off the shoulder onto the arm.
+            aside = lerp(0.24, 0.30, carried) * wide * smoothstep(0.0, 0.09, x)
+            aside = lerp(aside, -0.35, smoothstep(0.62, 0.95, x / reach))
+            return np.stack([s * aside, -1.0 + 0 * x, ahead * lerp(0.10, 1.9, carried)], 1)
         return to
 
-    behind = lambda v, high: (v[:, 2] < eye[2] - 0.075) & (high > -2.6)
-    over = lambda v, high: (high > 1.35) & (v[:, 2] > eye[2] - 0.115) & (v[:, 2] < eye[2] - 0.050)
-    beside = lambda v, high: (v[:, 2] < eye[2] - 0.060) & (v[:, 2] > eye[2] - 0.125) & (np.abs(v[:, 0]) > 1.3 * size) & (high > 0.8)
-    low = shoulder - 0.17
-    # The body of the hair: broad and dark below, narrower and lighter above.
-    for count, where, ahead, end, lift, width, more in (
-            (40, behind, -0.75, low, 0.005, 0.048, dict(segments=26, sides=6, flat=0.34, shade=0.78, wave=0.011)),
-            (32, behind, -0.75, low - 0.03, 0.014, 0.034, dict(segments=34, sides=5, wave=0.015)),
-            (32, over, -0.75, low - 0.01, 0.006, 0.030, dict(segments=42, sides=5, flat=0.26, crowd=1.25, wave=0.014, taper=(0.06, 0.16))),
-            (12, beside, 0.55, shoulder - 0.05, 0.008, 0.036, dict(segments=28, sides=6, shade=0.88, wave=0.013, taper=(0.15, 0.2))),
-            (12, beside, 0.60, shoulder - 0.10, 0.016, 0.022, dict(segments=32, sides=5, wave=0.016, taper=(0.10, 0.2))),
-            (44, behind, -0.75, low - 0.01, 0.021, 0.014, dict(segments=30, sides=4, flat=0.55, shade=1.08, wave=0.016, taper=(0.15, 0.2))),
-            (22, over, -0.70, low + 0.02, 0.010, 0.013, dict(segments=42, sides=4, flat=0.34, crowd=1.25, shade=1.10, wave=0.015, taper=(0.06, 0.16)))):
-        at = t.starts(count, where)
-        ends = end + r.uniform(-0.055, 0.055, len(at))
-        high = lift + r.uniform(0, 0.004, len(at))
-        t.draw(t.fall(at, way, drift(ahead), ends, high), width, high, **more)
-    # Shorter locks sweep back from the hairline, and a few have come loose over brow and temples.
-    groom.layers(p, mass, groom.swept(p, wide=0.16), tones, ((1.7, 9, 74, 0.135, 0.0165, 0.0012, dict(where=lambda v: (v[:, 2] > eye[2] - 0.085) & (v[:, 2] < eye[2] - 0.030), wave=0.0030, waves=1.2, bend=0.10, segments=12, flat=0.30, soft=0.85)),
-                                                             (2.85, 3.3, 14, 0.120, 0.0150, 0.0032, dict(where=lambda v: v[:, 2] > eye[2] - 0.060, wave=0.0015, waves=0.8, segments=12, flat=0.32, soft=0.85))), seed=7)
+    def hang(path, ahead, end, lift, wide=1.0, **more):
+        """Ends the way over the head at the jaw, lets the lock fall from there, and turns its tip up a little."""
+        below = path[:, 1] < jaw
+        path = path[: max(int(np.argmax(below)) if below.any() else len(path), 3)]
+        path = f.settle(path, drift(ahead, wide), end, lift)
+        s = np.linspace(0, 1, len(path))[:, None]
+        _, normals, _ = f.ground.nearest(path)
+        flick = smoothstep(0.78, 1.0, s) * r.uniform(0.0, 0.030)
+        t.guide(path + normals * flick + np.array([np.sign(path[-1, 0]) * 0.8, 0.3, 0]) * flick, **more)
 
-    def loose(q, m):
-        s = np.sign(q[:, 0] + 0.001)
-        d = np.stack([s * 0.80, -0.9 + 0 * s, 0.75 + 0 * s], 1)
-        return unit(d - m * (d * m).sum(1, keepdims=True) * 0.6)
-    v = mass.v
-    for x, long, wide in ((0.80, 0.130, 0.0100), (0.62, 0.095, 0.0065), (1.05, 0.150, 0.0075), (-0.92, 0.120, 0.0085), (-1.12, 0.150, 0.0065)):
-        k = int(np.argmin(np.abs(v[:, 0] - x * size) + np.abs(v[:, 1] - eye[1] - 2.60 * size) + 0.4 * np.abs(v[:, 2] - eye[2] + 0.01)))
-        groom.tufts(p, mass, v[k][None], loose, tones, length=long, width=wide, lift=0.004, segments=14, wave=0.006, waves=1.1, fall=0.25, cling=0.3, taper=(0.3, 0.2), seed=int(100 * abs(x)))
-    chains = t.h.groups([q for q in t.paths if np.ptp(q[:, 1]) > 0.18], (180, 145, -145, 60, -60), 3, shoulder + 0.01, parent="UpperChest")
-    t.bind(chains, eye[1] - 1.8 * size, neck[1] + 0.005, shoulder + 0.02, 0.10)
-    groom.rounded(p, t.h.pieces, 0.55)
+    # The body of the hair, in two coats.
+    comb = tresses.parted(part=0.006, side=0.55, back=0.85, down=0.2)
+    for count, volume, lift, more in ((78, 0.017, 0.012, dict(front=48)), (28, 0.026, 0.026, dict(front=30, low=30))):
+        kept = len(t.guides)
+        t.grown(count, 0.50, comb, lift=0.45, volume=volume, gravity=0.42, layers=0.0, margin=9, messy=0.3, spread=0.35, **more)
+        grown, t.guides = t.guides[kept:], t.guides[:kept]
+        for path, looks in grown:
+            # Above and behind the ears the locks from the brow lie over everything, and roots below them would only stick out.
+            around, up = h.angles(path[0])
+            if around < 140 and up < 42:
+                continue
+            # Longest in the middle of the back.
+            hang(path, -0.8, low + r.uniform(-0.08, 0.11) + 0.09 * smoothstep(0.03, 0.15, abs(path[-1, 0])), lift + r.uniform(0, 0.012), start=looks["start"] * 0.4, pinch=0.5)
+    # Over the middle some go straight back, one to the left and one to the right, so that no parting opens there.
+    for a, start, out, x in ((-1.5, 41, 0.020, 12), (2.5, 41, 0.026, -10), (6, 42, 0.022, 26), (-6, 42, 0.027, -28), (0.5, 40, 0.030, 4), (-3.5, 40, 0.024, -18), (4, 40, 0.023, 34)):
+        x += r.uniform(-4, 4)
+        path = t.on_head([(a, start, -0.007), (a * 1.6 + x * 0.1, start + 9, out * 0.8), (a * 2 + x * 0.6, 74, out), (180 - x * 1.6, 80, out), (180 - x * 1.4, 58, out * 0.95), (180 - x * 1.5, 30, out * 0.9), (180 - x * 1.6, 2, out * 0.9), (180 - x * 1.7, -26, out)])
+        hang(surface.catmull(path, 30), -0.8, low + r.uniform(-0.05, 0.05), 0.022 + r.uniform(0, 0.012), size=0.7, start=0.14, pinch=0.7, children=(0, 3, 2))
+    # From the brow the locks rise, bend over and go back above the ears. The outer ones come down in front of the shoulders.
+    for s in (1, -1):
+        for a, start, rise, out, ahead, end in ((0.8, 41, 17, 0.017, -0.7, 0.05), (4.5, 41, 15, 0.024, -0.7, 0.02), (9, 41, 14, 0.019, -0.6, 0.04), (14, 40, 12, 0.026, 0.5, 0.08), (20, 39, 10, 0.020, -0.6, 0.02), (27, 37, 8, 0.025, 0.55, 0.05), (35, 34, 6, 0.018, -0.5, 0.03), (43, 30, 4, 0.021, 0.55, 0.10), (53, 24, 2, 0.015, 0.45, 0.07), (62, 17, 1, 0.011, -0.5, 0.05), (72, 9, 1, 0.009, -0.6, 0.06)):
+            a, start, out = a + r.uniform(-1.0, 1.0) * min(a / 5, 1), start + r.uniform(-1, 1), out * r.uniform(0.85, 1.2)
+            path = t.on_head([(s * a, start, -0.007), (s * (a + 2), start + rise * 0.55, out * 0.8), (s * (a + 13), start + rise, out * 1.15), (s * lerp(a + 34, 90, 0.35), start + rise * 0.3, out * 1.1), (s * lerp(a + 48, 104, 0.6), lerp(start, 0, 0.55), out), (s * lerp(a + 56, 112, 0.7), -18, out + 0.004), (s * lerp(a + 60, 116, 0.7), -36, out + 0.010)])
+            hang(surface.catmull(path, 26), ahead, low + end + (0.02 if ahead > 0 else 0), 0.014 + r.uniform(0, 0.012), 0.75 if ahead > 0 else 1.1, size=0.8, start=0.14, pinch=0.5, children=(0, 4, 2) if a < 30 else (1, 3, 2))
+    chains = h.groups([q for q, _ in t.guides if np.ptp(q[:, 1]) > 0.18], (180, 145, -145, 60, -60), 3, shoulder + 0.01, parent="UpperChest")
+    t.clumps(children=(1, 3, 2), widths=(0.056, 0.029, 0.011), spread=0.037, wave=0.032, wave_length=0.170, segments=(28, 34, 26), sides=(4, 4, 3), shades=(0.76, 1.0, 1.15), loose=0.015, least=0.008, swell=0.2, near=0.85, crowd=1.4)
+    crosses = lambda q: ((np.abs(q[:, 0]) < 1.9 * size) & (q[:, 1] < eye[1] + 1.4 * size) & (q[:, 1] > eye[1] - 3.6 * size) & (q[:, 2] > eye[2] - 0.040)).any()
+    h.pieces = [x for x in h.pieces if not crosses(x.v)]
+    # A few have come loose over the temples.
+    for s, a, width in ((1, 13, 0.011), (1, 17, 0.007), (-1, 16, 0.009)):
+        path = t.on_head([(s * a, 40, -0.004), (s * (a + 6), 47, 0.012), (s * (a + 21), 38, 0.021), (s * (a + 32), 20, 0.020), (s * (a + 38), 3, 0.016), (s * (a + 39), -13, 0.017), (s * (a + 43), -26, 0.022)])
+        h.lock(surface.catmull(path, 24), width, flat=0.45, segments=22, sides=4, taper=(0.3, 0.15), wave=0.005, waves=1.6, shade=1.05)
+    f.bind(chains, eye[1] - 1.8 * size, neck + 0.005, shoulder + 0.02, 0.10, 0.7)
+    groom.rounded(p, h.pieces, 0.6)
 
 
 def make(source, aim):
@@ -690,20 +696,18 @@ def acts(p, libraries):
     f = Fighter(p, libraries, 0.795)
     rest = f.rest
 
-    # Weight on the right leg, the sword hanging beside it, the left fist half closed.
-    stand = change(rest, hips=(-0.020, -0.012, 0.0), turn=(8, 0, 4), spine=(-3, -4, -5), look=(2, 2, 0), shoulders=(-2, -2),
-                   shaft=dict(at=(-0.215, 0.445, 0.045), along=(-0.16, -0.50, 0.85), edge=(0, -0.86, -0.5), on="chest", right_pole=(-0.8, 0.1, -0.7)),
-                   left=dict(at=(0.215, 0.475, 0.035), pole=(0.8, 0.1, -0.8), fingers=(-0.06, -1, 0.16), thumb=(-0.35, 0.12, 1), grip=0.6, on="chest"),
+    # Weight on the right leg, the arms hanging as loose as his back lets them, the sword beside him, the left fist half closed.
+    stand = change(rest, slant=squad.aslant, hips=(-0.020, -0.012, 0.0), turn=(8, 0, 4), spine=(-3, -4, -5), look=(2, 2, 0), shoulders=(-3, -4),
                    left_foot=dict(at=(0.125, 0.045), yaw=26), right_foot=dict(at=(-0.08, -0.03), yaw=-14))
+    stand["shaft"] = squad.stood_easy(f, stand, out=9.5, ahead=3.0)
+    stand["left"] = squad.hanging_hand(f, stand, out=10.0, ahead=2.0, grip=0.6)
 
     def idle(t, q):
         q = breathe(q, t, 4.6 / 2, 1.5, 0.0)
         a = wave(t, 4.6)
         q = nudge(q, hips=(0.005 * a, 0, 0), turn=(1.5 * a, 0, -1.0 * a), look=(9 * wave(t, 4.6, 0.12) + 4 * wave(t, 4.6, 0.3, 2), 1.5 * a, 0), left=(0, 0.004 * wave(t, 4.6, 0.1, 2), 0))
-        # Now and then the wrist lets the blade swing.
-        k = q["shaft"]
-        w = bump(t, 2.0, 3.6)
-        return change(q, shaft=dict(along=(k["along"][0] - 0.10 * w * wave(t, 0.8), k["along"][1] + 0.05 * wave(t, 4.6, 0.2) - 0.22 * w, k["along"][2])))
+        # Now and then the loose fist lets the blade swing.
+        return change(q, weapon_r=(0, 10 * bump(t, 2.0, 3.6) * wave(t, 0.8), 0))
     f.loop("Idle", 4.6, stand, tune=idle)
     stand = f.settled(stand)
 

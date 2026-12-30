@@ -68,12 +68,13 @@ def acts(p, libraries):
     from gestures import bump
     from limbs import Limbs
     from moves import wave
-    from squad import carried_low, free
+    from squad import free, stood_easy
 
     f = Fighter(p, libraries, 0.775, squad.held_up)
     at_scarf = free((0.066, 0.690, 0.150), (-0.62, 0.62, 0.10), (-0.25, -0.1, -0.95), (0.7, -0.9, 0.0), 0.7)
-    stand = change(f.rest, slant=squad.aslant, hips=(0.012, -0.014, 0.004), turn=(-6, 1, -3), spine=(4, 13, 4), look=(-2, 1, 4), shoulders=(11, 10), shaft=carried_low(f, (-0.10, -0.76, 0.64), out=0.04, ahead=0.05, straight=0.955), left=at_scarf,
+    stand = change(f.rest, slant=squad.aslant, hips=(0.012, -0.014, 0.004), turn=(-6, 1, -3), spine=(4, 13, 4), look=(-2, 1, 4), shoulders=(11, 10), left=at_scarf,
                    left_foot=dict(at=(0.050, 0.030), yaw=2, pole=(-0.05, 0, 1)), right_foot=dict(at=(-0.058, -0.012), yaw=4, pole=(0.05, 0, 1)))
+    stand["shaft"] = stood_easy(f, stand, out=6.0, bend=12.0)
     stand = f.touching(f.settled(stand), "trunk", deep=0.006, grips=(0.3, 0.9))
     at_hem = f.touching(change(stand, left=free((0.088, 0.600, 0.120), (-0.45, -0.80, 0.25), (-0.5, 0.1, -0.85), (0.9, -0.3, -0.4), 0.75, hips=1.0), look=(2, 24, 2), spine=(4, 17, 3)), "trunk", grips=(0.3, 0.9))["left"]
 
