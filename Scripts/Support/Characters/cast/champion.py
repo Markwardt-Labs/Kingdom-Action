@@ -7,6 +7,7 @@ import falls
 import finery
 import garments as g
 import groom
+import men
 import rig
 import surface
 import tresses
@@ -19,8 +20,9 @@ brown = dict(material="linen", color="#61412a", color2="#8a6540", fade=(0.45, 0.
 
 # The body.
 
-def broaden(p):
-    """Lays muscle over the body that its targets alone do not give. The joints stay where they are, so every clip still fits."""
+def broaden(p, aim):
+    """Builds the frame of a man of this weight: shoulders three heads wide, so that the arms hang beside the ribs and not in them, and then the muscles, each where it lies on a body."""
+    men.widen(p, aim, 0.062, p.y("waist+0.08"), p.y("pit"), lift=0.022)
     h = p.h
     v = h.v
     move = np.zeros_like(v)
@@ -43,23 +45,35 @@ def broaden(p):
                 step += unit(out) * (high * np.exp(-((t - at) / long) ** 2 - (away / wide) ** 2))[:, None]
             move[:] += step * share[:, None]
 
-    limb("UpperArm", "upperarm", ([-0.3, 0.0, 0.3, 0.6, 0.85, 1.05], [1.12, 1.16, 1.20, 1.25, 1.24, 1.20]),
-         ((0.12, 95, 0.26, 60, 0.018), (0.56, 5, 0.22, 50, 0.013), (0.46, 175, 0.24, 55, 0.015)))
-    limb("LowerArm", "lowerarm", ([-0.1, 0.1, 0.3, 0.6, 0.85, 1.0], [1.20, 1.25, 1.28, 1.28, 1.20, 1.12]),
-         ((0.18, 60, 0.20, 60, 0.006), (0.24, -110, 0.22, 60, 0.005)))
-    limb("UpperLeg", "thigh", ([-0.2, 0.05, 0.3, 0.6, 0.85, 1.05], [1.0, 1.06, 1.13, 1.17, 1.20, 1.16]),
-         ((0.45, 40, 0.28, 55, 0.012), (0.72, -20, 0.16, 40, 0.008)), inner=0.25)
-    limb("LowerLeg", "calf", ([-0.05, 0.2, 0.5, 0.8, 1.0], [1.18, 1.12, 1.12, 1.18, 1.2]))
-    # The chest grows wide and deep, the waist hardly at all.
-    heights = [p.y(m) for m in ("hip", "waist+0.08", "under-0.04", "bust", "pit", "shoulder", "neck")]
+    # Where along the limb and at which angle (0 in front, 90 outside, 180 behind) a muscle is thickest, how long and wide it is, and how high.
+    limb("UpperArm", "upperarm", ([-0.3, 0.0, 0.3, 0.6, 0.85, 1.05], [1.10, 1.13, 1.12, 1.18, 1.14, 1.10]),
+         ((0.12, 85, 0.24, 75, 0.039), (0.10, 20, 0.18, 40, 0.014), (0.12, 155, 0.18, 40, 0.014),  # The three heads of the shoulder.
+          (0.62, 0, 0.20, 48, 0.024), (0.48, 140, 0.20, 42, 0.017), (0.54, -165, 0.24, 45, 0.018)))  # Biceps, and the two heads behind.
+    limb("LowerArm", "lowerarm", ([-0.1, 0.1, 0.3, 0.6, 0.85, 1.0], [1.14, 1.22, 1.24, 1.18, 1.12, 1.08]),
+         ((0.12, 50, 0.20, 50, 0.014), (0.24, -100, 0.20, 60, 0.012), (0.24, 130, 0.18, 45, 0.008)))
+    limb("UpperLeg", "thigh", ([-0.2, 0.05, 0.3, 0.6, 0.85, 1.05], [0.98, 1.03, 1.12, 1.17, 1.16, 1.12]),
+         ((0.46, 65, 0.22, 50, 0.012), (0.45, 10, 0.26, 40, 0.014), (0.78, -35, 0.13, 36, 0.013), (0.72, 60, 0.15, 36, 0.009), (0.45, 175, 0.26, 50, 0.012)), inner=0.25)
+    limb("LowerLeg", "calf", ([-0.05, 0.2, 0.5, 0.8, 1.0], [1.14, 1.12, 1.10, 1.14, 1.18]), ((0.24, 150, 0.15, 45, 0.013), (0.27, -145, 0.16, 45, 0.015)))
     trunk = np.clip(sum(h.weight(b) for b in ("pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r")), 0, 1)
-    middle = np.interp(v[:, 1], [p.joint[b][1] for b in ("Hips", "Spine", "Chest", "UpperChest", "Neck")], [p.joint[b][2] for b in ("Hips", "Spine", "Chest", "UpperChest", "Neck")])
-    move[:, 0] += v[:, 0] * (np.interp(v[:, 1], heights, [1.0, 1.01, 1.07, 1.09, 1.08, 1.05, 1.0]) - 1) * trunk
-    move[:, 2] += (v[:, 2] - middle) * (np.interp(v[:, 1], heights, [1.0, 1.02, 1.08, 1.12, 1.12, 1.08, 1.0]) - 1) * trunk
-    # The slope from the neck to the shoulders.
+    line = [p.joint[b] for b in ("Hips", "Spine", "Chest", "UpperChest", "Neck")]
+    middle = np.interp(v[:, 1], [q[1] for q in line], [q[2] for q in line])
+    # Deep ribs over a waist as thick as his weight asks for, and hips no wider than it.
+    heights = [p.y(m) for m in ("hip", "waist+0.08", "under-0.04", "bust", "pit", "shoulder", "neck")]
+    move[:, 0] += v[:, 0] * (np.interp(v[:, 1], heights, [0.99, 1.13, 1.06, 1.04, 1.02, 1.0, 1.0]) - 1) * trunk
+    move[:, 2] += (v[:, 2] - middle) * (np.interp(v[:, 1], heights, [1.0, 1.06, 1.08, 1.12, 1.12, 1.08, 1.0]) - 1) * trunk
+    front, reach = p.apex[2], p.joint["LeftUpperArm"][0]
+    whole = np.clip(trunk + h.weight("neck_01"), 0, 1)
     for s in (1, -1):
-        d = (v - np.array([0.105 * s, p.y("neck-0.05"), -0.005])) / (0.085, 0.06, 0.07)
-        move[:, 1] += 0.022 * np.exp(-(d ** 2).sum(1)) * np.clip(trunk + h.weight("neck_01"), 0, 1)
+        lump = lambda *at, **more: (men.lump(v, *at, **more) * whole)[:, None]
+        # The breast: a broad plate that runs up into the shoulder and ends in an edge below.
+        move += lump((s * 0.120, p.y("bust-0.005"), front), (0.105, 0.070, 0.12), turn=s * 14) * (0, 0, 0.020)
+        move += lump((s * 0.215, p.y("pit+0.015"), front - 0.05), (0.075, 0.070, 0.10)) * (s * 0.006, 0, 0.014)
+        # The wings of the back, widest just below the armpits.
+        wing = lump((s * (reach - 0.045), p.y("under+0.015"), middle.mean() - 0.045), (0.090, 0.125, 0.10))
+        move += wing * (s * 0.022, 0, -0.010)
+        # The slope from the neck to the shoulders, and what lies behind it.
+        move += lump((s * 0.115, p.y("neck-0.045"), -0.005), (0.090, 0.060, 0.075)) * (0, 0.034, 0)
+        move += lump((s * 0.085, p.y("shoulder-0.03"), -0.110), (0.085, 0.120, 0.070)) * (0, 0, -0.018)
     h.v += move
     p.prepare()
 
@@ -180,6 +194,10 @@ def tatter(p, name, top, out, length, points=3, seed=0, bone="Hips", chains=1, j
     peak = np.clip(np.round((np.arange(points) + 0.5 + r.uniform(-0.25, 0.25, points)) * fine), 1, columns - 2) / (columns - 1)
     high = r.uniform(1 - uneven, 1.0, points)
     high[r.integers(points)] = 1.0
+    # Two points as long as each other on neighboring columns would make one blunt end.
+    for i in range(1, points):
+        if peak[i] - peak[i - 1] < 2.5 / (columns - 1):
+            high[i if high[i] < high[i - 1] else i - 1] *= 0.55
     reach = np.abs(u[:, None] - peak) * points / r.uniform(0.95, 1.5, points)
     spikes = high * np.clip(1 - reach, 0, 1) ** sharp
     notch = np.interp(u, np.linspace(0, 1, points + 2), r.uniform(0.10, 0.28, points + 2))
@@ -426,7 +444,7 @@ def shirt(p):
     noise = Noise(5)
     tear = lambda k, a, b: noise(v * k + a) * b + noise(v * k * 2.6 + a) * b * 0.6
     front = v[:, 2] > p.spine(1.5)[2] + 0.02
-    open_front = np.interp(v[:, 1], [low - 0.05, low, low + 0.05, low + 0.13, p.y("under"), p.y("bust"), p.y("shoulder+0.02"), p.y("neck")], [0.050, 0.034, 0.052, 0.105, 0.150, 0.142, 0.108, 0.085])
+    open_front = np.interp(v[:, 1], [low - 0.05, low, low + 0.05, low + 0.13, p.y("under"), p.y("bust"), p.y("shoulder+0.02"), p.y("neck")], [0.050, 0.034, 0.056, 0.115, 0.172, 0.178, 0.150, 0.100])
     cut = np.where(front, open_front - np.abs(v[:, 0]), -1.0) + tear(17, 1, 0.014)
     collar = np.where(front, -1.0, v[:, 1] - p.y("neck-0.035") - 0.02 * smoothstep(0.02, 0.10, np.abs(v[:, 0]))) + tear(20, 4, 0.010)
     arm = sum(p.vw[:, rig.index[f"{s}{b}"]] for s in ("Left", "Right") for b in ("UpperArm", "LowerArm"))
@@ -449,12 +467,13 @@ def shirt(p):
         y = q[:, 1]
         angle = np.abs(np.degrees(np.arctan2(q[:, 0], q[:, 2] - p.spine(1.25)[2])))
         over = smoothstep(18, 45, angle)
-        tucked = np.interp(y, [low - 0.02, low, low + 0.02, low + 0.055], [0.010, 0.014, 0.034, 0.042])
-        hanging = np.interp(y, [low - 0.10, low - 0.03, low, low + 0.055], [0.052, 0.046, 0.044, 0.050])
-        puff = np.where(y > low + 0.055, np.interp(y, [low + 0.055, low + 0.12, p.y("under"), p.y("bust"), p.y("neck")], [0.0, -0.012, -0.026, -0.036, -0.040]) + lerp(0.042, 0.050, over), lerp(tucked, hanging, over))
-        return puff + fold(q, (1.6, 0.5, 1.6), 9) * np.interp(y, [low - 0.08, low + 0.05, low + 0.2, p.y("neck")], [0.013, 0.015, 0.011, 0.004]) + 0.004
+        # It has grown too small for him: tight over ribs and back, and only over the belt a little loose.
+        tucked = np.interp(y, [low - 0.02, low, low + 0.03, low + 0.08], [0.010, 0.013, 0.015, 0.009])
+        hanging = np.interp(y, [low - 0.10, low - 0.03, low, low + 0.03, low + 0.08], [0.029, 0.028, 0.029, 0.019, 0.010])
+        close = np.interp(y, [low + 0.08, low + 0.16, p.y("neck")], [0.0, -0.003, -0.004])
+        return lerp(tucked, hanging, over) + close + fold(q, (1.6, 0.6, 1.6), 9) * np.interp(y, [low - 0.08, low + 0.05, low + 0.2, p.y("neck")], [0.011, 0.010, 0.0055, 0.003]) + 0.002
 
-    piece = p.shell(field, offset=loose, smooth=3, least=0.006, hide=False, rim=False, surface="Cloth", **{k: x for k, x in linen.items() if k not in ("color2", "fade")})
+    piece = p.shell(field, offset=loose, smooth=3, least=0.004, hide=False, rim=False, surface="Cloth", **{k: x for k, x in linen.items() if k not in ("color2", "fade")})
     upper = [l for l in piece.loops if len(l["p"]) > 8]
     frayed(p, upper, seed=6, **linen)
     hem(p, low)
@@ -463,7 +482,7 @@ def shirt(p):
 
 def hem(p, low):
     """The torn tail of the shirt, that hangs over belt and hips in long points."""
-    path, out = g.around(p, low - 0.030, 0.034, 120)
+    path, out = g.around(p, low - 0.030, 0.026, 120)
     degrees = np.degrees(np.arctan2(out[:, 0], out[:, 2]))
     order = np.argsort(degrees)
     degrees, path, out = degrees[order], path[order], out[order]
@@ -473,13 +492,13 @@ def hem(p, low):
     for k, (name, first, last, long, points) in enumerate(parts):
         at = np.linspace(first, last, 12)
         d = pick(out, at)
-        tatter(p, f"Hem{name}", pick(path, at) + d * 0.002 * (k % 2), d, long, points, seed=k + 11, bone="Hips", body=body, clear=0.042, hold=0.85, guard=("Waist", "Thigh"), lean=0.040, folds=0.009, rows=10, chains=1, uneven=0.62, **linen)
+        tatter(p, f"Hem{name}", pick(path, at) + d * 0.002 * (k % 2), d, long, points, seed=k + 11, bone="Hips", body=body, clear=0.034, hold=0.85, guard=("Waist", "Thigh"), lean=0.014, folds=0.009, rows=10, chains=1, uneven=0.62, **linen)
 
 
 def sleeves(p):
-    """The rest of the sleeves: slings around the bare arms, from which long shreds hang."""
-    bands = (("Right", "UpperArm", 0.50, 0.038, 0.050, 1, ((58, 112, 0.44, 3), (150, 196, 0.36, 2), (-58, -14, 0.36, 2))),
-             ("Left", "UpperArm", 0.36, 0.028, -0.035, 3, ((100, 150, 0.30, 2),)), ("Left", "UpperArm", 0.80, 0.042, 0.040, 4, ((52, 106, 0.42, 3), (142, 190, 0.35, 2), (-70, -28, 0.28, 2))))
+    """The rest of the sleeves: slings around the bare arms, from which shreds hang: long ones behind the arm, and on its outer side short ones that end above the elbow, or they would run through it."""
+    bands = (("Right", "UpperArm", 0.50, 0.038, 0.050, 1, ((58, 112, 0.17, 3), (150, 196, 0.36, 2))),
+             ("Left", "UpperArm", 0.36, 0.028, -0.035, 3, ((100, 150, 0.17, 2),)), ("Left", "UpperArm", 0.80, 0.042, 0.040, 4, ((52, 106, 0.13, 3), (142, 190, 0.35, 2))))
     for side, bone, t, wide, tilt, seed, shreds in bands:
         s = 1 if side == "Left" else -1
         limb = p.limb_body(side, "arm")
@@ -492,7 +511,7 @@ def sleeves(p):
         out = front * np.cos(turn)[:, None] + flank * np.sin(turn)[:, None]
         center = lerp(a, b, t)
         ring = np.array([center + axis * tilt * math.sin(x + seed) + d * ((limb.outer(center + axis * tilt * math.sin(x + seed), d, 0.3) or 0.08) + 0.01) for x, d in zip(turn, out)])
-        _, edges = ribbon(p, ring, wide, 0.015, limb, True, seed, **linen)
+        _, edges = ribbon(p, ring, wide, 0.007, limb, True, seed, **linen)
         frayed(p, edges, seed=seed + 20, long=(0.02, 0.07), body=limb, **linen)
         for k, (first, last, long, points) in enumerate(shreds):
             at = np.radians(np.linspace(first, last, 9))
@@ -501,8 +520,8 @@ def sleeves(p):
             top = np.array([place(x) + y * ((limb.outer(place(x), y, 0.3) or 0.08) + 0.010) for x, y in zip(at, d)])
             tatter(p, f"Sleeve{side}{seed}{k}", top, d, long, points, seed=seed * 7 + k, bone=side + bone, body=limb, clear=0.020, lean=0.055, folds=0.009, rows=10, guard=("Arm",), **linen)
     # What still ties them to the shoulders.
-    for s, line, wide, seed in ((-1, ((0.150, "shoulder+0.035", 0.09), (0.245, "shoulder+0.01", 0.13), (0.345, "shoulder-0.07", 0.10), (0.405, "shoulder-0.15", 0.02)), 0.040, 5), (-1, ((0.150, "shoulder+0.05", -0.07), (0.25, "shoulder+0.02", -0.10), (0.35, "shoulder-0.09", -0.08), (0.40, "shoulder-0.16", -0.02)), 0.045, 6),
-                                (1, ((0.150, "shoulder+0.05", -0.07), (0.25, "shoulder+0.02", -0.10), (0.34, "shoulder-0.08", -0.08), (0.385, "shoulder-0.13", -0.01)), 0.045, 7)):
+    for s, line, wide, seed in ((-1, ((0.175, "shoulder+0.035", 0.09), (0.290, "shoulder+0.01", 0.13), (0.400, "shoulder-0.07", 0.10), (0.458, "shoulder-0.15", 0.02)), 0.040, 5), (-1, ((0.175, "shoulder+0.05", -0.07), (0.295, "shoulder+0.02", -0.10), (0.405, "shoulder-0.09", -0.08), (0.455, "shoulder-0.16", -0.02)), 0.045, 6),
+                                (1, ((0.175, "shoulder+0.05", -0.07), (0.295, "shoulder+0.02", -0.10), (0.395, "shoulder-0.08", -0.08), (0.442, "shoulder-0.13", -0.01)), 0.045, 7)):
         points = np.array([(s * x, p.y(y), z) for x, y, z in line])
         _, edges = ribbon(p, points, wide, 0.009, None, False, seed, taper=0.12, **linen)
         frayed(p, edges, seed=seed + 30, long=(0.02, 0.06), **linen)
@@ -587,7 +606,7 @@ tones = ("#585858", "#b4b4b4", "#eeeeee")
 
 
 def hair(p, worn):
-    """Long wild waves, thrown back from the brow, that lie close to the skull and fall over neck and shoulders onto the back, where they rest."""
+    """A mane: a ragged fringe down to the brows, thick locks beside the face that cover the ears, and long wild waves that fall over neck and shoulders onto the back, where they rest."""
     t = tresses.Tresses(p, tones[1], tip=tones[2], root=tones[0], seed=11, cap=0.6, vary=0.12, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (41, 40, 34, 22, 6, -6, 4, -14, -36, -42)))
     h, r = t.h, t.r
     f = falls.Falls(p, h, t.cover, worn)
@@ -595,7 +614,7 @@ def hair(p, worn):
     size, eye = f.size, h.eye
     p.loose_below = p.y("chin")
     shoulder, neck = p.joint["LeftUpperArm"][1], p.joint["Neck"][1]
-    jaw, low, reach = eye[1] - 1.7 * size, shoulder - 0.19, abs(p.joint["LeftUpperArm"][0])
+    jaw, low, reach = eye[1] - 1.7 * size, shoulder - 0.15, abs(p.joint["LeftUpperArm"][0])
 
     def drift(ahead, wide=1.0):
         """Straight down, and where the shoulders carry it to the front or to the back of them."""
@@ -604,67 +623,84 @@ def hair(p, worn):
             carried = smoothstep(0.10, 0.60, n[:, 1]) * smoothstep(eye[1] - 2.5 * size, neck, q[:, 1])
             # Nothing slides off the shoulder onto the arm.
             aside = lerp(0.24, 0.30, carried) * wide * smoothstep(0.0, 0.09, x)
-            aside = lerp(aside, -0.35, smoothstep(0.62, 0.95, x / reach))
+            aside = lerp(aside, -0.35, smoothstep(0.52, 0.80, x / reach))
             return np.stack([s * aside, -1.0 + 0 * x, ahead * lerp(0.10, 1.9, carried)], 1)
         return to
 
-    def hang(path, ahead, end, lift, wide=1.0, **more):
+    def hang(path, ahead, end, lift, wide=1.0, wild=0.030, **more):
         """Ends the way over the head at the jaw, lets the lock fall from there, and turns its tip up a little."""
         below = path[:, 1] < jaw
         path = path[: max(int(np.argmax(below)) if below.any() else len(path), 3)]
         path = f.settle(path, drift(ahead, wide), end, lift)
+        # Beside the head nothing stands off farther than a thick head of hair does.
+        spots, normals, _ = h.head.nearest(path)
+        far = ((path - spots) * normals).sum(1) - 0.044
+        path = tresses.even(path - normals * (np.maximum(far, 0) * smoothstep(neck - 0.02, jaw, path[:, 1]))[:, None], 3)
         s = np.linspace(0, 1, len(path))[:, None]
         _, normals, _ = f.ground.nearest(path)
-        flick = smoothstep(0.78, 1.0, s) * r.uniform(0.0, 0.030)
+        flick = smoothstep(0.78, 1.0, s) * r.uniform(0.2, 1.0) * wild
         t.guide(path + normals * flick + np.array([np.sign(path[-1, 0]) * 0.8, 0.3, 0]) * flick, **more)
 
     # The body of the hair, in two coats.
     comb = tresses.parted(part=0.006, side=0.55, back=0.85, down=0.2)
-    for count, volume, lift, more in ((78, 0.017, 0.012, dict(front=48)), (28, 0.026, 0.026, dict(front=30, low=30))):
+    for count, volume, lift, more in ((78, 0.020, 0.014, dict(front=48)), (30, 0.032, 0.030, dict(front=30, low=30))):
         kept = len(t.guides)
         t.grown(count, 0.50, comb, lift=0.45, volume=volume, gravity=0.42, layers=0.0, margin=9, messy=0.3, spread=0.35, **more)
         grown, t.guides = t.guides[kept:], t.guides[:kept]
         for path, looks in grown:
-            # Above and behind the ears the locks from the brow lie over everything, and roots below them would only stick out.
+            # Above and behind the ears the locks from the crown lie over everything, and roots below them would only stick out.
             around, up = h.angles(path[0])
             if around < 140 and up < 42:
                 continue
             # Longest in the middle of the back.
-            hang(path, -0.8, low + r.uniform(-0.08, 0.11) + 0.09 * smoothstep(0.03, 0.15, abs(path[-1, 0])), lift + r.uniform(0, 0.012), start=looks["start"] * 0.4, pinch=0.5)
+            hang(path, -1.1, low + r.uniform(-0.08, 0.11) + 0.09 * smoothstep(0.03, 0.15, abs(path[-1, 0])), lift + r.uniform(0, 0.012), 0.3, start=looks["start"] * 0.4, pinch=0.5)
     # Over the middle some go straight back, one to the left and one to the right, so that no parting opens there.
-    for a, start, out, x in ((-1.5, 41, 0.020, 12), (2.5, 41, 0.026, -10), (6, 42, 0.022, 26), (-6, 42, 0.027, -28), (0.5, 40, 0.030, 4), (-3.5, 40, 0.024, -18), (4, 40, 0.023, 34)):
+    for a, start, out, x in ((-1.5, 62, 0.022, 12), (2.5, 62, 0.030, -10), (8, 60, 0.026, 26), (-8, 60, 0.030, -28), (0.5, 60, 0.034, 4), (-4.5, 61, 0.028, -18), (5, 61, 0.027, 34)):
         x += r.uniform(-4, 4)
-        path = t.on_head([(a, start, -0.007), (a * 1.6 + x * 0.1, start + 9, out * 0.8), (a * 2 + x * 0.6, 74, out), (180 - x * 1.6, 80, out), (180 - x * 1.4, 58, out * 0.95), (180 - x * 1.5, 30, out * 0.9), (180 - x * 1.6, 2, out * 0.9), (180 - x * 1.7, -26, out)])
+        path = t.on_head([(a, start + 5, -0.009), (a * 1.8 + x * 0.3, 77, out * 0.9), (a * 2 + x * 0.6, 84, out), (180 - x * 1.6, 76, out), (180 - x * 1.4, 56, out * 0.95), (180 - x * 1.5, 30, out * 0.9), (180 - x * 1.6, 2, out * 0.9), (180 - x * 1.7, -26, out)])
         hang(surface.catmull(path, 30), -0.8, low + r.uniform(-0.05, 0.05), 0.022 + r.uniform(0, 0.012), size=0.7, start=0.14, pinch=0.7, children=(0, 3, 2))
-    # From the brow the locks rise, bend over and go back above the ears. The outer ones come down in front of the shoulders.
+    # From the crown the sides come forward over the temples and fall in front of the ears, thickest beside the jaw. The first ones end where they touch the shoulders, the others lie behind them.
     for s in (1, -1):
-        for a, start, rise, out, ahead, end in ((0.8, 41, 17, 0.017, -0.7, 0.05), (4.5, 41, 15, 0.024, -0.7, 0.02), (9, 41, 14, 0.019, -0.6, 0.04), (14, 40, 12, 0.026, 0.5, 0.08), (20, 39, 10, 0.020, -0.6, 0.02), (27, 37, 8, 0.025, 0.55, 0.05), (35, 34, 6, 0.018, -0.5, 0.03), (43, 30, 4, 0.021, 0.55, 0.10), (53, 24, 2, 0.015, 0.45, 0.07), (62, 17, 1, 0.011, -0.5, 0.05), (72, 9, 1, 0.009, -0.6, 0.06)):
-            a, start, out = a + r.uniform(-1.0, 1.0) * min(a / 5, 1), start + r.uniform(-1, 1), out * r.uniform(0.85, 1.2)
-            path = t.on_head([(s * a, start, -0.007), (s * (a + 2), start + rise * 0.55, out * 0.8), (s * (a + 13), start + rise, out * 1.15), (s * lerp(a + 34, 90, 0.35), start + rise * 0.3, out * 1.1), (s * lerp(a + 48, 104, 0.6), lerp(start, 0, 0.55), out), (s * lerp(a + 56, 112, 0.7), -18, out + 0.004), (s * lerp(a + 60, 116, 0.7), -36, out + 0.010)])
-            hang(surface.catmull(path, 26), ahead, low + end + (0.02 if ahead > 0 else 0), 0.014 + r.uniform(0, 0.012), 0.75 if ahead > 0 else 1.1, size=0.8, start=0.14, pinch=0.5, children=(0, 4, 2) if a < 30 else (1, 3, 2))
+        for a, start, side, out, ahead, end, big in ((14, 68, 71, 0.017, 0.0, 0.055, 0.60), (24, 66, 75, 0.029, 0.0, 0.020, 0.70), (32, 60, 79, 0.022, 0.0, 0.040, 0.75), (42, 62, 82, 0.040, 0.0, 0.000, 0.85), (52, 52, 87, 0.027, -0.6, 0.015, 0.85), (60, 58, 92, 0.044, -0.9, -0.020, 0.90),
+                                                     (72, 46, 97, 0.030, -1.0, -0.030, 0.90), (82, 54, 103, 0.044, -1.1, -0.060, 0.95), (92, 40, 109, 0.030, -1.1, -0.090, 0.95), (104, 48, 116, 0.042, -0.9, -0.140, 0.95), (116, 38, 124, 0.030, -0.9, -0.170, 0.95)):
+            a, start, side, out = a + r.uniform(-1.5, 1.5), start + r.uniform(-2, 2), side + r.uniform(-1.5, 1.5), out * r.uniform(0.9, 1.15)
+            path = t.on_head([(s * a, start, -0.009), (s * lerp(a, side, 0.35), lerp(start, 30, 0.35), out * 0.9), (s * lerp(a, side, 0.72), lerp(start, 12, 0.72), out * 1.1), (s * side, 4, out), (s * (side + 1), -16, out + 0.002), (s * (side + 3), -36, out + 0.006)])
+            hang(surface.catmull(path, 26), ahead, neck + end, 0.014 + r.uniform(0, 0.012), 0.2, 0.055 if ahead == 0 else 0.035, size=big, start=0.10, pinch=0.6, children=(1, 4, 3))
     chains = h.groups([q for q, _ in t.guides if np.ptp(q[:, 1]) > 0.18], (180, 145, -145, 60, -60), 3, shoulder + 0.01, parent="UpperChest")
-    t.clumps(children=(1, 3, 2), widths=(0.056, 0.029, 0.011), spread=0.037, wave=0.032, wave_length=0.170, segments=(28, 34, 26), sides=(4, 4, 3), shades=(0.76, 1.0, 1.15), loose=0.015, least=0.008, swell=0.2, near=0.85, crowd=1.4)
-    crosses = lambda q: ((np.abs(q[:, 0]) < 1.9 * size) & (q[:, 1] < eye[1] + 1.4 * size) & (q[:, 1] > eye[1] - 3.6 * size) & (q[:, 2] > eye[2] - 0.040)).any()
+    t.clumps(children=(1, 3, 2), widths=(0.056, 0.031, 0.012), spread=0.037, wave=0.034, wave_length=0.150, segments=(28, 34, 26), sides=(4, 4, 3), shades=(0.76, 1.0, 1.15), loose=0.012, least=0.008, swell=0.2, near=0.75, crowd=1.4)
+    crosses = lambda q: ((np.abs(q[:, 0]) < 1.55 * size) & (q[:, 1] < eye[1] + 1.4 * size) & (q[:, 1] > eye[1] - 3.6 * size) & (q[:, 2] > eye[2] - 0.030)).any()
     h.pieces = [x for x in h.pieces if not crosses(x.v)]
-    # A few have come loose over the temples.
-    for s, a, width in ((1, 13, 0.011), (1, 17, 0.007), (-1, 16, 0.009)):
-        path = t.on_head([(s * a, 40, -0.004), (s * (a + 6), 47, 0.012), (s * (a + 21), 38, 0.021), (s * (a + 32), 20, 0.020), (s * (a + 38), 3, 0.016), (s * (a + 39), -13, 0.017), (s * (a + 43), -26, 0.022)])
-        h.lock(surface.catmull(path, 24), width, flat=0.45, segments=22, sides=4, taper=(0.3, 0.15), wave=0.005, waves=1.6, shade=1.05)
+    fringe(t)
     f.bind(chains, eye[1] - 1.8 * size, neck + 0.005, shoulder + 0.02, 0.10, 0.7)
     groom.rounded(p, h.pieces, 0.6)
 
 
+def fringe(t):
+    """Broad pointed locks that come forward from the crown and fall over the forehead, each to another height, the middle ones just above the brows. Three coats, so that no skin shows at their roots."""
+    h, r = t.h, t.r
+    for first, last, count, root, out, width, tip in ((-48, 48, 10, 68, 0.012, 0.034, 15), (-42, 42, 8, 74, 0.021, 0.034, 10), (-50, 50, 11, 71, 0.028, 0.017, 7)):
+        for k in range(count):
+            a = lerp(first, last, k / (count - 1)) + r.uniform(-2, 2)
+            # All of it leans to one side a little, and the outer locks fall away along the temples.
+            lean, far = 5 + 5 * math.sin(a * 0.19 + root), smoothstep(16, 44, abs(a))
+            low = tip + r.uniform(-6, 7) - 14 * far
+            b = a + lean + np.sign(a) * 5 * far
+            path = t.on_head([(a * 0.7, root, -0.007), (a * 0.8, root - 8, out * 0.75), (a * 0.92, 48, out * 1.05), (lerp(a, b, 0.4), 34, out), (lerp(a, b, 0.75), lerp(34, low, 0.55), out * 0.82), (b, low, out * 0.55 + 0.003)])
+            h.lock(surface.catmull(path, 24), width * r.uniform(0.85, 1.15), flat=0.34, segments=18, sides=5, taper=(0.25, 0.25), wave=0.0025, waves=1.2, shade=r.uniform(0.86, 1.08))
+
+
 def make(source, aim):
-    details = {"torso/torso-vshape": 1.0, "torso/torso-muscle-pectoral": 0.8, "torso/torso-muscle-dorsi": 0.8, "arms/upperarm-muscle": 0.75, "arms/upperarm-shoulder-muscle": 0.8, "arms/lowerarm-muscle": 0.45, "legs/upperleg-muscle": 0.8, "legs/lowerleg-muscle": 0.7,
-               "stomach/stomach-tone": 0.7, "hands/hand-scale": 0.35, "hands/hand-fingers-diameter": 0.5, "neck/neck-scale-horiz": 0.65, "neck/neck-scale-depth": 0.45,
-               "chin/chin-jaw-drop": 0.30, "chin/chin-width": 0.40, "chin/chin-prominent": 0.35, "chin/chin-bones": 0.45, "chin/chin-cleft": 0.4, "chin/chin-height": 0.10, "head/head-square": 0.35, "head/head-rectangular": 0.25, "head/head-scale-horiz": -0.25,
-               "cheek/cheek-bones": 0.85, "cheek/cheek-volume": -0.55, "nose/nose-scale-horiz": -0.20, "nose/nose-hump": 0.05, "nose/nose-volume": -0.20, "nose/nose-point": 0.15, "nose/nose-flaring": -0.15,
-               "eyes/eye-scale": 0.55, "eyes/eye-height2": 0.15, "eyes/eye-corner2": 0.15, "eyes/eye-bag": -0.2, "eyebrows/eyebrows-trans": -0.30, "mouth/mouth-lowerlip-volume": 0.25, "mouth/mouth-scale-horiz": 0.05}
-    look = dict(skin="#cf9068", muscle=0.62, cavity=0.55, face_cavity=0.8, shine=0.34, stubble=0.40, roughness=0.5, shade="#9a5a38", flush=0.12, blush=0.16, nose=0.14, liner=0.45, socket=0.34, lips="#b0654f", lips_amount=0.5,
-                brow=None, layers=[finery.brow("#2e1c10", 0.150, ((-0.68, 0.54), (-0.2, 0.63), (0.36, 0.73), (1.0, 0.50))), veins(0.55), sunlit, finery.hollows(0.48, "#8a4a30")])
-    p = soldier.body(source, aim, "champion", dict(muscle=1.12, weight=0.58, height=0.7, proportions=1.0, details=details), look, head=1.08, hands=1.22, feet=1.22, sole=0.024, seed=2, tall=2.0,
-                     mood={"eyebrows-left-down": 0.06, "eyebrows-right-down": 0.06, "eye-left-slit": 0.10, "eye-right-slit": 0.10})
-    broaden(p)
+    details = {"torso/torso-vshape": 1.0, "torso/torso-muscle-pectoral": 1.0, "torso/torso-muscle-dorsi": 1.0, "arms/upperarm-muscle": 0.75, "arms/upperarm-shoulder-muscle": 0.8, "arms/lowerarm-muscle": 0.6, "legs/upperleg-muscle": 0.9, "legs/lowerleg-muscle": 0.8,
+               "stomach/stomach-tone": 0.9, "hands/hand-scale": 0.35, "hands/hand-fingers-diameter": 0.6, "neck/neck-scale-horiz": 0.9, "neck/neck-scale-depth": 0.6,
+               "chin/chin-jaw-drop": 0.45, "chin/chin-width": 0.85, "chin/chin-prominent": 0.45, "chin/chin-bones": 0.6, "chin/chin-cleft": 0.6, "chin/chin-height": 0.15, "head/head-square": 0.65, "head/head-rectangular": 0.1,
+               "cheek/cheek-bones": 0.45, "cheek/cheek-volume": -0.15, "nose/nose-scale-horiz": 0.10, "nose/nose-hump": 0.18, "nose/nose-width1": 0.25, "nose/nose-point": 0.05, "nose/nose-scale-vert": -0.15,
+               "eyes/eye-scale": 0.25, "eyes/eye-height2": -0.10, "eyes/eye-corner2": 0.05, "eyebrows/eyebrows-trans": -0.35, "forehead/forehead-scale-vert": -0.25, "mouth/mouth-scale-horiz": 0.30, "mouth/mouth-upperlip-volume": -0.25, "mouth/mouth-angles": -0.15}
+    look = dict(skin="#cf9068", muscle=1.0, limb_muscle=1.7, face_shine=0.45, cavity=0.65, face_cavity=0.9, shine=0.40, stubble=0.62, stubble_color="#43342b", stubble_grain=0.22, roughness=0.5, shade="#8f5030", flush=0.12, blush=0.08, nose=0.10, liner=0.14, lower_liner=0.1, socket=0.30, lips="#a8644e", lips_amount=0.32,
+                brow={**soldier.male_brow("#2e1c10", 0.145, 0.08), "grain": 0.024, "tail": 0.35}, layers=[veins(0.75), sunlit, men.face_paint()])
+    p = soldier.body(source, aim, "champion", dict(muscle=1.12, weight=0.60, height=0.7, proportions=1.0, details=details), look, head=1.10, hands=1.24, feet=1.22, sole=0.024, seed=2, tall=2.0, lashes="",
+                     mood={"eyebrows-left-down": 0.30, "eyebrows-right-down": 0.30, "eye-left-slit": 0.12, "eye-right-slit": 0.12})
+    broaden(p, aim)
+    men.harden(p, jaw=0.65, cheeks=0.45, head=1.03)
     p.eye_bones()
     p.weapon_bones()
     trousers(p)
@@ -696,11 +732,11 @@ def acts(p, libraries):
     f = Fighter(p, libraries, 0.795)
     rest = f.rest
 
-    # Weight on the right leg, the arms hanging as loose as his back lets them, the sword beside him, the left fist half closed.
-    stand = change(rest, slant=squad.aslant, hips=(-0.020, -0.012, 0.0), turn=(8, 0, 4), spine=(-3, -4, -5), look=(2, 2, 0), shoulders=(-3, -4),
-                   left_foot=dict(at=(0.125, 0.045), yaw=26), right_foot=dict(at=(-0.08, -0.03), yaw=-14))
-    stand["shaft"] = squad.stood_easy(f, stand, out=9.5, ahead=3.0)
-    stand["left"] = squad.hanging_hand(f, stand, out=10.0, ahead=2.0, grip=0.6)
+    # Weight on the right leg, the chest up. The arms rest on the wings of his back, so they stand off below and the elbows stay bent; the sword beside him, the left fist half closed.
+    stand = change(rest, slant=squad.aslant, hips=(-0.020, -0.012, 0.0), turn=(8, 0, 4), spine=(-3, -5, -5), look=(2, 6, 0), shoulders=(-2, -3),
+                   left_foot=dict(at=(0.135, 0.045), yaw=26), right_foot=dict(at=(-0.098, -0.03), yaw=-18))
+    stand["shaft"] = squad.stood_easy(f, stand, out=14.0, ahead=7.0, bend=27.0, pole=(-0.9, 0.0, -1))
+    stand["left"] = squad.hanging_hand(f, stand, out=15.0, ahead=6.0, bend=30.0, grip=0.6, pole=(0.9, 0.0, -1))
 
     def idle(t, q):
         q = breathe(q, t, 4.6 / 2, 1.5, 0.0)

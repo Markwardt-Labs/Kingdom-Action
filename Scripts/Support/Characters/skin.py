@@ -253,7 +253,7 @@ class Painter:
                     turn = (angle - middle + math.pi) % (2 * math.pi) - math.pi
                     flat = [((math.radians(p[0]) - middle + math.pi) % (2 * math.pi) - math.pi, p[1]) for p in points]
                     d, t = curve_distance(turn * size + wobble, along * length + wobble, spline([(x * size, y * length) for x, y in flat], 24))
-                    line(d, width, strength * (1 - smoothstep(0.7, 1.0, np.abs(t * 2 - 1)) * 0.7), own)
+                    line(d, width, strength * self.look.get("limb_muscle", 1.0) * (1 - smoothstep(0.7, 1.0, np.abs(t * 2 - 1)) * 0.7), own)
         self.height += (bulge * 0.35 - groove) * 0.0045 * amount
         extra = (bulge * 0.6 - groove * 0.62) * amount
         self.relief = extra if self.relief is None else np.clip(self.relief + extra, -1.4, 1.2)
@@ -304,7 +304,7 @@ class Painter:
             up = smoothstep(1.25, 1.75, u) * smoothstep(-0.1, -1.2, v) * self.head * smoothstep(-0.25, 0.1, self.z)
             m = np.maximum(jaw * smoothstep(-0.3, 0.25, self.z), up) * (1 - soft)
             m = m * (1 - np.exp(-((u + 0.1) / 0.5) ** 2 - ((v + 1.4) / 0.5) ** 2))
-            grain = np.clip(0.75 + 0.5 * self.noise(self.c.p, 45), 0, 1)
+            grain = np.clip(0.75 + k.get("stubble_grain", 0.5) * self.noise(self.c.p, 45), 0, 1)
             self.tint(m * beard * grain, k.get("stubble_color", "#4a3226"))
         freckles = k.get("freckles", 0)
         if freckles:

@@ -34,13 +34,17 @@ Short hair and beards are not made of single locks but combed as one mass (`groo
 
 Long manes are drawn by `tresses.py`, with such a mass close to the head below them.
 
-Long hair that is to lie heavy, as the champion's, is made by `falls.py`: its locks are rooted at the brow and over the crown, share their waves with their neighbors, hang free beside the neck, and slide on over shoulders and back, above the skin and whatever is worn there. It goes with the head down to the neck and with the skin of the shoulders below it, so that a turning head never drags it through them. Only the ends hang on chains, which belong to the chest. A character with such hair needs a `TrunkGirth` small enough that the capsule stays below the hair at rest, or it is pushed off the back.
+Long hair that is to lie heavy, as the champion's, is made by `falls.py`: its locks are rooted over the crown, share their waves with their neighbors, hang free beside the neck, and slide on over shoulders and back, above the skin and whatever is worn there. It goes with the head down to the neck and with the skin of the shoulders below it, so that a turning head never drags it through them. Only the ends hang on chains, which belong to the chest. A character with such hair needs a `TrunkGirth` small enough that the capsule stays below the hair at rest, or it is pushed off the back.
 
 ## The women
 
 `women.py` holds what the women among the companions share: the figure, a face that each of them varies, the makeup, a mane that lies close to the skull, and the thong below their skirts. A character's script changes only what makes her herself. The reshaping of the face leaves the mouth level, so that the resting expression (`mood`) is all that shows on it, and `unfold` smooths the folds a smile would leave beside it, which make a young face look old. The picture of a thong is laid out by the width of the cloth at every height, so its bands follow the edges, and it repeats the colors and the material of the outfit.
 
 Hair is made while the arms are stretched out. What is to fall over the shoulder has to be guided in front of it or behind it, or it stays lying where the arm was.
+
+## The strong men
+
+`men.py` gives the champion and Ser Aldous what the base mesh's targets do not reach. `widen` carries shoulders and arms outward together with their joints: a chest this broad on ordinary shoulders leaves the arms hanging inside the ribs, however the pose holds them. The ribs follow, from nothing at the waist, and the skeleton is made anew. `harden` lays the bones of a man under the face, told on the base mesh so that they sit right on any head: a brow ridge, a jaw with corners, a square chin and a neck as wide as the jaw. Neither wears lashes or a line around the eyes, which make such a face look painted.
 
 ## Hands and clothes
 

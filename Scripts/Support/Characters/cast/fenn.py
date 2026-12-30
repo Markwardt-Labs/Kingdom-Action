@@ -5,11 +5,12 @@ import numpy as np
 
 import garments as g
 import groom
+import men
 import squad
 import surface
 from cast import soldier
 from finery import chain
-from fitting import press, rigid, soften, thinned
+from fitting import press, rigid, thinned
 from surface import lerp, smoothstep, sweep, unit
 
 steel, dull, blue, faded, gold, dark = "#9ea3ac", "#6d727b", "#3a5784", "#5f7ba6", "#b08c46", "#2f221a"
@@ -17,12 +18,15 @@ steel, dull, blue, faded, gold, dark = "#9ea3ac", "#6d727b", "#3a5784", "#5f7ba6
 
 def make(source, aim):
     p = soldier.body(source, aim, "fenn",
-                     dict(muscle=0.80, weight=0.60, height=0.66, proportions=0.85, age=0.40, details={
-                         "torso/torso-vshape": 0.4, "torso/torso-scale-horiz": 0.6, "torso/torso-scale-depth": 0.35, "torso/measure-shoulder-dist": 0.4, "arms/upperarm-muscle": 0.4, "neck/neck-scale-horiz": 0.4,
-                         "chin/chin-jaw-drop": 0.35, "chin/chin-width": 0.7, "chin/chin-prominent": 0.3, "head/head-square": 0.5, "head/head-rectangular": 0.4, "nose/nose-hump": 0.12, "nose/nose-scale-vert": -0.05, "nose/nose-point": 0.25, "nose/nose-width2": 0.1, "nose/nose-scale-depth": -0.15, "cheek/cheek-bones": 0.5, "cheek/cheek-volume": -0.15, "chin/chin-bones": 0.3,
-                         "eyes/eye-scale": 0.55, "eyes/eye-height2": 0.25, "eyes/eye-eyefold-angle": 0.2, "eyes/eye-bag": 0.1, "eyebrows/eyebrows-trans": -0.1, "forehead/forehead-scale-vert": 0.05}),
-                     dict(skin="#c78c66", stubble=0.8, stubble_color="#4a3426", blush=0.18, brow=soldier.male_brow("#402a1a", 0.165, 0.02, 0.2), layers=[squad.wrinkled(0.30, 0.18)]),
-                     eyes="#456382", head=1.08, hands=1.12, feet=1.04, tall=1.94, seed=3, sole=0.026)
+                     dict(muscle=0.86, weight=0.60, height=0.66, proportions=0.85, age=0.36, details={
+                         "torso/torso-vshape": 0.55, "torso/torso-scale-horiz": 0.6, "torso/torso-scale-depth": 0.35, "torso/measure-shoulder-dist": 0.6, "arms/upperarm-muscle": 0.5, "arms/upperarm-shoulder-muscle": 0.4, "neck/neck-scale-horiz": 0.8, "neck/neck-scale-depth": 0.4,
+                         "chin/chin-jaw-drop": 0.45, "chin/chin-width": 0.85, "chin/chin-prominent": 0.4, "chin/chin-bones": 0.5, "head/head-square": 0.65, "head/head-rectangular": 0.25, "cheek/cheek-bones": 0.4, "cheek/cheek-volume": -0.1,
+                         "nose/nose-hump": 0.25, "nose/nose-scale-vert": -0.10, "nose/nose-width1": 0.25, "nose/nose-scale-horiz": 0.10, "nose/nose-scale-depth": -0.05,
+                         "eyes/eye-scale": 0.15, "eyes/eye-height2": -0.05, "eyes/eye-eyefold-angle": -0.1, "eyes/eye-bag": 0.2, "eyebrows/eyebrows-trans": -0.30, "forehead/forehead-scale-vert": -0.10, "mouth/mouth-scale-horiz": 0.15}),
+                     dict(skin="#c4875f", stubble=0.8, stubble_color="#4a3426", stubble_grain=0.25, blush=0.08, nose=0.12, liner=0.14, lower_liner=0.1, socket=0.30, lips="#a5634f", lips_amount=0.30, face_cavity=0.9, shade="#8a5034",
+                          brow={**soldier.male_brow("#402a1a", 0.165, 0.06, 0.35), "grain": 0.024, "tail": 0.35}, layers=[squad.wrinkled(0.36, 0.26), men.face_paint(hollow=0.12, shadow=0.32)]),
+                     eyes="#456382", head=1.09, hands=1.12, feet=1.04, tall=1.94, seed=3, sole=0.026, lashes="", mood={"eyebrows-left-down": 0.10, "eyebrows-right-down": 0.10, "eye-left-slit": 0.10, "eye-right-slit": 0.10})
+    men.harden(p, brow=0.9, jaw=0.7, cheeks=0.4, neck=0.8, head=1.02)
     p.eye_bones()
     p.weapon_bones(squad.aslant)
     legs = soldier.trousers(p, "#5b4a3a", bag=0.018, top="hip+0.09", end=0.42, wrinkle=0.012)
@@ -53,7 +57,7 @@ tones = ("#1d120b", "#4a321f", "#8a6a48")
 
 def hair(p):
     """Thick brown hair swept back from the brow, cut short at the sides and the neck."""
-    line = ((0, 2.42), (12, 2.55), (22, 2.50), (30, 2.05), (36, 1.45), (41, 1.05), (45, 0.45), (48, -0.9), (56, -0.95), (59, 0.25), (68, 0.80), (86, 0.80), (97, 0.0), (106, -1.2), (119, -2.4), (150, -2.8), (180, -2.9))
+    line = ((0, 2.08), (12, 2.20), (22, 2.16), (30, 1.84), (36, 1.38), (41, 1.02), (45, 0.45), (48, -0.9), (56, -0.95), (59, 0.25), (68, 0.80), (86, 0.80), (97, 0.0), (106, -1.2), (119, -2.4), (150, -2.8), (180, -2.9))
 
     def comb(q):
         behind, top = smoothstep(95, 150, q.angle), smoothstep(1.6, 2.9, q.high)
@@ -62,8 +66,8 @@ def hair(p):
 
     def height(q):
         top = smoothstep(1.5, 3.0, q.high)
-        front = smoothstep(48, 18, q.angle) * smoothstep(2.2, 2.9, q.high)
-        return 0.0060 + 0.012 * top + 0.011 * front + 0.004 * smoothstep(110, 160, q.angle) * smoothstep(-3.0, 0.5, q.high)
+        front = smoothstep(48, 18, q.angle) * smoothstep(1.95, 2.7, q.high)
+        return 0.0060 + 0.012 * top + 0.015 * front + 0.004 * smoothstep(110, 160, q.angle) * smoothstep(-3.0, 0.5, q.high)
 
     mass = groom.crop(p, tones, line, comb, height, lock=0.013, depth=0.0042, reach=0.085, seed=9)
     groom.layers(p, mass, groom.swept(p), tones, ((2.45, 9, 58, 0.090, 0.0115, 0.0010), (1.1, 2.3, 22, 0.050, 0.0085, 0.0003), (-2.8, 0.9, 24, 0.042, 0.010, 0.0005)), seed=3)
@@ -102,8 +106,15 @@ def breastplate(p):
         return q + np.stack([ridge * 0, ridge * 0, ridge + belly], 1) + n * (dent + flange)[:, None]
 
     plate = p.shell(field, offset=off, smooth=30, least=0.013, shape=forge, material="steel", color=steel, wear=0.8, dirt=0.7)
-    for high in (0.0, -0.05):
-        soften(p, plate, (0.085, p.y("bust") + high, p.apex[2] + 0.02), 0.095, 60)
+    # Hammered steel spans the breast in one even plane on each side of the ridge and shows nothing of what lies below it.
+    q = plate.v.copy()
+    x, y = np.abs(q[:, 0]), q[:, 1] - p.y("bust")
+    even = smoothstep(0.012, 0.045, x) * smoothstep(0.215, 0.165, x) * smoothstep(-0.20, -0.12, y) * smoothstep(0.17, 0.09, y) * smoothstep(0.0, 0.05, q[:, 2] - p.joint["UpperChest"][2])
+    plate.smooth(500, 0.6, even)
+    plate.v[:, 2] += 0.014 * even
+    spots, normals, _ = p.body.nearest(plate.v)
+    plate.v += normals * np.maximum(0.007 - ((plate.v - spots) * normals).sum(1), 0)[:, None] * smoothstep(0, 0.3, even)[:, None]
+    plate.smooth(6, 0.5, even)
     rigid(plate, "UpperChest")
     p.trim(plate, width=0.016, thick=0.011, material="steel", color=dull, wear=0.9)
     body = surface.Body(plate.v, plate.f, plate.w)
