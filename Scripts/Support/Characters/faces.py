@@ -1,7 +1,8 @@
 """Gives a head the shape of a given face: control points of the skin are moved, a smooth field carries everything between them, and the small forms are planed away.
 
 Supports build.py and is not run directly. Needs numpy only. A face is a dict: "moves" names vertices of the base mesh and how far each goes in meters
-(those off the middle are mirrored), "still" the vertices that stay, "reach" how far a move is felt, and "smooth" the rounds of planing. "lower" shortens and tapers the face
+(those off the middle are mirrored), "still" the vertices that stay, "reach" how far a move is felt, and "smooth" the rounds of planing. "unfold" are rounds of planing for the folds
+that a smile leaves beside the mouth. "lower" shortens and tapers the face
 below the nose: pairs of a height above the base of the nose and, for "raise", how far that height goes up, for "narrow", the share of its width it loses. An open mouth is set right by "mouth": how far the
 "upper-teeth", "lower-teeth" and "tongue" are shifted, and "follow", the share of the lower teeth's way that the tongue goes with them.
 """
@@ -77,8 +78,8 @@ class Face:
         d[self.source.vertices_of("helper-tongue")] += lower * self.mouth.get("follow", 0.0)
 
 
-def planed(source, v, rounds, strength=0.6):
-    """Takes the small hollows and ridges out of cheeks, chin and forehead, and leaves lids, nose and lips as they are."""
+def planed(source, v, rounds, strength=0.6, unfold=0):
+    """Takes the small hollows and ridges out of cheeks, chin and forehead, and leaves lids, nose and lips as they are. Unfold are more rounds for the folds of a smile alone."""
     base = source.vertices
     cube = source.cubes["joint-l-eye"]
     eye = base[cube if isinstance(cube[0], int) else [i for a, b in cube for i in range(a, b + 1)]].mean(0)
@@ -91,6 +92,7 @@ def planed(source, v, rounds, strength=0.6):
 
     share = head * smoothstep(0.35, 0.75, base[:, 2])
     keep = np.maximum.reduce([oval(1.0, 0.0, 0.72, 0.36), oval(0.0, -0.8, 1.1, 1.4), oval(0.0, -2.42, 0.95, 0.42)])
+    fold = share * oval(0.86, -1.85, 0.46, 0.72) * (1 - oval(0.0, -2.42, 0.82, 0.3)) * (1 - oval(0.0, -1.35, 0.5, 0.55))
     share = share * (1 - keep)
     quads = source.faces[source.faces_of("body")]
     edges = np.unique(np.sort(np.concatenate([quads[:, [0, 1]], quads[:, [1, 2]], quads[:, [2, 3]], quads[:, [3, 0]]]), 1), axis=0)
@@ -98,12 +100,13 @@ def planed(source, v, rounds, strength=0.6):
     count = np.zeros(len(v))
     np.add.at(count, edges.reshape(-1), 1)
     out = v.copy()
-    for _ in range(rounds):
+    for turn in range(rounds + unfold):
+        now = share if turn < rounds else fold
         # One step towards the neighbors and one a little farther back, so that the head keeps its size.
         for step in (strength, -strength * 1.04):
             total = np.zeros_like(out)
             np.add.at(total, edges[:, 0], out[edges[:, 1]])
             np.add.at(total, edges[:, 1], out[edges[:, 0]])
             off = np.where(count[:, None] > 0, total / np.maximum(count, 1)[:, None] - out, 0)
-            out = out + off * (step * share)[:, None]
+            out = out + off * (step * now)[:, None]
     return out

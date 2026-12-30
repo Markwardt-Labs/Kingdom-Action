@@ -6,9 +6,9 @@ import numpy as np
 import garments as g
 import surface
 import tresses
-from cast.aurelia import briefs, woman
-from fitting import both_sides, buckled, bump, fluff, hanging, hoop, relief, scales, soften, tuck
+from fitting import both_sides, buckled, bump, fluff, hanging, hoop, jiggle_bones, relief, scales, soften, tuck
 from surface import catmull, lerp, polygon_field, smoothstep, sweep, unit
+from women import crown, drape, dressed, face, figure, makeup, shape_of_face, small_cloth, thong, woman
 
 leather, dark, steel, brass = "#6e3b20", "#4c2715", "#b4b6bd", "#c8963c"
 
@@ -29,17 +29,19 @@ def freckles(painter):
 
 def make(source, aim):
     p = woman(source, aim, "kessa",
-              dict(muscle=0.92, weight=0.53, height=0.62, cup=1.0, firmness=0.95, details={
-                  "torso/torso-scale-horiz": 0.35, "torso/measure-shoulder-dist": 0.35, "arms/upperarm-muscle": 0.55, "arms/upperarm-shoulder-muscle": 0.4, "arms/lowerarm-muscle": 0.4, "legs/upperleg-muscle": 0.45, "legs/lowerleg-muscle": 0.4,
-                  "hip/hip-scale-horiz": 0.35, "legs/measure-thigh-circ": 0.75, "legs/measure-calf-circ": 0.4, "torso/measure-waist-circ": -0.25, "stomach/stomach-tone": 1.0, "neck/neck-scale-horiz": 0.05,
-                  "eyes/eye-scale": 1.1, "eyes/eye-height2": 0.4, "eyes/eye-corner2": 0.3, "nose/nose-scale-horiz": -0.45, "nose/nose-point": 0.2, "nose/nose-hump": -0.7, "nose/nose-curve": -0.3, "nose/nose-volume": -0.25, "mouth/mouth-scale-horiz": 0.35, "mouth/mouth-lowerlip-volume": 0.45, "mouth/mouth-upperlip-volume": 0.45,
-                  "chin/chin-width": -0.35, "chin/chin-height": -0.15, "cheek/cheek-bones": 0.55, "cheek/cheek-volume": 0.25, "head/head-oval": 0.4, "head/head-age": -0.6, "head/head-fat": -0.4, "mouth/mouth-laugh-lines": -0.8, "mouth/mouth-angles": 0.7, "mouth/mouth-cupidsbow": 0.3, "forehead/forehead-scale-vert": -0.35, "eyebrows/eyebrows-angle": 0.35}),
-              dict(skin="#e0a37e", brow=dict(color="#7c2f12", width=0.13, slant=0.4, line=[(-0.6, 0.80), (-0.2, 0.95), (0.3, 0.99), (0.88, 0.66)]), lips="#c4574a", lips_amount=0.85, blush=0.5, nose=0.3, freckles=0.5, freckle_color="#a04e26", eyeshadow="#9a5a40", eyeshadow_amount=0.25, socket=0.08,
-                   muscle=0.65, muscle_parts=("collar", "belly", "ribs", "back", "limbs"), cavity=0.5, layers=[freckles]),
-              eyes="#5f9a4c", tall=1.79, sole=0.024, hands=1.06, mood={"Smile": 0.4, "Teeth": 0.28, "Open": 0.08})
+              dict(muscle=0.8, weight=0.46, height=0.66, cup=1.0, firmness=1.0, details={
+                  **figure, "torso/torso-scale-horiz": 0.15, "torso/measure-shoulder-dist": 0.25, "arms/upperarm-muscle": 0.3, "arms/upperarm-shoulder-muscle": 0.25, "arms/lowerarm-muscle": 0.2, "legs/upperleg-muscle": 0.3, "legs/lowerleg-muscle": 0.25,
+                  "legs/measure-thigh-circ": 0.25, "legs/measure-calf-circ": 0.0, "stomach/stomach-tone": 1.0, "neck/neck-scale-horiz": -0.2,
+                  **face, "chin/chin-width": -0.35, "chin/chin-prominent": 0.12, "nose/nose-point": 0.15, "nose/nose-curve": -0.2, "eyes/eye-corner2": 0.12, "eyebrows/eyebrows-angle": 0.16,
+                  "mouth/mouth-scale-horiz": 0.3, "mouth/mouth-angles": 0.05, "mouth/mouth-lowerlip-volume": 0.5}),
+              dict(skin="#e0a37e", brow=dict(color="#6e2a10", width=0.1, amount=0.95, grain=0.006, tail=0.3, line=((-0.64, 0.68), (-0.22, 0.8), (0.32, 0.88), (0.92, 0.68))), lips="#b84a40", lips_amount=0.88, lips_rough=0.5, blush=0.16, nose=0.2, freckles=0.5, freckle_color="#a04e26",
+                   eyeshadow="#6a3424", eyeshadow_amount=0.35, liner=1.0, lower_liner=0.6, side_teeth=0.2, socket=0.05, face_shine=0.2, face_cavity=0.35, muscle=0.5, muscle_parts=("collar", "belly", "ribs", "back", "limbs"), cavity=0.5,
+                   layers=[freckles, makeup(lid="#4a2418", brow_bone="#7a4028", below="#5a3022", lip="#6a2018", lip_edge="#80302a", smoke=0.7, wing=0.7)]),
+              eyes=dict(iris="#4f9a48", radius=0.58, sclera="#ddd2cc"), head=1.03, tall=1.87, sole=0.024, hands=1.04, mood={"Smile": 0.42, "Teeth": 0.42, "eyebrows-left-up": 0.4}, sculpt={**shape_of_face, "unfold": 14})
     p.own_expressions = {"Wink": {"eye-left-closure": 1.12, "mouth-corner-puller": 0.7}}
     p.eye_bones()
     p.weapon_bones()
+    dressed(p)
     top(p)
     skirt(p)
     arms(p)
@@ -49,12 +51,13 @@ def make(source, aim):
     p.loose_below = p.y("chin")
     mane(p)
     axe(p)
+    jiggle_bones(p)
     return p
 
 
 def top(p):
     """Two cups of steel scales on leather, held by straps around neck and back and laced in the middle."""
-    shape = [(9.5, "under+0.012"), (10.5, "bust-0.005"), (17, "bust+0.05"), (27, "bust+0.105"), (35, "bust+0.122"), (45, "bust+0.095"), (62, "bust+0.045"), (80, "bust-0.005"), (86, "under+0.012"), (66, "under-0.006"), (30, "under-0.008")]
+    shape = [(9.5, "under+0.012"), (10.5, "bust-0.005"), (17, "bust+0.038"), (26, "bust+0.072"), (32, "bust+0.084"), (41, "bust+0.064"), (57, "bust+0.018"), (76, "bust-0.024"), (86, "under+0.008"), (66, "under-0.006"), (30, "under-0.008")]
     field = p.torso(shape)
     points = [(math.radians(a) * 0.15, p.y(b)) for a, b in shape]
     s = p.shell(field, offset=0.0075, smooth=12, least=0.004, material="steel", color="#5e626c", wear=0.2)
@@ -65,8 +68,8 @@ def top(p):
     p.trim(s, width=0.019, thick=0.013, lift=0.0065, material="leather", color=leather, wear=0.7)
     # From the upper tip of each cup a strap runs around the neck, with a ring where it is fastened.
     for sign in (1, -1):
-        a = math.radians(35) * sign
-        tip = p.spine(p.y("bust+0.118"))
+        a = math.radians(32) * sign
+        tip = p.spine(p.y("bust+0.080"))
         tip = tip + np.array([math.sin(a), 0, math.cos(a)]) * p.body.outer(tip, (math.sin(a), 0, math.cos(a)), 0.4)
         nape = p.spine(p.y("neck+0.012")) + np.array([0, 0, -0.2])
         shoulder = np.array([0.074 * sign, p.y("neck-0.005"), 0.012])
@@ -121,10 +124,18 @@ def lion(x, y):
     return (0.25 + rim + np.maximum(mane, 0) + face + brow + eyes + nose + muzzle + mouth + jaw + fangs + ears) * 0.0115
 
 
+def studded(d):
+    """Rows of small brass studs on the leather, as on her belt."""
+    for y in np.linspace(0.08, 0.92, 9):
+        for x in (0.36, 0.5, 0.64) if y > 0.4 else (0.5,):
+            d.disc((x, y), 0.026, "#2c150b")
+            d.disc((x, y + 0.004), 0.019, brass, metal=True)
+
+
 def skirt(p):
     """The studded belt with the lion and the straps in front and behind."""
-    briefs(p, dark, "hip+0.088", front=0.05, back=0.08, material="leather")
     top = lambda a: p.y("hip+0.078") - 0.05 * np.cos(np.radians(a)) ** 3 * (np.abs(a) < 90) + 0.012 * smoothstep(60, 100, np.abs(a))
+    thong(p, top, small_cloth("kessa_thong", dark, leather, brass, patterned=studded), dict(material="leather", color="#7a4325"), material="leather", contrast=0.9)
     b = g.belt(p, top, width=0.074, thick=0.009, lift=0.007, count=96, material="leather", color=leather, wear=0.8)
     tuck_line = np.array([0, 1.0, 0])
     for edge, size, tone in ((0.039, 0.011, dark), (0.0, 0.006, "#3a1d10"), (-0.039, 0.011, dark)):
@@ -178,55 +189,20 @@ def boots(p):
 
 
 def mane(p):
-    """A mountain of red ringlets that stands around the head and falls behind the arms to the waist and in front of the shoulders to the bust."""
-    t = tresses.Tresses(p, "#a8340f", tip="#cf5a20", root="#7a240c", seed=5, cap=0.7, vary=0.1, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (39, 38, 32, 22, 5, -8, 4, -14, -36, -42)))
-    r = t.r
-    heights = np.array([0.98, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.68, 1.75, 1.82])
-    sizes = np.array([0.18, 0.25, 0.30, 0.335, 0.345, 0.325, 0.295, 0.26, 0.21, 0.13])
-
-    def fall(a, end, full, start):
-        """The hanging part of a lock: around the head it stands off, at the shoulder it passes in front of or behind the arm."""
-        s, a = np.sign(a), abs(a)
-        rest = r.uniform(42, 58) if a < 66 else max(a, r.uniform(108, 130))
-        phase, swing = r.uniform(0, 6.28), r.uniform(2, 7)
-        out = []
-        for i, y in enumerate(np.arange(start, end - 0.03, -0.085)):
-            turn = math.radians(lerp(a, rest, smoothstep(1.60, 1.42, y)) + swing * math.sin(i * 1.1 + phase))
-            size = np.interp(y, heights, sizes) * full * (1.0 if a >= 66 else lerp(0.95, 0.78, smoothstep(1.6, 1.4, y))) * lerp(1, 0.84, smoothstep(140, 175, math.degrees(turn)))
-            size *= 1 + 0.05 * math.sin(i * 1.7 + phase * 2)
-            c = p.spine(min(y, 1.5))
-            out.append(np.array([math.sin(turn) * size * s, y, c[2] * 0.6 + math.cos(turn) * size]))
-        return np.array(out)
-
-    def drawn(count, front, full, jitter, low=None, lift=1.0):
-        """Guides from the whole head out to the shape of the mane."""
-        for q in t.h.roots(count, jitter=0.3, margin=3, front=front, low=low):
-            az, el = (x[0] for x in t.h.angles(q[None]))
-            s = 1 if q[0] > 0 else -1
-            az = abs(az)
-            goal = np.clip(lerp(50, 176, np.clip((az - 10) / 165, 0, 1) ** 0.85) + r.normal() * 9, 50, 179)
-            size = full * lerp(0.62, 1.0, smoothstep(-10, 48, el)) * r.uniform(1 - jitter, 1 + jitter * 0.6)
-            end = np.interp(goal, (50, 70, 90, 130, 180), (1.30, 1.27, 1.17, 1.07, 1.03)) + 0.16 * smoothstep(40, -20, el) + r.normal() * 0.035
-            rise = 0.075 * size * lift * smoothstep(-15, 50, el) + 0.012
-            path = [(s * az, el, 0.0), (s * lerp(az, goal, 0.25), max(el * 0.97 + 2, 5), rise * 0.75), (s * lerp(az, goal, 0.7), lerp(el, 25, 0.45), rise * 1.35)]
-            t.guide(np.concatenate([t.on_head(path), fall(s * goal, end, size, min(1.66, 1.60 + 0.1 * smoothstep(0, 60, el)))]))
-
-    # Below lies a dark soft body of hair, over it the ringlets.
-    drawn(46, 34, 0.78, 0.1, lift=0.45)
-    t.swing((180, 138, -138, 58, -58), joints=5, least=0.3)
-    t.clumps(children=(1, 0, 0), widths=(0.1, 0, 0), wave=0.03, wave_length=0.24, segments=(13, 1, 1), sides=(8, 4, 3), shades=(0.55, 1, 1))
+    """A mass of red ringlets: smooth over the crown, winding from the temples down, falling behind the arms to the waist and in front of the shoulders to the bust."""
+    shoulder = p.joint["LeftUpperArm"]
+    t = tresses.Tresses(p, "#b23a10", tip="#c9551f", root="#7a240c", seed=5, cap=0.95, vary=0.08, line=((0, 8, 25, 45, 60, 72, 80, 92, 105, 130, 180), (45, 40, 39, 33, 20, 4, -10, 4, -14, -36, -42)),
+                        obstacles=[(shoulder, (0.1, 0.1, 0.105)), (shoulder * (-1, 1, 1), (0.1, 0.1, 0.105))])
+    t.cover.looks["least_light"] = 0.75
+    comb = tresses.parted(part=0.012, side=0.75, back=0.7)
+    # Below lies the body of the mane in broad waves, over it the ringlets.
+    drape(t, comb, dict(wave=0.036, wave_length=0.13, swell=0.2), length=0.8, body=58, bloom=0.13)
+    t.swing((180, 145, -145, 108, -108, 70, -70), joints=6, least=0.4, below=t.h.eye[1] - 0.15 * t.h.scale)
+    t.clumps(children=(1, 2, 1), widths=(0.062, 0.036, 0.016), spread=0.045, wave=0.034, wave_length=0.13, swell=0.3, turn=0.25, flat=(0.34, 0.46, 0.6), sides=(6, 5, 4), segments=(34, 30, 24), pinch=0.25, near=0.6, crowd=1.2, shades=(0.8, 0.95, 1.05), loose=0.012, taper=(0.3, 0.12))
     t.guides = []
-    drawn(120, 4, 1.0, 0.16)
-    # The crown is what the camera of the game looks at.
-    drawn(44, 0, 0.92, 0.12, low=48)
-    t.curls(count=1, width=0.040, radius=0.023, pitch=0.098, sides=4, flat=0.62, vary=0.5, shades=(0.78, 1.2), detail=7.5, tip=0.3, least=0.004)
-    # Small curls along the forehead and before the ears.
-    t.guides = []
-    for s, a, el, over, drop in ((1, 6, 44, 26, 0.10), (1, 20, 41, 26, 0.13), (1, 36, 37, 24, 0.16), (1, 52, 28, 16, 0.17), (-1, 2, 45, 30, 0.12), (-1, 16, 42, 26, 0.10), (-1, 30, 39, 26, 0.15), (-1, 48, 30, 18, 0.17), (1, 66, 14, 8, 0.2), (-1, 66, 14, 8, 0.2)):
-        path = t.on_head([(s * a, el, 0.0), (s * (a + over * 0.3), el + 9, 0.026), (s * (a + over * 0.8), el + 2, 0.044), (s * (a + over), el - 14, 0.05)])
-        last = path[-1]
-        t.guide(np.concatenate([path, [last + (s * 0.008, -drop * 0.5, 0.0), last + (s * 0.014, -drop, -0.004)]]))
-    t.curls(count=1, width=0.022, radius=0.0125, pitch=0.055, sides=5, flat=0.65, vary=0.25, shades=(0.95, 1.2), detail=8, tip=0.2, least=0.002)
+    drape(t, comb, {}, length=0.78, body=52, bloom=0.17, volume=1.5)
+    t.curls(count=1, width=0.024, radius=0.022, pitch=0.075, sides=4, flat=0.6, vary=0.35, shades=(0.85, 1.25), detail=7, tip=0.25, least=0.004, near=0.35, swell=0.09)
+    crown(t, wave=1.6, fall=0.8)
     t.add()
 
 

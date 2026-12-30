@@ -36,6 +36,12 @@ Long manes are drawn by `tresses.py`, with such a mass close to the head below t
 
 Long hair that is to lie heavy, as the champion's, is made by `falls.py`: every lock starts on the combed mass, runs flat over the head, hangs free beside the neck, and slides on over shoulders and back, above the skin and whatever is worn there. It goes with the head down to the neck and with the skin of the shoulders below it, so that a turning head never drags it through them. Only the ends hang on chains, which belong to the chest. A character with such hair needs a `TrunkGirth` small enough that the capsule stays below the hair at rest, or it is pushed off the back.
 
+## The women
+
+`women.py` holds what the women among the companions share: the figure, a face that each of them varies, the makeup, a mane that lies close to the skull, and the thong below their skirts. A character's script changes only what makes her herself. The reshaping of the face leaves the mouth level, so that the resting expression (`mood`) is all that shows on it, and `unfold` smooths the folds a smile would leave beside it, which make a young face look old. The picture of a thong is laid out by the width of the cloth at every height, so its bands follow the edges, and it repeats the colors and the material of the outfit.
+
+Hair is made while the arms are stretched out. What is to fall over the shoulder has to be guided in front of it or behind it, or it stays lying where the arm was.
+
 ## Hands and clothes
 
 The grip of a sword lies aslant in the fist, since a blade held straight across the hand bends the wrist whenever it hangs or points. A pose names that angle (`slant`): most when the blade hangs, least when it is raised.
@@ -60,6 +66,6 @@ Somebody with `HasFlowingSkirt` has lighter, looser springs on the panels that h
 
 ## What bounces
 
-A body with `Jiggle_` bones (the bust and the seat of Aurelia) has them moved by `Jiggle`, each as a weight on a short spring (`Bounce`). It lags when the body changes its speed and not while the speed is steady, has no pull of its own, so the shape at rest is the modelled one, and stays within a few centimeters. It advances with the body, by the clock of its world. `jiggle_bones` in the scripts gives the bones their share of the skin, gives whatever lies on the skin the share of the skin below it so that the two cannot part, and leaves the middle of the chest still.
+A body with `Jiggle_` bones (the bust and the seat of the women) has them moved by `Jiggle`, each as a weight on a short spring (`Bounce`). It lags when the body changes its speed and not while the speed is steady, has no pull of its own, so the shape at rest is the modelled one, and stays within a few centimeters. It advances with the body, by the clock of its world. `jiggle_bones` in the scripts gives the bones their share of the skin, gives whatever lies on the skin the share of the skin below it so that the two cannot part, and leaves the middle of the chest still.
 
 Shadows of hair are off: on a face, the shadows of single locks look like dirt.

@@ -8,9 +8,9 @@ import garments as g
 import hair as hairs
 import surface
 import tresses
-from cast.aurelia import briefs, woman
-from fitting import both_sides, fluff, lips, relief, soften, thinned, tuck
+from fitting import both_sides, fluff, jiggle_bones, lips, relief, soften, thinned, tuck
 from surface import catmull, lerp, smoothstep, sweep, unit
+from women import dressed, face, figure, hairline, makeup, shape_of_face, small_cloth, thong, woman
 
 leather, dark, light, silver = "#5f3622", "#3f2418", "#764a30", "#b9bbc0"
 fur = dict(color="#c9b48c", tip="#d9c8a4", root="#ab9268", soft=0.9, sides=3, blunt=0.30)
@@ -18,16 +18,18 @@ fur = dict(color="#c9b48c", tip="#d9c8a4", root="#ab9268", soft=0.9, sides=3, bl
 
 def make(source, aim):
     p = woman(source, aim, "sigrun",
-              dict(cup=1.0, weight=0.5, muscle=0.66, height=0.6, details={
-                  "torso/torso-scale-horiz": 0.15, "hip/hip-scale-horiz": 0.35, "torso/measure-hips-circ": 0.25, "legs/measure-thigh-circ": 0.45, "torso/measure-waist-circ": -0.2, "stomach/stomach-tone": 0.7, "arms/upperarm-muscle": 0.2, "legs/upperleg-muscle": 0.2,
-                  "eyes/eye-scale": 1.0, "eyes/eye-height2": 0.05, "eyes/eye-corner2": 0.25, "nose/nose-scale-horiz": -0.4, "nose/nose-point": 0.3, "nose/nose-hump": -0.5, "nose/nose-curve": -0.3, "nose/nose-volume": -0.3, "mouth/mouth-scale-horiz": 0.25, "mouth/mouth-lowerlip-volume": 0.6, "mouth/mouth-upperlip-volume": 0.6,
-                  "mouth/mouth-angles": 0.6, "chin/chin-width": -0.4, "chin/chin-height": -0.15, "cheek/cheek-bones": 0.45, "cheek/cheek-volume": 0.35, "head/head-oval": 0.4, "head/head-age": -0.5, "forehead/forehead-scale-vert": -0.6, "eyebrows/eyebrows-angle": 0.35}),
-              dict(skin="#dc9a70", layers=[finery.bare_thighs()], brow=dict(color="#74441e", width=0.15, slant=0.4), lips="#cc5f58", lips_amount=0.85, blush=0.75, nose=0.45, eyeshadow="#8a5a44", eyeshadow_amount=0.3, socket=0.1, freckles=0.12, freckle_color="#b0603a"),
-              eyes="#3a78c0", heel=0.050, sole=0.016, tall=1.75, seed=15, mood={"Smile": 0.55})
+              dict(cup=1.0, firmness=1.0, weight=0.42, muscle=0.58, height=0.64, details={
+                  **figure, "stomach/stomach-tone": 0.55, "legs/measure-thigh-circ": 0.05,
+                  **face, "head/head-invertedtriangular": 0.12, "cheek/cheek-volume": 0.16, "chin/chin-width": -0.42, "nose/nose-point": 0.25, "nose/nose-curve": -0.25, "nose/nose-scale-vert": -0.12, "eyes/eye-corner2": 0.08, "eyes/eye-scale": 0.92, "eyebrows/eyebrows-angle": 0.1,
+                  "mouth/mouth-scale-horiz": 0.15, "mouth/mouth-angles": 0.0, "mouth/mouth-lowerlip-volume": 0.5, "mouth/mouth-upperlip-volume": 0.4}),
+              dict(skin="#e2a683", brow=dict(color="#74502a", width=0.088, amount=0.92, grain=0.005, tail=0.3, line=((-0.64, 0.7), (-0.22, 0.8), (0.32, 0.86), (0.92, 0.68))), lips="#bd5a56", lips_amount=0.8, lips_rough=0.5, blush=0.2, nose=0.22, eyeshadow="#6a4638", eyeshadow_amount=0.32, liner=1.0,
+                   lower_liner=0.55, side_teeth=0.2, socket=0.05, face_shine=0.2, face_cavity=0.35, freckles=0.1, freckle_color="#b0603a", layers=[makeup(lid="#4a3028", brow_bone="#7c5644", below="#5c4034", lip="#76302e", lip_edge="#8a3c3a", smoke=0.6, wing=0.55, cheeks=1.4), finery.bare_thighs()]),
+              eyes=dict(iris="#3f86cc", radius=0.6, sclera="#ddd4d0"), head=1.02, heel=0.050, sole=0.016, tall=1.80, seed=15, mood={"Smile": 0.36}, sculpt={**shape_of_face, "unfold": 14})
     p.own_expressions = {"Wink": {"eye-left-closure": 1.12, "mouth-corner-puller": 0.7}, "Blow": {"mouth-pursing": 0.8, "cheek-left-balloon": 0.9, "cheek-right-balloon": 0.9} if has(p, "cheek-left-balloon") else {"mouth-pursing": 1.0}}
     p.mouth = lips(p)
     p.eye_bones()
     p.weapon_bones()
+    dressed(p)
     top(p)
     necklace(p)
     b = belt(p)
@@ -38,6 +40,7 @@ def make(source, aim):
     p.loose_below = p.y("chin")
     mane(p)
     horn(p)
+    jiggle_bones(p)
     return p
 
 
@@ -54,7 +57,7 @@ def has(p, name):
 
 def top(p):
     """Two cups of brown leather edged with white fur, held by cords around neck and back and laced in the middle."""
-    shape = [(9.5, "under+0.014"), (11.5, "bust-0.004"), (19, "bust+0.05"), (28, "bust+0.095"), (35, "bust+0.112"), (45, "bust+0.090"), (62, "bust+0.045"), (80, "bust-0.004"), (87, "under+0.014"), (66, "under-0.006"), (30, "under-0.008")]
+    shape = [(9.5, "under+0.014"), (11.5, "bust-0.004"), (19, "bust+0.044"), (27, "bust+0.076"), (33, "bust+0.088"), (42, "bust+0.068"), (58, "bust+0.026"), (77, "bust-0.016"), (87, "under+0.014"), (66, "under-0.006"), (30, "under-0.008")]
     field = p.torso(shape)
     s = p.shell(field, offset=0.0072, smooth=12, least=0.004, material="leather", color=leather, wear=0.35, dirt=0.7, contrast=0.55, rough=0.5)
     tuck(p, field, 0.008)
@@ -80,8 +83,8 @@ def top(p):
     # Cords from the tips of the cups around the neck, and around the back.
     look = dict(material="leather", color=dark, wear=0.6)
     for sign in (1, -1):
-        a = math.radians(35) * sign
-        tip = p.spine(p.y("bust+0.108"))
+        a = math.radians(33) * sign
+        tip = p.spine(p.y("bust+0.084"))
         tip = tip + np.array([math.sin(a), 0, math.cos(a)]) * p.body.outer(tip, (math.sin(a), 0, math.cos(a)), 0.4)
         for k, (start, end) in enumerate(((-0.006, 0.0), (0.007, 0.012))):
             shoulder = np.array([(0.070 + end) * sign, p.y("neck-0.003"), 0.010 - end])
@@ -160,10 +163,17 @@ def runes(x, y):
     return (0.25 + 0.9 * ring(0.93, 0.05) + 0.7 * ring(0.53, 0.035) + 0.45 * notches + 0.5 * petals + 1.0 * boss + 0.25 * (1 - r ** 2)) * 0.0075
 
 
+def laced(d):
+    """Pale crossed stitches down the middle of the leather, like the lacing of her boots."""
+    for y in np.arange(0.06, 0.96, 0.1):
+        for way in (1, -1):
+            d.line([(0.5 - 0.11 * way, y), (0.5 + 0.11 * way, y + 0.08)], "#d9c8a4", 0.02)
+
+
 def belt(p):
     """A broad belt low on the hips, with three silver discs in front and studs all around."""
-    thinned(p, briefs(p, dark, "hip+0.075", front=0.048, back=0.08, side=0.05, material="leather", rough=0.6), 0.35)
     top = lambda a: p.y("hip+0.072") - 0.040 * np.cos(np.radians(a)) ** 3 * (np.abs(a) < 90) + 0.012 * smoothstep(60, 100, np.abs(a))
+    thong(p, top, small_cloth("sigrun_thong", leather, fur["color"], dark, metal=False, patterned=laced), dict(material="leather", color=light), material="leather", contrast=0.8)
     b = g.belt(p, top, width=0.060, thick=0.009, lift=0.006, count=96, material="leather", color=leather, wear=0.7)
     for e in (1, -1):
         p.add(sweep(b.path + (0, 0.0285 * e, 0) - b.out * 0.001, surface.circle(5, 0.0042), b.out, closed=True, weights=b.path_w, material="leather", color=dark, wear=0.7))
@@ -280,15 +290,18 @@ def boots(p):
 
 def mane(p):
     """Pale hair drawn back in loose waves into one great braid that falls over the right shoulder to the hip; curls stay out at the temples and at the neck."""
-    t = tresses.Tresses(p, "#d6a350", tip="#f0cf86", root="#94642e", seed=31, cap=0, vary=0.06, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (37, 36, 30, 18, 3, -9, 3, -15, -38, -44)))
+    t = tresses.Tresses(p, "#d6a350", tip="#f0cf86", root="#94642e", seed=31, cap=0, vary=0.06, line=((0, 8, 25, 45, 60, 72, 80, 92, 105, 130, 180), (44, 40, 38, 32, 19, 3, -9, 3, -15, -38, -44)))
     h, r = t.h, t.r
-    cap = h.cap(shade=0.85)
+    # The arms, which are stretched out while she is made, are left out of what the hair lies on.
+    h.body = finery.Bodies(p.limb_body("", "torso"), p.limb_body("", "head"))
+    cap = h.cap(shade=1.0)
     cap.looks["colors"] = np.broadcast_to(cap.looks["colors"], (len(cap.v), 3))[:1].mean(0)
     thinned(p, cap, 0.3)
     # Where the braid begins: below the right ear.
-    knot = t.on_head([(-112, -33, 0.040)])[0]
+    knot = t.on_head([(-112, -33, 0.030)])[0]
+    tied = [knot + (0.0, 0.004, 0.004), knot + (-0.006, -0.050, 0.004)]
     loose = []
-    for q in h.roots(54, jitter=0.3, margin=2):
+    for q in h.roots(64, jitter=0.3, margin=2):
         az, el = (float(x[0]) for x in h.angles(q[None]))
         right = q[0] < 0.004
         if not right and az < 84 and el > -5:
@@ -296,46 +309,41 @@ def mane(p):
             continue
         # Hair of the left side goes around the back of the head, that of the right side straight down.
         az, goal = (-az, -112.0) if right else (az, 248.0)
-        puff = 0.014 + 0.026 * smoothstep(5, 60, el) * r.uniform(0.7, 1.15) + (0.016 * smoothstep(-100, -50, az) if right else 0)
-        stops = [(az, el, 0.0)]
-        for s in (0.22, 0.48, 0.76):
+        puff = 0.010 + 0.005 * smoothstep(5, 60, el) * r.uniform(0.7, 1.15)
+        stops = [(az, el, -0.002)]
+        for s in (0.10, 0.28, 0.52, 0.76):
             dip = lerp(el, -33, s ** 1.35) + 12 * math.sin(s * math.pi) * smoothstep(30, -10, el)
-            stops.append((lerp(az, goal, s ** 0.9), min(dip, 86), puff * math.sin(min(s * 1.6, 1) * math.pi / 2) + 0.010))
-        path = np.concatenate([t.on_head(stops), [knot + r.normal(size=3) * 0.008, knot + (-0.006, -0.050, 0.004) + r.normal(size=3) * 0.006]])
-        t.guide(path, start=lerp(0.25, 0.45, smoothstep(60, 20, el)), spread=0.024, close=0.6)
+            stops.append((lerp(az, goal, s ** 0.9), min(dip, 86), puff))
+        path = np.concatenate([t.on_head(stops), [tied[0] + r.normal(size=3) * 0.006, tied[1] + r.normal(size=3) * 0.006]])
+        t.guide(path, start=lerp(0.25, 0.3, smoothstep(60, 20, el)), spread=0.026, close=0.6)
     # From the parting it falls over the temple and the ear.
-    for el, push in ((46, 0.000), (53, 0.004), (61, 0.006), (72, 0.004)):
+    for el, push in ((45, 0.000), (52, 0.002), (60, 0.004), (70, 0.004), (80, 0.004)):
         high = (el - 44) * 0.35
-        t.guide(np.concatenate([t.on_head([(-4, el, 0.0), (-26, lerp(el, 40, 0.5) + 4, 0.020 + push), (-56, 21 + high, 0.034 + push), (-80, -4 + high, 0.044 + push), (-102, -24 + high * 0.5, 0.044 + push)]), [knot + (0, 0.004, 0.006), knot + (-0.006, -0.050, 0.006)]]), start=0.10, spread=0.030, close=0.6)
-    t.clumps(children=(1, 2, 1), widths=(0.058, 0.035, 0.015), wave=0.013, wave_length=0.105, sides=(5, 4, 3), segments=(13, 13, 11), taper=(0.35, 0.5), loose=0.008, shades=(0.84, 1.0, 1.12))
+        t.guide(np.concatenate([t.on_head([(-1, el, -0.003), (-14, lerp(el, 47, 0.3) + 3, 0.009 + push), (-32, 38 + high, 0.011 + push), (-56, 21 + high, 0.012 + push), (-80, -4 + high, 0.013 + push), (-100, -22 + high * 0.5, 0.020 + push)]), tied]), start=0.14, spread=0.026, close=0.6)
+    hairline(t, dict(wave=0.007, wave_length=0.14))
+    t.clumps(children=(1, 2, 2), widths=(0.05, 0.030, 0.012), wave=0.007, wave_length=0.14, sides=(6, 5, 4), segments=(18, 17, 16), flat=(0.32, 0.42, 0.55), taper=(0.3, 0.5), loose=0.005, pinch=0.4, near=0.6, crowd=1.15, shades=(0.92, 1.02, 1.12))
     braid(p, h, knot)
-    # The left side stays open: waves that part over the forehead, cover the ear and end on the shoulder.
+    # The left side stays open: waves that leave the parting, follow the temple, cover the ear and end below the shoulder.
     t.guides = []
+
+    def fallen(path, drop, **more):
+        """Goes on from the head in a soft bow, in front of the shoulder or behind it but never onto it."""
+        last = path[-1]
+        way = np.array([-0.022, 0, 0.085]) if last[2] > h.center[2] - 0.055 else np.array([-0.030, 0, -0.035])
+        way = way * (np.sign(last[0]), 1, 1)
+        t.guide(np.concatenate([path, [last + way * 0.4 - (0, drop * 0.33, 0), last + way * 0.85 - (0, drop * 0.68, 0), last + way - (0, drop, 0)]]), **more)
+
     for az, el in loose:
-        aim = lerp(74, 104, smoothstep(0, 80, az)) + r.normal() * 5
-        path = t.on_head([(az, el, 0.0), (lerp(az, aim, 0.40), lerp(el, 12, 0.16), 0.022), (lerp(az, aim, 0.80), lerp(el, 4, 0.58), 0.034), (aim, min(-6, el - 18), 0.030), (aim + 3, -34, 0.026)])
-        last, drop = path[-1], r.uniform(0.09, 0.19)
-        out = unit(last - h.center) * (1, 0, 1)
-        t.guide(np.concatenate([path, [last + out * 0.012 - (0, drop * 0.5, 0), last + out * 0.016 - (0, drop, 0)]]), start=0.3)
-    for el, push, drop in ((46, 0.000, 0.13), (53, 0.004, 0.17), (61, 0.006, 0.20), (72, 0.004, 0.18)):
+        aim = lerp(80, 106, smoothstep(0, 80, az)) + r.normal() * 5
+        fallen(t.on_head([(az, el, -0.002), (lerp(az, aim, 0.15), el + 1, 0.009), (lerp(az, aim, 0.45), lerp(el, 12, 0.22), 0.012), (lerp(az, aim, 0.80), lerp(el, 4, 0.62), 0.013), (aim, min(-6, el - 18), 0.014), (aim + 3, -34, 0.018)]), r.uniform(0.16, 0.30), start=0.2)
+    for el, push, drop in ((45, 0.000, 0.24), (52, 0.002, 0.28), (60, 0.004, 0.32), (70, 0.004, 0.30), (80, 0.004, 0.28)):
         high = (el - 44) * 0.35
-        path = t.on_head([(4, el, 0.0), (26, lerp(el, 40, 0.5) + 4, 0.020 + push), (54, 20 + high, 0.036 + push), (74, -6 + high, 0.044 + push), (88, -30 + high * 0.6, 0.040 + push)])
-        last = path[-1]
-        out = unit(last - h.center) * (1, 0, 1)
-        t.guide(np.concatenate([path, [last + out * 0.014 - (0, drop * 0.5, 0), last + out * 0.010 - (0, drop, 0)]]), size=1.15, start=0.10)
-    for a, el, over, drop, size in ((112, -14, 4, 0.09, 1.0), (134, -28, 3, 0.09, 1.0), (158, -34, 2, 0.11, 0.9), (-8, 45, -56, 0.22, 0.7), (-24, 40, -44, 0.26, 0.8), (-44, 32, -30, 0.24, 0.8), (-62, 18, -14, 0.18, 0.7)):
-        path = t.on_head([(a, el, 0.0), (a + over * 0.35, el + 4, 0.026), (a + over * 0.75, el - 12, 0.046), (a + over, el - 34, 0.046)])
-        last = path[-1]
-        out = unit(last - h.center) * (1, 0, 1)
-        t.guide(np.concatenate([path, [last + out * 0.010 - (0, drop * 0.35, 0), last + out * 0.016 - (0, drop * 0.7, 0), last + out * 0.006 - (0, drop, 0)]]), size=size, start=0.3)
-    t.swing((75, 105, 150, -60), joints=3, least=0.22)
-    t.clumps(children=(1, 2, 2), widths=(0.040, 0.025, 0.012), spread=0.030, wave=0.020, wave_length=0.115, segments=(15, 14, 13), sides=(5, 4, 3), taper=(0.4, 0.15), loose=0.013, shades=(0.88, 1.04, 1.16))
-    for a, el, over, drop in ((7, 44, 40, 0.070), (-6, 45, -40, 0.080), (18, 42, 36, 0.085)):
-        path = t.on_head([(a, el, 0.0), (a + over * 0.3, el + 3, 0.022), (a + over * 0.8, el - 14, 0.026), (a + over, el - 34, 0.020)])
-        last = path[-1]
-        for k in range(3):
-            shift = r.normal(size=3) * 0.004
-            h.lock(np.concatenate([path + shift * np.linspace(0, 1, 4)[:, None], [last + shift + (0, -drop * 0.5, 0.004), last + shift * 2 - (0, drop, 0)]]), 0.0095, flat=0.6, segments=12, sides=4, wave=0.003, waves=1.5, taper=(0.4, 0.2), shade=1.1)
+        fallen(t.on_head([(1, el, -0.003), (14, lerp(el, 47, 0.3) + 3, 0.009 + push), (32, 38 + high, 0.011 + push), (54, 20 + high, 0.012 + push), (74, -6 + high, 0.014 + push), (88, -32 + high * 0.6, 0.018 + push)]), drop, start=0.14)
+    # Shorter waves at the nape, and one beside each temple that has come loose.
+    for a, el, over, drop, size in ((112, -14, 4, 0.14, 0.9), (134, -28, 3, 0.12, 0.9), (158, -34, 2, 0.11, 0.8), (-46, 32, -26, 0.24, 0.55), (-54, 25, -14, 0.18, 0.45), (48, 31, 14, 0.20, 0.45)):
+        fallen(t.on_head([(a, el, -0.002), (a + over * 0.3, el + 1, 0.010), (a + over * 0.75, el - 16, 0.014), (a + over, el - 40, 0.018)]), drop, size=size, start=0.25)
+    t.swing((48, 135, 165, -48), joints=4, least=0.22, below=h.eye[1] - 0.15 * h.scale)
+    t.clumps(children=(1, 2, 2), widths=(0.044, 0.027, 0.012), spread=0.030, wave=0.017, wave_length=0.15, swell=0.2, segments=(22, 20, 18), sides=(6, 5, 4), flat=(0.32, 0.42, 0.55), taper=(0.3, 0.12), loose=0.010, pinch=0.3, near=0.45, crowd=1.15, shades=(0.93, 1.03, 1.13))
     combed = [q for q in h.pieces if getattr(q, "braided", False)]
     hang = h.hang(t.chains)
     near = h.hang([p.braid_chain], blend=0.09)

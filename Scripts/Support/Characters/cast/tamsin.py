@@ -8,11 +8,11 @@ import garments as g
 import juggle
 import surface
 import tresses
-from cast.aurelia import briefs, woman
 from decals import Decal
-from fitting import hoop, tuck
+from fitting import hoop, jiggle_bones, tuck
 from skin import rgb
 from surface import Noise, catmull, lerp, smoothstep, sweep, unit
+from women import dressed, face, figure, makeup, shape_of_face, small_cloth, thong, woman
 
 teal, coral, mustard, gold, cream = "#17464c", "#b83c28", "#cf8d16", "#d8a238", "#c9bd9c"
 # How far the harpoon can fly from the hand, in meters.
@@ -26,16 +26,18 @@ def plain(look):
 
 def make(source, aim):
     p = woman(source, aim, "tamsin",
-              dict(cup=1.12, weight=0.52, muscle=0.62, height=0.5, firmness=0.95, details={
-                  "hip/hip-scale-horiz": 0.35, "legs/measure-thigh-circ": 0.2, "torso/measure-waist-circ": -0.3, "stomach/stomach-tone": 0.35,
-                  "eyes/eye-scale": 0.9, "eyes/eye-corner2": 0.45, "nose/nose-scale-horiz": 0.15, "nose/nose-width2": 0.3, "nose/nose-point": 0.2, "nose/nose-volume": -0.1, "mouth/mouth-lowerlip-volume": 0.95, "mouth/mouth-upperlip-volume": 0.85, "mouth/mouth-scale-horiz": 0.75,
-                  "chin/chin-width": -0.45, "cheek/cheek-bones": 0.75, "cheek/cheek-volume": 0.1, "head/head-oval": 0.6, "forehead/forehead-scale-vert": -0.1}),
-              dict(skin="#93522c", shade="#4a2212", brow=None, layers=[finery.brow("#17100c", 0.105, ((-0.62, 0.62), (-0.2, 0.84), (0.36, 0.98), (1.0, 0.70))), finery.bare_thighs()], lips="#7c3226", lips_amount=0.9, lips_rough=0.24, blush=0.30, blush_color="#a03c20", nose=0.12, eyeshadow="#3a1c12", eyeshadow_amount=0.55, socket=0.16, liner=1.0, liner_color="#0e0806", lower_liner=0.6,
-                   muscle=0.24, muscle_parts=("collar", "belly", "back", "limbs"), nails="#c8902c", shine=0.4),
-              eyes="#5a3416", heel=0.052, sole=0.014, tall=1.74, mood={"mouth-upward-retraction": 0.85, "Smile": 0.15, "eye-left-slit": 0.12, "eye-right-slit": 0.12})
+              dict(cup=1.0, firmness=1.0, weight=0.43, muscle=0.58, height=0.63, details={
+                  **figure, "hip/hip-scale-horiz": 0.52, "stomach/stomach-tone": 0.45,
+                  **face, "head/head-oval": 0.3, "cheek/cheek-bones": 0.12, "chin/chin-width": -0.42, "eyes/eye-corner2": 0.24, "nose/nose-scale-horiz": 0.02, "nose/nose-width2": 0.0, "nose/nose-width3": 0.15, "nose/nose-volume": -0.1, "nose/nose-point": 0.1, "eyebrows/eyebrows-angle": 0.24,
+                  "mouth/mouth-lowerlip-volume": 0.85, "mouth/mouth-upperlip-volume": 0.75, "mouth/mouth-scale-horiz": 0.32, "mouth/mouth-angles": 0.05}),
+              dict(skin="#8f5230", shade="#4a2212", brow=dict(color="#17100c", width=0.094, amount=0.98, grain=0.003, tail=0.28, line=((-0.64, 0.66), (-0.2, 0.8), (0.34, 0.92), (0.96, 0.7))), lips="#8a3a30", lips_amount=0.9, lips_rough=0.4, blush=0.12, blush_color="#a03c20", nose=0.08, eyeshadow="#3a1c12",
+                   eyeshadow_amount=0.45, socket=0.05, liner=1.0, liner_color="#0e0806", lower_liner=0.7, side_teeth=0.2, face_shine=0.3, face_cavity=0.38, muscle=0.24, muscle_parts=("collar", "belly", "back", "limbs"), nails="#c8902c", shine=0.4,
+                   layers=[makeup(lid="#24100c", brow_bone="#7a4a1e", below="#2c140e", blush="#a83c24", light="#d08a5c", shade="#4a2212", lip="#4a1812", lip_edge="#4e1c16", lip_light="#c8786a", crease="#5a2c1a"), finery.bare_thighs()]),
+              eyes=dict(iris="#6a4020", radius=0.6, sclera="#ddd4cc"), head=1.02, heel=0.052, sole=0.014, tall=1.79, mood={"mouth-corner-puller": 0.48, "mouth-elevation": 0.66, "mouth-depression": 0.26, "eye-left-slit": 0.12, "eye-right-slit": 0.12, "eyebrows-left-up": 0.3, "eyebrows-right-up": 0.2}, sculpt={**shape_of_face, "unfold": 14})
     p.own_expressions = {"Wink": {"eye-left-closure": 1.12, "mouth-corner-puller": 0.7}, "Laugh": {"mouth-open": 0.7, "mouth-corner-puller": 0.35, "eye-left-slit": 0.35, "eye-right-slit": 0.35, "eyebrows-left-up": 0.4, "eyebrows-right-up": 0.4}}
     p.eye_bones()
     p.weapon_bones()
+    dressed(p)
     armed(p)
     bodice(p)
     skirt(p)
@@ -44,6 +46,7 @@ def make(source, aim):
         hoop(p, s, radius=0.033, wire=0.0044, color=gold)
     p.loose_below = p.y("chin")
     braids(p)
+    jiggle_bones(p)
     return p
 
 
@@ -135,8 +138,8 @@ def low(a):
 
 def skirt(p):
     """The striped rag, the coral sash with its knot at the left hip, and the chain of coins and anchors."""
-    briefs(p, "#173f42", "hip+0.030", front=0.045, back=0.075, material="cloth")
     line = lambda a: p.y("hip") + low(a)
+    thong(p, lambda a: p.y("hip+0.030") * np.ones(np.shape(a)), small_cloth("tamsin_thong", cream, teal, gold, patterned=lambda d: [d.polygon([(0, y), (1, y), (1, y + 0.075), (0, y + 0.075)], "#1b5157") for y in np.arange(0.02, 1.0, 0.15)]), dict(material="gold", color=gold), material="cloth", contrast=0.7)
     look = dict(material="linen", decal=stripes("tamsin_skirt"), contrast=0.5, bump=0.35, folds=0.5)
 
     def length(u):
@@ -218,17 +221,17 @@ def boots(p):
 
 def braids(p):
     """The scarf over her head, and the many thin braids that come out from under it."""
-    t = tresses.Tresses(p, "#1d1412", tip="#2e1d14", root="#0c0807", seed=4, cap=0.7, vary=0.10, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (44, 43, 36, 22, 4, -10, 4, -14, -36, -42)),
+    t = tresses.Tresses(p, "#17100e", tip="#2a1a12", root="#0a0706", seed=4, cap=0.7, vary=0.10, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (44, 43, 36, 22, 4, -10, 4, -14, -36, -42)),
                         obstacles=[(p.joint["LeftUpperArm"], (0.095, 0.095, 0.10)), (p.joint["RightUpperArm"], (0.095, 0.095, 0.10))])
     h, r = t.h, t.r
     # The arms are left out of what the braids lie on.
     h.body = finery.Bodies(p.limb_body("", "torso"), p.limb_body("", "head"), p.limb_body("", "torso_legs"))
-    comb = tresses.parted(part=0.0, side=0.55, back=0.95, down=0.35)
-    t.grown(62, 0.98, comb, lift=0.35, volume=0.030, gravity=0.42, front=62, back=180, high=26, layers=0.12, messy=0.25, spread=0.25)
+    comb = tresses.parted(part=0.0, side=0.55, back=0.9, down=0.4)
+    t.grown(96, 0.94, comb, lift=0.15, volume=0.014, gravity=0.42, front=62, back=180, high=26, layers=0.12, messy=0.25, spread=0.25)
     # Some fall forward over the shoulders and beside the face.
     for s in (1, -1):
         for a, e, x, z, end in ((58, 22, 0.105, 0.125, 0.36), (66, 14, 0.125, 0.105, 0.52), (74, 6, 0.140, 0.085, 0.44), (52, 30, 0.088, 0.115, 0.22)):
-            path = t.on_head([(s * a, e, 0.004), (s * (a + 3), e - 18, 0.016), (s * (a + 4), e - 40, 0.018)])
+            path = t.on_head([(s * a, e, 0.004), (s * (a + 3), e - 18, 0.010), (s * (a + 4), e - 40, 0.012)])
             y = p.y("shoulder")
             chest = lambda q: np.array([q[0], q[1], finery.ahead(p, q[0], q[1], 0.022)[2]])
             fall = [chest((s * x, y - 0.02)), chest((s * (x + 0.006), y - 0.10)), chest((s * (x + 0.012), y - 0.10 - (end - 0.10) * 0.5)), chest((s * (x + 0.010), y - end))] if end > 0.3 else [chest((s * x, y - 0.03)), chest((s * (x + 0.006), y - end))]
@@ -240,12 +243,12 @@ def braids(p):
         turn = np.degrees(np.arctan2(q[:, 0] - h.center[0], q[:, 2] - h.center[2]))
         first = int(np.argmax(h.angles(q)[1] < np.array([scarf_edge(a) for a in turn]) + 7))
         t.guides[k] = (q[max(first, 0):], more)
-    t.swing((180, 145, -145, 105, -105, 35, -35), joints=6, least=0.3)
+    t.swing((180, 145, -145, 105, -105, 35, -35), joints=6, least=0.3, below=h.eye[1] - 0.15 * h.scale)
     beads = []
     for path, _ in t.guides:
         q = tresses.even(tresses.clear(h, surface.catmull(path, max(int(len(path) * 1.2), 16)), 0.010, t.obstacles), 3)
-        width = 0.0185 * r.uniform(0.85, 1.15)
-        c, wide = finery.plait(h, q, width=width, lump=0.0175, shade=r.uniform(0.85, 1.25))
+        width = 0.0125 * r.uniform(0.85, 1.15)
+        c, wide = finery.plait(h, q, width=width, lump=0.0145, shade=r.uniform(0.85, 1.25), flat=0.75)
         long = len(c)
         for share in sorted(r.uniform(0.35, 0.97, 2)):
             k = min(int(share * (long - 3)), long - 3)

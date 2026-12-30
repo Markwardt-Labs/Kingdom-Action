@@ -9,12 +9,12 @@ import groom
 import surface
 import tresses
 from cast import soldier
-from cast.aurelia import briefs
 from cast.hadric import guards
 from decals import Decal
 from fitting import fluff, follow, fringe, thinned, tuck
 from skin import curve_distance, source_joint
 from surface import catmull, lerp, smoothstep, sweep, unit
+from women import briefs
 
 hide, dark, tan, rust = "#59301b", "#341d0f", "#67391e", "#6a3019"
 moss, straw, brass, paint = "#35452a", "#645f2d", "#bf8e38", "#3f6d3a"

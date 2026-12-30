@@ -72,7 +72,7 @@ class Person:
         if sculpt:
             field = faces.Face(source, h.v, sculpt)
             self.sculpted = field, h.v.copy()
-            h.v = faces.planed(source, field.apply(h.v), sculpt["smooth"])
+            h.v = faces.planed(source, field.apply(h.v), sculpt["smooth"], unfold=sculpt.get("unfold", 0))
         h.ground()
         if heel:
             self.stand_on_heels(heel)

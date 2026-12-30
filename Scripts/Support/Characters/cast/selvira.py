@@ -7,25 +7,27 @@ import finery
 import garments as g
 import surface
 import tresses
-from cast.aurelia import briefs, woman
 from decals import Decal
-from fitting import tuck
+from fitting import jiggle_bones, tuck
 from surface import catmull, lerp, smoothstep, sweep, unit
+from women import crown, drape, dressed, face, figure, makeup, shape_of_face, small_cloth, thong, woman
 
 black, violet, gold, pale = "#1d1820", "#6a2590", "#d6a03c", "#e2b252"
 
 
 def make(source, aim):
     p = woman(source, aim, "selvira",
-              dict(cup=1.0, weight=0.52, muscle=0.55, height=0.6, details={
-                  "torso/torso-scale-horiz": 0.1, "hip/hip-scale-horiz": 0.45, "torso/measure-hips-circ": 0.35, "legs/measure-thigh-circ": 0.4, "torso/measure-waist-circ": -0.25,
-                  "eyes/eye-scale": 0.95, "eyes/eye-height2": 0.1, "eyes/eye-corner2": 0.45, "nose/nose-scale-horiz": -0.25, "nose/nose-point": 0.1, "nose/nose-volume": -0.25, "mouth/mouth-lowerlip-volume": 1.0, "mouth/mouth-upperlip-volume": 1.0, "mouth/mouth-scale-horiz": 0.25, "mouth/mouth-cupidsbow": 0.4,
-                  "chin/chin-width": -0.35, "chin/chin-height": 0.0, "cheek/cheek-bones": 0.7, "cheek/cheek-volume": 0.1, "head/head-oval": 0.4, "forehead/forehead-scale-vert": -0.3, "eyebrows/eyebrows-angle": 0.7}),
-              dict(skin="#d59466", brow=None, layers=[finery.brow("#1a1110", 0.10), finery.bare_thighs()], lips="#a8141f", lips_amount=1.0, lips_rough=0.22, blush=0.4, eyeshadow="#5a2a4a", eyeshadow_amount=0.62, socket=0.2, liner=1.0, liner_color="#120a0c", lower_liner=0.65, nails="#8e1626"),
-              eyes="#5a3018", heel=0.1, sole=0.014, tall=1.73, mood={"Smirk": 0.4, "Smile": 0.2, "Blink": 0.16})
+              dict(cup=1.0, firmness=1.0, weight=0.43, muscle=0.54, height=0.64, details={
+                  **figure,
+                  **face, "head/head-scale-vert": 0.0, "head/head-scale-horiz": -0.23, "chin/chin-width": -0.5, "chin/chin-height": -0.02, "cheek/cheek-bones": 0.14, "cheek/cheek-volume": 0.02, "eyes/eye-corner2": 0.34, "eyes/eye-height2": 0.36, "eyebrows/eyebrows-angle": 0.5, "nose/nose-scale-vert": 0.02,
+                  "mouth/mouth-lowerlip-volume": 0.72, "mouth/mouth-upperlip-volume": 0.62, "mouth/mouth-scale-horiz": 0.22, "mouth/mouth-cupidsbow": 0.6, "mouth/mouth-angles": -0.1}),
+              dict(skin="#d89a70", brow=dict(color="#1a1110", width=0.092, amount=0.98, grain=0.003, tail=0.26, line=((-0.66, 0.62), (-0.2, 0.8), (0.36, 0.97), (0.98, 0.7))), lips="#a8141f", lips_amount=1.0, lips_rough=0.35, blush=0.1, nose=0.1, eyeshadow="#4a2440", eyeshadow_amount=0.55, socket=0.06, liner=1.0,
+                   liner_color="#120a0c", lower_liner=0.8, side_teeth=0.2, face_shine=0.2, face_cavity=0.4, nails="#8e1626", layers=[makeup(lid="#3a1836", brow_bone="#6a2f62", below="#4a2440", blush="#b8404a", lip="#4a060e", lip_edge="#5a0a12", lip_light="#e06a66", wing=1.0), finery.bare_thighs()]),
+              eyes=dict(iris="#7a4a26", radius=0.58, sclera="#ddd2cc"), head=1.02, heel=0.1, sole=0.014, tall=1.80, mood={"Smirk": 0.7, "Blink": 0.24}, sculpt={**shape_of_face, "unfold": 14})
     p.own_expressions = {"Wink": {"eye-right-closure": 1.12, "mouth-corner-puller": 0.6}, "Haughty": {"eye-left-slit": 0.35, "eye-right-slit": 0.35, "eyebrows-left-up": 0.7, "eyebrows-right-up": 0.35, "mouth-corner-puller": 0.35}}
     p.eye_bones()
     p.weapon_bones()
+    dressed(p)
     bodice(p)
     collar(p)
     skirt(p)
@@ -33,8 +35,10 @@ def make(source, aim):
     arms(p)
     for s in (1, -1):
         finery.drop(p, s, "#6212a8", "#b050f0", gold=gold, size=1.15, glow=True)
+    p.loose_below = p.y("chin")
     mane(p)
     staff(p)
+    jiggle_bones(p)
     return p
 
 
@@ -104,10 +108,17 @@ def mirror(w):
     return out
 
 
+def scrolled(d):
+    """Golden scrolls on the black silk, as on her bodice."""
+    for way in (1, -1):
+        d.scroll((0.5 + 0.02 * way, 0.62), 0.13, gold, turn=way, angle=math.radians(90 - 40 * way), width=0.02)
+        d.line([(0.5, 0.05), (0.5 + 0.05 * way, 0.2), (0.5, 0.36), (0.5 + 0.05 * way, 0.5), (0.5, 0.6)], gold, 0.016, metal=True)
+
+
 def skirt(p):
     """The golden belt with its stone and the two pointed panels."""
-    briefs(p, "#17131a", "hip+0.088", material="gloss", rough=0.4)
     top = lambda a: p.y("hip+0.08") - 0.05 * np.cos(np.radians(a)) ** 3 * (np.abs(a) < 90) + 0.014 * smoothstep(60, 100, np.abs(a))
+    thong(p, top, small_cloth("selvira_thong", black, violet, gold, patterned=scrolled), dict(material="gold", color=gold), material="silk", contrast=0.5, rough=0.45)
     d = finery.filigree("selvira_belt", "#1b161c", gold, 2048, 256, size=0.26, step=0.8, line=0.06, seed=2)
     b = g.belt(p, top, width=0.052, thick=0.0085, lift=0.007, count=96, material="gloss", wear=0.6)
     belt_fit(b, d.save(), 3)
@@ -136,8 +147,8 @@ def skirt(p):
     picture = d.save()
     path = (b.path - np.array([0, 0.018, 0]) - b.out * 0.011, b.out)
     look = dict(material="silk", decal=picture, contrast=0.4, rough=0.55)
-    g.panel(p, "Front", (-31, 31), None, 0.37 * p.grown, flare=1.12, columns=21, rows=18, chains=2, joints=4, folds=1.5, fold_depth=0.008, path=path, hem=lambda u: 0.062 * np.abs(2 * u - 1), seed=1, **look)
-    g.panel(p, "Back", (131, 229), None, 0.66 * p.grown, flare=1.35, columns=27, rows=22, chains=3, joints=5, folds=2.4, fold_depth=0.018, path=path, hem=lambda u: 0.055 * np.abs(2 * u - 1), seed=2, **look)
+    g.panel(p, "Front", (-31, 31), None, 0.37 * p.grown, flare=1.12, columns=21, rows=18, chains=2, joints=4, folds=1.5, fold_depth=0.008, path=path, hem=lambda u: 0.062 * np.abs(2 * u - 1), seed=1, sways=True, **look)
+    g.panel(p, "Back", (131, 229), None, 0.66 * p.grown, flare=1.35, columns=27, rows=22, chains=3, joints=5, folds=2.4, fold_depth=0.018, path=path, hem=lambda u: 0.055 * np.abs(2 * u - 1), seed=2, sways=True, **look)
 
 
 def belt_fit(piece, picture, times):
@@ -173,12 +184,12 @@ def arms(p):
 
 
 def mane(p):
-    """Black curls in a great mass around face and shoulders, down to the waist."""
+    """Long black waves from a parting on her left: close to the head, falling behind the collar over shoulders and back to the waist."""
     shoulder = p.joint["LeftUpperArm"]
     nape = np.array([0, p.y("neck+0.012"), -0.075])
-    t = tresses.Tresses(p, "#1c1614", tip="#40302a", root="#0b0808", seed=8, cap=0.8, vary=0.12, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (37, 36, 30, 19, 4, -10, 4, -14, -36, -42)),
-                        obstacles=[(shoulder + (0.0, 0.0, 0.0), (0.105, 0.105, 0.115)), (nape, (0.13, 0.05, 0.085))])
-    comb = tresses.parted(part=0.02, side=0.7, back=0.9, down=0.15)
+    t = tresses.Tresses(p, "#1e1716", tip="#4a362e", root="#0d0a0a", seed=8, cap=0.55, vary=0.1, line=((0, 8, 25, 45, 60, 72, 80, 92, 105, 130, 180), (45, 40, 39, 33, 20, 4, -10, 4, -14, -36, -42)),
+                        obstacles=[(shoulder, (0.105, 0.105, 0.115)), (shoulder * (-1, 1, 1), (0.105, 0.105, 0.115)), (nape, (0.13, 0.05, 0.085))])
+    t.cover.looks["least_light"] = 0.35
     chin = p.marks["chin"]
 
     def behind(path):
@@ -188,35 +199,18 @@ def mane(p):
         q[:, 2] -= np.maximum(q[:, 2] + 0.045, 0) * low
         return tresses.even(q, 2)
 
-    def settle():
-        t.guides = [(behind(q), more) for q, more in t.guides]
-
-    t.grown(58, 0.74, comb, lift=0.5, volume=0.052, gravity=0.34, front=34, layers=0.38, messy=0.25, spread=0.2)
-    for s in (1, -1):
-        for a, start, out, end in ((6, 70, 0.030, 0.60), (14, 56, 0.032, 0.5), (24, 47, 0.028, 0.42), (34, 40, 0.022, 0.32)):
-            path = t.on_head([(s * a, start, 0.0), (s * (a + 14), start + 4, out), (s * (a + 38), start - 14, out * 1.5), (s * (a + 60), start - 42, out * 1.7), (s * (a + 76), start - 66, out * 1.7)])
-            last = path[-1]
-            path = np.concatenate([path, [last + (s * 0.025, -0.09, -0.04), last + (s * 0.045, -0.09 - end * 0.4, -0.07), last + (s * 0.06, -0.09 - end * 0.85, -0.07)]])
-            t.guide(path, size=0.95, spread=0.032, start=0.4)
-    settle()
-    t.swing((180, 145, -145, 105, -105), joints=6, least=0.4)
-    t.clumps(children=(1, 2, 0), widths=(0.078, 0.042, 0), wave=0.034, wave_length=0.16, sides=(5, 4, 3), segments=(26, 26, 1), taper=(0.25, 0.12), loose=0.015)
-    # Over it single curls that wind and stand off.
+    drape(t, tresses.parted(side=0.75, back=0.75), dict(wave=0.036, wave_length=0.16, swell=0.24), length=0.86, body=70, bloom=0.1)
+    t.guides = [(behind(q), more) for q, more in t.guides]
+    t.swing((180, 150, -150, 115, -115, 85, -85), joints=7, least=0.45, below=t.h.eye[1] - 0.15 * t.h.scale)
+    t.clumps(children=(1, 2, 2), widths=(0.06, 0.036, 0.016), spread=0.044, wave=0.036, wave_length=0.17, swell=0.36, turn=0.2, flat=(0.34, 0.46, 0.6), sides=(6, 5, 4), segments=(32, 28, 22), pinch=0.25, near=0.5, crowd=1.25, shades=(0.85, 1.0, 1.3), loose=0.012, taper=(0.3, 0.1))
+    crown(t, wave=1.2, fall=0.6)
+    # One lock falls over the brow, some in front of the ears.
     t.guides = []
-    t.grown(48, 0.74, comb, lift=0.3, volume=0.058, gravity=0.34, front=30, layers=0.42, messy=0.35, spread=0.25)
-    settle()
-    t.curls(count=1, width=0.040, radius=0.022, pitch=0.125, sides=4, flat=0.55, vary=0.3, shades=(0.9, 1.35), least=0.0)
-    # Some curls fall over the brow and in front of the ears.
-    t.guides = []
-    for s, a, start, end in ((1, 58, 24, 0.20), (-1, 58, 24, 0.24), (-1, 50, 32, 0.15), (1, 46, 36, 0.11)):
-        path = t.on_head([(s * a, start, 0.0), (s * (a + 6), start - 12, 0.02), (s * (a + 10), start - 30, 0.024)])
+    for s, a, start, end in ((1, 58, 24, 0.20), (-1, 58, 24, 0.24)):
+        path = t.on_head([(s * a, start, 0.0), (s * (a + 6), start - 12, 0.012), (s * (a + 10), start - 30, 0.014)])
         last = path[-1]
-        t.guide(np.concatenate([path, [last + (s * 0.006, -0.06, 0.006), last + (s * 0.002, -0.06 - end * 0.5, 0.02), last + (s * -0.004, -0.06 - end, 0.03)]]))
-    t.curls(count=1, width=0.024, radius=0.014, pitch=0.085, sides=4, flat=0.6, vary=0.2, shades=(0.9, 1.2))
-    t.guides = []
-    for a, points in ((6, ((-12, 50, 0.020), (-27, 40, 0.020), (-37, 24, 0.018), (-43, 10, 0.020))), (10, ((-6, 52, 0.026), (-22, 45, 0.026), (-34, 33, 0.022), (-46, 22, 0.024)))):
-        t.guide(t.on_head([(a, 52, 0.0), *points]))
-    t.curls(count=1, width=0.026, radius=0.008, pitch=0.09, sides=4, flat=0.5, vary=0.1, shades=(0.95, 1.1), least=0.002)
+        t.guide(np.concatenate([path, [last + (s * 0.004, -0.06, 0.004), last + (s * 0.002, -0.06 - end * 0.5, 0.016), last + (s * -0.004, -0.06 - end, 0.024)]]))
+    t.curls(count=1, width=0.018, radius=0.011, pitch=0.09, sides=4, flat=0.6, vary=0.2, shades=(0.9, 1.2))
     t.add()
 
 

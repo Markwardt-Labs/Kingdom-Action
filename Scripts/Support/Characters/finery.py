@@ -465,7 +465,7 @@ def wrap(p, height, angles, length, flare=0.05, folds=7, fold_depth=0.008, lift=
     return sheet(p, grid, weights, ("from", p.spine(p.y("hip"))), thick=thick, front=front, back=back, fit=fit)
 
 
-def plait(h, path, width=0.013, lump=0.013, taper=0.55, sides=5, shade=1.0, end=0.05):
+def plait(h, path, width=0.013, lump=0.013, taper=0.55, sides=5, shade=1.0, end=0.05, flat=0.42):
     """One thin braid along a path, drawn as a row of lumps that lie to the left and right in turn. Costs little, so that a head can carry many."""
     size = np.linalg.norm(np.diff(path, axis=0), axis=1).sum()
     count = max(int(size / lump), 6)
@@ -479,7 +479,7 @@ def plait(h, path, width=0.013, lump=0.013, taper=0.55, sides=5, shade=1.0, end=
     lumps = k % 2 == 1
     wide = width * lerp(1, taper, s) * np.minimum(1, (1 - s) / end * 0.8 + 0.2)
     c = c + side * (np.where(lumps, np.where(k % 4 == 1, 1, -1), 0) * wide * 0.12)[:, None]
-    piece = sweep(c, surface.circle(sides, 0.5, 0.42), up, scale=wide * np.where(lumps, 1.06, 0.74), caps=True, material="plain", surface="Hair")
+    piece = sweep(c, surface.circle(sides, 0.5, flat), up, scale=wide * np.where(lumps, 1.06, 0.74), caps=True, material="plain", surface="Hair")
     own = 1 + h.random.normal() * h.vary
     base = lerp(h.color, h.tip, smoothstep(0.3, 1.0, s)[:, None]) * np.where(lumps, 1.12, 0.45)[:, None] * own * shade
     around = np.tile(0.85 + 0.3 * np.maximum(np.sin(np.arange(sides) / sides * 2 * math.pi), 0), len(c))

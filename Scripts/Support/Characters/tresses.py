@@ -105,15 +105,15 @@ class Tresses:
         grow = smoothstep(0, swell, along) * self.hug(c, near)
         return c + side * (wave * grow * np.sin(a))[:, None] + up * (wave * rise * grow * np.sin(a + 1.3))[:, None]
 
-    def curled(self, path, radius, pitch, phase, turn=1, swell=0.06, tail=0.3, detail=9):
-        """Winds a path into a corkscrew. Detail counts the steps of one turn."""
+    def curled(self, path, radius, pitch, phase, turn=1, swell=0.06, tail=0.3, detail=9, near=1.0):
+        """Winds a path into a corkscrew. Detail counts the steps of one turn, near is how much of its width it has beside the head."""
         size = np.linalg.norm(np.diff(path, axis=0), axis=1).sum()
         count = max(int(size / pitch * detail), 12)
         c = surface.catmull(path, count)
         along = np.linspace(0, size, count)
         t, side, up = frames_of(c, self.h.center)
         a = 2 * math.pi * along / pitch * turn + phase
-        grow = smoothstep(0, swell, along) * lerp(1, 0.55, smoothstep(1 - tail, 1, along / size))
+        grow = smoothstep(0, swell, along) * lerp(1, 0.55, smoothstep(1 - tail, 1, along / size)) * self.hug(c, near)
         return c + side * (radius * grow * np.cos(a))[:, None] + up * (radius * grow * np.sin(a))[:, None]
 
     def swing(self, azimuths, joints=5, least=0.0, below=None):
@@ -152,12 +152,12 @@ class Tresses:
                     bright = shades[level] * own * lerp(0.94, 1.08, r.uniform())
                     h.lock(q, k["widths"][level] * k["size"] * r.uniform(0.85, 1.15), flat=flat[level], segments=segments[level], sides=sides[level], taper=(k.get("start", taper[0]), taper[1]), grow=0.1, shade=bright, crowd=crowd)
 
-    def curls(self, count=2, width=0.02, radius=0.02, pitch=0.075, spread=0.03, flat=0.75, sides=5, least=0.012, vary=0.3, shades=(0.78, 1.12), taper=(0.6, 0.1), close=0.7, detail=9, tip=0.0):
-        """Draws every guide as a few corkscrew curls."""
+    def curls(self, count=2, width=0.02, radius=0.02, pitch=0.075, spread=0.03, flat=0.75, sides=5, least=0.012, vary=0.3, shades=(0.78, 1.12), taper=(0.6, 0.1), close=0.7, detail=9, tip=0.0, near=1.0, swell=0.06):
+        """Draws every guide as a few corkscrew curls. Near is how much of their width they have beside the head, swell how far from the root they have grown to it."""
         h, r = self.h, self.r
         for path, more in self.guides:
             k = {**dict(count=count, size=1.0, radius=radius, pitch=pitch, width=width), **more}
-            c = clear(h, path, least + k["radius"], self.obstacles)
+            c = clear(h, path, least + k["radius"] * near, self.obstacles)
             c = even(c, 3)
             t, side, up = frames_of(c, h.center)
             s = np.linspace(0, 1, len(c))
@@ -166,7 +166,7 @@ class Tresses:
                 off = spread * k["size"] * lerp(1, close, s) * (0 if k["count"] == 1 else 1)
                 q = c + side * (math.cos(a) * off)[:, None] + up * ((math.sin(a) * 0.5 + 0.5) * off)[:, None]
                 q = q[: max(int(len(q) * r.uniform(0.8, 1.0)), 5)]
-                q = self.curled(q, k["radius"] * r.uniform(1 - vary, 1 + vary), k["pitch"] * r.uniform(1 - vary * 0.5, 1 + vary * 0.5), r.uniform(0, 6.28), 1 if r.uniform() < 0.5 else -1, detail=detail)
+                q = self.curled(q, k["radius"] * r.uniform(1 - vary, 1 + vary), k["pitch"] * r.uniform(1 - vary * 0.5, 1 + vary * 0.5), r.uniform(0, 6.28), 1 if r.uniform() < 0.5 else -1, detail=detail, near=near, swell=swell)
                 h.lock(q, k["width"] * k["size"] * r.uniform(0.8, 1.25), flat=flat, segments=len(q) - 1, sides=sides, taper=taper, tip=tip, grow=0.05, shade=r.uniform(*shades))
 
     def add(self):
