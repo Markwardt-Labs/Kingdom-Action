@@ -44,6 +44,7 @@ internal sealed partial class World : Node3D
     private readonly PhysicsRayQueryParameters3D ray = new() { CollisionMask = 1 };
     private float hold;
     private VaultArea? area;
+    private bool isAiry;
 
     /// <summary>A minion has died.</summary>
     public event Action<Foe>? Slain;
@@ -588,12 +589,20 @@ internal sealed partial class World : Node3D
         }
 
         VaultArea now = Seen ?? Shell.AreaOf(Hero.GlobalPosition);
+        bool isAiryNow = Airs.IsAiry(now, Hero.GlobalPosition.Y);
 
         if (now != area)
         {
             area = now;
+            isAiry = isAiryNow;
             Shell.Show(now);
-            Sky.Become(Airs.Of(now, Shell.State), seconds);
+            Sky.Become(Airs.Of(now, Shell.State, Hero.GlobalPosition.Y), seconds);
+        }
+        else if (isAiry != isAiryNow)
+        {
+            // Within one part it comes in slowly, as he climbs.
+            isAiry = isAiryNow;
+            Sky.Become(Airs.Of(now, Shell.State, Hero.GlobalPosition.Y), seconds * 3);
         }
     }
 }

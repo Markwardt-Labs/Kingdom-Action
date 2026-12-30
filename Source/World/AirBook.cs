@@ -75,7 +75,10 @@ internal sealed class AirBook
     public Air Chamber { get; } = new() { Ambient = new Color(0.6f, 0.53f, 0.76f), AmbientEnergy = 0.9f, Dust = 0.01f, DustColor = new Color(0.65f, 0.6f, 0.95f), Exposure = 1.35f, Echo = 0.85f };
 
     /// <summary>The rough tunnels of the masons.</summary>
-    public Air Tunnels { get; } = new() { Ambient = new Color(0.62f, 0.55f, 0.6f), AmbientEnergy = 0.95f, Dust = 0.008f, DustColor = new Color(0.85f, 0.68f, 0.55f), Exposure = 1.35f, Echo = 0.5f };
+    public Air Tunnels { get; } = new() { Ambient = new Color(0.56f, 0.54f, 0.7f), AmbientEnergy = 0.95f, Dust = 0.008f, DustColor = new Color(0.85f, 0.68f, 0.55f), Exposure = 1.35f, Echo = 0.5f };
+
+    /// <summary>The upper tunnels of the masons, into which the morning comes from outside.</summary>
+    public Air Draft { get; } = new() { Ambient = new Color(0.5f, 0.62f, 0.86f), AmbientEnergy = 1.05f, Dust = 0.0065f, DustColor = new Color(0.55f, 0.72f, 1), Exposure = 1.35f, Echo = 0.4f };
 
     /// <summary>The hall in which everybody can be looked at.</summary>
     public Air Heroes { get; } = new() { Ambient = new Color(0.44f, 0.46f, 0.66f), AmbientEnergy = 0.62f, Haze = new Color(0.05f, 0.05f, 0.1f), HazeDensity = 0.012f, Dust = 0.012f, DustColor = new Color(0.52f, 0.52f, 0.55f), Echo = 0.4f };
@@ -109,8 +112,9 @@ internal sealed class AirBook
     /// <summary>Gets the air of a part of the temple.</summary>
     /// <param name="area">The part.</param>
     /// <param name="state">The state the temple is in.</param>
+    /// <param name="height">How high up in it.</param>
     /// <returns>Its air. While the temple falls, it is full of dust and lit by fires that have spread.</returns>
-    public Air Of(VaultArea area, VaultState state)
+    public Air Of(VaultArea area, VaultState state, float height = 0)
     {
         Air outside = state == VaultState.Before ? Storm : Dawn;
 
@@ -119,21 +123,29 @@ internal sealed class AirBook
             return outside;
         }
 
+        bool isAiry = IsAiry(area, height);
         Air air = (area switch
         {
             VaultArea.Gatehall or VaultArea.Carvings => Halls,
             VaultArea.GreatStair => Shaft,
             VaultArea.Causeway => Cavern,
             VaultArea.Undercroft => Depths,
-            VaultArea.MasonsStair or VaultArea.MasonsGallery => Tunnels,
+            VaultArea.MasonsStair or VaultArea.MasonsGallery => isAiry ? Draft : Tunnels,
             _ => Chamber
         }) with
         { Sky = outside.Sky, SkyEnergy = outside.SkyEnergy, Sun = outside.Sun, SunPlace = outside.SunPlace };
-        return state == VaultState.Before ? air : air with
+        return state == VaultState.Before || isAiry ? air : air with
         {
             Ambient = air.Ambient.Lerp(new Color(0.8f, 0.55f, 0.45f), 0.16f),
             Dust = air.Dust * 1.15f,
             DustColor = air.DustColor.Lerp(new Color(1, 0.7f, 0.5f), 0.2f)
         };
     }
+
+    /// <summary>Whether the air from outside reaches a place in the mountain.</summary>
+    /// <param name="area">The part of the temple.</param>
+    /// <param name="height">How high up in it.</param>
+    /// <returns>Whether it does.</returns>
+    public bool IsAiry(VaultArea area, float height)
+        => area == VaultArea.MasonsGallery && height > 11.5f;
 }

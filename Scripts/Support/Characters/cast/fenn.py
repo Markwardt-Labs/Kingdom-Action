@@ -166,7 +166,7 @@ def cloak(p, armor):
     around = surface.Body(around.v, around.f, around.w)
     r = np.random.default_rng(2)
     worn = np.interp(np.linspace(0, 1, 40), np.linspace(0, 1, 14), r.uniform(0, 0.045, 14))
-    g.panel(p, "Cloak", (94, 266), 0, 1.29 * p.grown, flare=1.0, cut=lambda v: np.interp(v, [0, 0.10, 0.22, 0.5, 1], [1.02, 1.16, 1.30, 1.66, 2.15]), columns=45, rows=26, chains=7, joints=6, folds=4.0, fold_depth=0.034, clear=0.036, still=0.24, out=0.13, path=ring, parent="UpperChest", body=around, seed=2,
+    g.panel(p, "Cloak", (94, 266), 0, 1.29 * p.grown, flare=1.0, cut=lambda v: np.interp(v, [0, 0.10, 0.22, 0.5, 1], [1.02, 1.16, 1.30, 1.66, 2.15]), columns=45, rows=26, chains=7, joints=6, folds=4.0, fold_depth=0.034, clear=0.046, still=0.24, clings=True, out=0.13, path=ring, parent="UpperChest", body=around, seed=2,
             hem=lambda u: np.interp(u, np.linspace(0, 1, 40), worn), material="cloth", color=blue, color2=faded, fade=(0.0, 0.5), wear=0.5, dirt=0.8)
     pins = []
     for sign in (1, -1):

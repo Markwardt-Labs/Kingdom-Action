@@ -591,7 +591,7 @@ def hair(p, worn):
 
     def comb(q):
         behind, top = smoothstep(95, 150, q.angle), smoothstep(1.6, 2.9, q.high)
-        sweep = np.stack([(q.side * (0.22 + 0.20 * smoothstep(0.0, 0.8, q.across)) + 0.15 * np.sin(q.angle * 0.06 + q.high * 2.2)) * top, 0.55 * smoothstep(2.9, 2.3, q.high) * smoothstep(40, 20, q.angle) - 0.32 * (1 - top), -1.0 + 0 * q.x], 1)
+        sweep = np.stack([(q.side * (0.22 + 0.20 * smoothstep(0.0, 0.8, q.across)) + 0.06 * np.sin(q.angle * 0.06 + q.high * 2.2)) * top, 0.55 * smoothstep(2.9, 2.3, q.high) * smoothstep(40, 20, q.angle) - 0.32 * (1 - top), -1.0 + 0 * q.x], 1)
         return lerp(sweep, np.stack([0.10 * q.side, -1.0 + 0 * q.x, -0.15 + 0 * q.x], 1), (behind * (1 - 0.5 * top))[:, None])
 
     def height(q):
@@ -632,8 +632,8 @@ def hair(p, worn):
         high = lift + r.uniform(0, 0.004, len(at))
         t.draw(t.fall(at, way, drift(ahead), ends, high), width, high, **more)
     # Shorter locks sweep back from the hairline, and a few have come loose over brow and temples.
-    groom.layers(p, mass, groom.swept(p, wide=0.16), tones, ((1.7, 9, 74, 0.135, 0.0165, 0.0012, dict(where=lambda v: v[:, 2] > eye[2] - 0.085, wave=0.0030, waves=1.2, bend=0.10, segments=12, flat=0.30, soft=0.85)),
-                                                             (2.50, 3.2, 18, 0.125, 0.0140, 0.0025, dict(where=lambda v: v[:, 2] > eye[2] - 0.045, wave=0.0045, waves=1.1, segments=12))), seed=7)
+    groom.layers(p, mass, groom.swept(p, wide=0.16), tones, ((1.7, 9, 74, 0.135, 0.0165, 0.0012, dict(where=lambda v: (v[:, 2] > eye[2] - 0.085) & (v[:, 2] < eye[2] - 0.030), wave=0.0030, waves=1.2, bend=0.10, segments=12, flat=0.30, soft=0.85)),
+                                                             (2.85, 3.3, 14, 0.120, 0.0150, 0.0032, dict(where=lambda v: v[:, 2] > eye[2] - 0.060, wave=0.0015, waves=0.8, segments=12, flat=0.32, soft=0.85))), seed=7)
 
     def loose(q, m):
         s = np.sign(q[:, 0] + 0.001)

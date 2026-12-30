@@ -271,6 +271,7 @@ Every platform is flat. `check.py` proves gaps (at most 4.8 m), heights (at most
 | `Torch_64` | Always | 32.05 | -30.80 | -250.50 | 0.0 |
 | `Torch_65` | Always | 35.95 | -30.80 | -255.50 | 0.0 |
 | `Torch_66` | Always | 32.05 | -31.40 | -264.00 | 0.0 |
+| `Torch_67` | Always | 17.00 | -30.80 | -232.95 | 0.0 |
 | `Brazier_51` | Always | 29.20 | -32.55 | -240.00 | 0.0 |
 | `Brazier_52` | Always | 38.80 | -32.55 | -230.20 | 0.0 |
 | `Drip_51` | Always | -6.00 | -25.40 | -233.00 | 0.0 |
@@ -407,7 +408,7 @@ Visible ones, collision not counted. An area is cut into pieces of about 15 m, s
 | `Carvings` | 300,788 | 0 | 0 |
 | `GreatStair` | 176,397 | 0 | 0 |
 | `Causeway` | 358,616 | 39,492 | 14,966 |
-| `Undercroft` | 357,131 | 3,156 | 13,816 |
+| `Undercroft` | 358,145 | 3,156 | 13,816 |
 | `RelicChamber` | 189,564 | 616 | 12,306 |
 | `MasonsStair` | 179,233 | 0 | 0 |
 | `MasonsGallery` | 314,906 | 0 | 0 |

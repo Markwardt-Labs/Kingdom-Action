@@ -98,7 +98,7 @@ internal sealed class RelicBeat : IBeat
         stage.Put(hero, new Vector3(34, -35, -286.2f), Compass.South);
 
         // The picture is close on him while those that were there go and the ring of them closes behind it.
-        stage.Film(new Shot(new Vector3(34.5f, -33.4f, -284.5f), new Vector3(34, -33.7f, -286.2f)) { Blend = 0, Seconds = 3, Fov = 36 });
+        stage.Film(new Shot(new Vector3(34.6f, -33.4f, -283.9f), new Vector3(34, -33.5f, -286.2f)) { Blend = 0, Seconds = 3, Fov = 36 });
         world.Foes.ToList().ForEach(world.Dismiss);
         Foe[] foes = stage.Bring([.. Enumerable.Range(0, 7).Select(index =>
         {

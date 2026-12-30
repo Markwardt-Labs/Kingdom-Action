@@ -147,8 +147,9 @@ def make(source, aim):
     for sign in (1, -1):
         points = [(sign * 0.18, y("shoulder+0.03"), chest + 0.05), (sign * 0.09, y("bust+0.02"), chest + 0.22), (-sign * 0.05, y("under-0.02"), chest + 0.2), (-sign * 0.17, y("under-0.09"), chest + 0.1), (-sign * 0.2, y("under-0.1"), chest - 0.08),
                   (-sign * 0.05, y("under"), chest - 0.24), (sign * 0.09, y("bust+0.04"), chest - 0.22), (sign * 0.18, y("shoulder+0.03"), chest - 0.07)]
-        s = p.strap(snap(points), 0.07, 0.01, every=0.035, lift=0.005, **leather)
-        links = s.v[: len(s.v) - 2].reshape(-1, 6, 3)[:, 3:5].mean(1)
+        s = p.strap(snap(points), 0.07, 0.01, every=0.035, lift=0.005, closed=True, **leather)
+        links = s.v.reshape(-1, 6, 3)[:, 3:5].mean(1)
+        links = np.concatenate([links, links[:1]])
         spots = p.body.nearest(links)
         b.chain(p, links + spots[1] * (0.016 + 0.006 * (sign > 0)), size=0.066, wire=0.0105)
     middle = np.array([0, y("bust-0.05"), 0.0])

@@ -74,13 +74,13 @@ internal sealed class DoorsBeat : IBeat
         await stage.Say(tam, "I didn't say anything.");
         await stage.Say(jory, "You've got your scared face on, though.", Mood.Sly);
         stage.Look(jory.GlobalPosition, fenn);
-        stage.Film(stage.Over(jory.GlobalPosition, new Vector3(0.4f, 0, 6.2f), -0.7f));
+        stage.Film(new Shot(new Vector3(-0.9f, 1.65f, 8.9f), new Vector3(0.4f, 1.5f, 6.2f)) { To = new Vector3(-0.8f, 1.65f, 8.7f), Seconds = 9, Fov = 36 });
         await stage.Say(fenn, "You know, your father asked me to leave one of you at home. I couldn't pick. And I knew the other one would follow us anyway.", Mood.Happy);
         stage.Film(new Shot(new Vector3(-1.1f, 1.6f, 8.6f), new Vector3(-3.15f, 1.4f, 10.9f)) { Seconds = 8, Fov = 38 });
         await stage.Say(tam, "He wanted to keep me. I'm his favorite.");
         await stage.Say(jory, "Funny. He told me I was his favorite.", Mood.Sly);
         stage.Look(new Vector3(2.2f, 0, 8.6f), fenn);
-        stage.Film(stage.Over(new Vector3(0.4f, 0, 6.2f), new Vector3(2.2f, 0, 8.6f), -0.7f));
+        stage.Film(new Shot(new Vector3(2.9f, 1.65f, 6.2f), new Vector3(2.2f, 1.5f, 8.6f)) { To = new Vector3(2.85f, 1.65f, 6.35f), Seconds = 7, Fov = 36 });
         await stage.Say(hero, "What if there's nothing in there, ser?");
         stage.Film(stage.Over(new Vector3(2.2f, 0, 8.6f), new Vector3(0.4f, 0, 6.2f)));
         await stage.Say(fenn, $"Then at least we'll be out of the wind for a while. Come on, {stage.HeroName}. Help me with these doors.", Mood.Happy);
@@ -105,6 +105,8 @@ internal sealed class DoorsBeat : IBeat
         Comrade jory = stage[CastId.Jory];
         Comrade tam = stage[CastId.Tam];
         stage.Open("doors");
+        hero.Figure.Arm(false);
+        fenn.Figure.Arm(false);
         stage.Send(wat, new Vector3(-2.6f, 0, 4.4f), 3, Compass.North);
         stage.Send(hob, new Vector3(2.8f, 0, 4.8f), 3, Compass.North);
         stage.Send(jory, new Vector3(-1.2f, 0, 5.8f), 3, Compass.North);
@@ -127,8 +129,11 @@ internal sealed class DoorsBeat : IBeat
         await stage.Wait(1.5f);
         stage.World.Seen = null;
         stage.Look(new Vector3(0, 0, 40), wat, hob, jory, tam, fenn, hero);
-        stage.Film(new Shot(new Vector3(-1.2f, 1.75f, 1.5f), new Vector3(-2, 1.45f, 4.6f)) { Seconds = 6, Fov = 46 });
+        hero.Figure.Arm(true);
+        fenn.Figure.Arm(true);
+        stage.Film(new Shot(new Vector3(-3.6f, 1.65f, 7.4f), new Vector3(-2.4f, 1.5f, 4.4f)) { Blend = 0, To = new Vector3(-3.5f, 1.65f, 7.15f), Seconds = 6, Fov = 40 });
         await stage.Say(wat, "That's one of the Chain King's horns. They've found us.", Mood.Grim);
+        stage.Film(new Shot(new Vector3(-0.2f, 1.65f, 3.4f), new Vector3(-1.2f, 1.55f, 0.55f)) { Seconds = 4, Fov = 38 });
         await stage.Say(fenn, "Everyone inside. Quickly!", Mood.Grim);
         stage.World.Seen = VaultArea.Gatehall;
         stage.Film(new Shot(new Vector3(3.6f, 1.6f, -8.4f), new Vector3(0, 1.6f, -1)) { To = new Vector3(3.2f, 1.9f, -9.4f), Seconds = 9, Fov = 50 });
@@ -153,12 +158,16 @@ internal sealed class DoorsBeat : IBeat
 
         await stage.Wait(0.8f);
         stage.Look(fenn.GlobalPosition, hob, hero);
-        stage.Film(new Shot(new Vector3(3.9f, 1.6f, -9.3f), new Vector3(0.7f, 1.45f, -5.3f)) { To = new Vector3(3.7f, 1.6f, -9.1f), Seconds = 9, Fov = 40 });
+        stage.Film(new Shot(new Vector3(1.3f, 1.65f, -4), new Vector3(2.6f, 1.45f, -6)) { To = new Vector3(1.4f, 1.65f, -4.15f), Seconds = 7, Fov = 40 });
         await stage.Say(hob, "Great. Now we're locked in here, with whatever lives in here.", Mood.Afraid);
         stage.Look(hob.GlobalPosition, fenn);
+        stage.Film(new Shot(new Vector3(1.1f, 1.65f, -4), new Vector3(-1, 1.55f, -4.6f)) { To = new Vector3(0.95f, 1.65f, -4.05f), Seconds = 7, Fov = 38 });
         await stage.Say(fenn, "And they're locked out there. I'd call that a good trade, Hob.");
         stage.Look(wat.GlobalPosition, fenn);
+        stage.Look(fenn.GlobalPosition, wat);
+        stage.Film(stage.Over(wat.GlobalPosition, fenn.GlobalPosition));
         await stage.Say(fenn, "How's the leg, Wat? You can lean on me if you need to.");
+        stage.Film(stage.Over(fenn.GlobalPosition, wat.GlobalPosition, -0.7f));
         await stage.Say(wat, "It hurts, ser. But I can walk.", Mood.Grim);
         stage.World.Seen = null;
         stage.Close(1.1f, Compass.North);

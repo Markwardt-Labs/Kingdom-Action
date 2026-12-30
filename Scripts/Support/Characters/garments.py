@@ -293,8 +293,8 @@ def fold_over(p, side, bone, t, depth, flare=0.022, offset=0.012, columns=28, wa
 
 # Hanging cloth.
 
-def panel(p, name, angles, height, length, flare=1.0, columns=13, rows=18, chains=2, joints=5, folds=3.0, fold_depth=0.018, clear=0.016, lift=0.012, hem=None, path=None, parent="Hips", gather=0.0, cut=None, out=0.0, thick=0.0, body=None, center_pull=0.0, still=0.0, seed=0, **looks):
-    """Cloth that hangs from the belt between two angles, with bones that let it swing. Hem gives how much shorter it is for each u, cut trims the sides for each v, still is the share at the top that lies on what is below it and does not swing."""
+def panel(p, name, angles, height, length, flare=1.0, columns=13, rows=18, chains=2, joints=5, folds=3.0, fold_depth=0.018, clear=0.016, lift=0.012, hem=None, path=None, parent="Hips", gather=0.0, cut=None, out=0.0, thick=0.0, body=None, center_pull=0.0, still=0.0, clings=False, seed=0, **looks):
+    """Cloth that hangs from the belt between two angles, with bones that let it swing. Hem gives how much shorter it is for each u, cut trims the sides for each v, still is the share at the top that lies on what is below it and does not swing. When it clings, that share moves with what is below it and not with the parent alone."""
     body = body or p.limb_body("", "torso_legs")
     u = np.linspace(0, 1, columns)
     v = np.linspace(0, 1, rows)
@@ -377,6 +377,10 @@ def panel(p, name, angles, height, length, flare=1.0, columns=13, rows=18, chain
             j = np.minimum(j, joints - 1)
             bone = np.where(j < 0, p.sk.names.index(parent), np.array(names)[np.clip(c * joints + j, 0, len(names) - 1)])
             np.add.at(w, (np.arange(len(points)), bone), share_c * share)
+    if clings:
+        carried = w[:, p.sk.names.index(parent)].copy()
+        w[:, p.sk.names.index(parent)] = 0
+        w += p.pad(body.nearest(points)[2]) * carried[:, None]
     piece = Piece(points, f, w, uv, fit, surface="Cloth", **looks)
     if (piece.normals() @ facing).sum() < 0:
         piece.flip()

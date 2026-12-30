@@ -3,7 +3,7 @@ namespace Markwardt.MaximumMight;
 /// <summary>The campfire: five stones with five signs on them, as soldiers bury those they could not bring home, and a man who sits down between them. The end for now.</summary>
 internal sealed class CampBeat : IBeat
 {
-    private readonly CastId[] squad = [CastId.Jory, CastId.Hob, CastId.Fenn, CastId.Wat, CastId.Tam];
+    private readonly CastId[] squad = [CastId.Jory, CastId.Tam, CastId.Fenn, CastId.Wat, CastId.Hob];
 
     /// <inheritdoc />
     public StoryPoint Point => StoryPoint.Camp;
@@ -47,7 +47,7 @@ internal sealed class CampBeat : IBeat
             (CastId.Wat, "Wat. I'm going to see how this war ends. I promise."),
             (CastId.Jory, "Jory. You went back for your brother. Of course you did."),
             (CastId.Tam, "And Tam. He's right next to you, same as always."),
-            (CastId.Fenn, "Ser Aldous. I finished the mission, ser. I hope it was worth what it cost.")
+            (CastId.Fenn, "Ser Aldous. I found the relic, ser. It's in me now. I'll go to the king, just like you wanted.")
         ];
 
         foreach ((CastId who, string said) in words)
@@ -114,11 +114,11 @@ internal sealed class CampBeat : IBeat
             stage.World.AddChild(load);
         }
 
-
-        // The one in the middle has other stones on both sides.
-        Vector3 back = index == 2 ? inward * 2.2f : Vector3.Zero;
-        aside *= index == 2 ? 0.75f : 1;
-        stage.Film(new Shot(stand + back + (inward * 0.4f) + (aside * 3.6f) + new Vector3(0, 1.3f, 0), stand + new Vector3(0, 1.1f, 0)) { To = stand + back + (aside * 3.2f) + new Vector3(0, 1.2f, 0), AtEnd = grave.Origin + new Vector3(0, 0.9f, 0), Seconds = 5, Fov = 44 });
+        // All but the outer two have other stones beside them, which would stand in the picture.
+        (float Back, float Aside) angle = index switch { 0 or 4 => (0, 1), 2 => (2.2f, 0.75f), _ => (1.7f, 0.85f) };
+        Vector3 back = inward * angle.Back;
+        aside *= angle.Aside;
+        stage.Film(new Shot(stand + back + (inward * 0.4f) + (aside * 4) + new Vector3(0, 1.4f, 0), stand + new Vector3(0, 1.2f, 0)) { To = stand + back + (aside * 3.6f) + new Vector3(0, 1.4f, 0), AtEnd = grave.Origin + (inward * 0.25f) + new Vector3(0, 1.22f, 0), Seconds = 5, Fov = 46 });
         stage.Send(hero, stand, 1.5f, yaw);
         Hold();
         await stage.World.Clock.Until(() =>

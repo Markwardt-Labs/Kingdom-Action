@@ -128,7 +128,7 @@ internal sealed class FallBeat : IBeat
         await stage.Say(hob, "There were thirty of us when we left Highcrown, ser. Now there's six. I counted twice, in case I got it wrong.", Mood.Sad);
         Film(stage, wat, 0.4f, 2.1f);
         await stage.Say(wat, "We lost eight at the ford and nine on Gallow Bridge. Then seven more in the pass.", Mood.Grim);
-        Film(stage, tam, -0.35f, 2.1f);
+        stage.Film(new Shot(hearth + new Vector3(-0.8f, 1.65f, 0.7f), hearth + new Vector3(-2.6f, 1.45f, -1.3f)) { To = hearth + new Vector3(-0.95f, 1.65f, 0.55f), Seconds = 9, Fov = 40 });
         await stage.Say(tam, "Piers was still alive when the rocks came down. I could hear him calling for us.", Mood.Sad);
         await stage.Say(jory, "Tam. Don't.", Mood.Sad);
         Film(stage, fenn, -0.2f, 2.3f);
@@ -143,7 +143,7 @@ internal sealed class FallBeat : IBeat
         await stage.Say(wat, "It was only a small arrow, ser.");
         stage.Look(hob.GlobalPosition, fenn);
         stage.Look(fenn.GlobalPosition, hob);
-        Pair(stage, fenn, hob);
+        Film(stage, fenn, -0.35f, 2.2f);
         await stage.Say(fenn, "And Hob. Every day you've told me we're all going to die, and every day you've kept walking. That takes courage.", Mood.Happy);
         Film(stage, hob, -0.45f, 2.2f, 1.05f);
         await stage.Say(hob, "I did think about running away, ser. I just didn't want to do it alone.");

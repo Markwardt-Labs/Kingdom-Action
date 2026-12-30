@@ -18,7 +18,7 @@ What is destroyed before the eyes of the player goes the same way everywhere: th
 
 ## Light and air
 
-`AirBook` holds one `Air` for every area and state: ambient light, exposure, fog, dust, the color of the edge light on characters, the sound of the place and how much it echoes. `Atmosphere` goes from one to the next while the hero walks. Indoor airs still carry the sky, because it is seen through doors and broken vaults.
+`AirBook` holds one `Air` for every area and state: ambient light, exposure, fog, dust, the color of the edge light on characters, the sound of the place and how much it echoes. `Atmosphere` goes from one to the next while the hero walks. The upper tunnels of the masons have a cool air of their own, so that daylight is felt before the way out is seen. Indoor airs still carry the sky, because it is seen through doors and broken vaults.
 
 Fires are the light of nearly every room. Only the few nearest cast shadows, more of them with a higher setting, and the change fades so that it is not seen. A shadow of a lamp that shines in all directions draws the room again for each of its sides, and would cost more than everything else together.
 

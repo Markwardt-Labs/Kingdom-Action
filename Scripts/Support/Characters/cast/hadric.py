@@ -225,7 +225,7 @@ def guards(p, start=0.50, end=0.97, color="#4e2918", edge=dark, cord="#a5713e", 
 
 def mane(p):
     """Dark hair with grey streaks, parted in the middle, down to the shoulders."""
-    t = tresses.Tresses(p, "#3d2f28", tip="#665a51", root="#2a1f1a", seed=9, cap=0.75, vary=0.12, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (41, 42, 36, 22, 4, -8, 4, -14, -36, -42)))
+    t = tresses.Tresses(p, "#3d2f28", tip="#665a51", root="#2a1f1a", seed=9, cap=0.75, vary=0.12, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (35, 36, 32, 21, 4, -8, 4, -14, -36, -42)))
     comb = tresses.parted(side=0.8, back=0.62, down=0.2)
     t.grown(60, 0.270, comb, lift=0.25, volume=0.018, gravity=0.65, front=2, layers=0.32, messy=0.4, spread=0.25)
     for s in (1, -1):
@@ -233,7 +233,12 @@ def mane(p):
             path = t.on_head([(s * a, start, 0.0), (s * (a + 18), start - 2, out + 0.006), (s * (a + 42), start - 20, out + 0.012), (s * (a + 58), start - 44, out + 0.014), (s * (a + 66), start - 66, out + 0.014)])
             last = path[-1]
             t.guide(np.concatenate([path, [last + (s * 0.012, -0.07, -0.004), last + (s * 0.030, -0.07 - end * 0.28, -0.012), last + (s * 0.045, -0.07 - end * 0.5, -0.012)]]), size=0.8, start=0.45)
-    groom.scalp(p, ("#1b1411", "#3d322c", "#7a6e64"), ((0, 2.55), (20, 2.55), (30, 2.05), (38, 1.35), (45, 0.45), (49, -0.6), (57, -0.6), (61, 0.35), (68, 0.85), (86, 0.85), (97, 0.05), (106, -1.2), (119, -2.4), (150, -2.8), (180, -2.9)), seed=9)
+        # Rooted along the brow and swept up and aside, so that the hairline is made of locks and not of an edge.
+        for a, start, rise, end in ((1.5, 44, 12, 0.24), (6, 43, 10, 0.25), (11, 42, 9, 0.23), (17, 41, 7, 0.24), (24, 39, 5, 0.21), (31, 35, 3, 0.22)):
+            path = t.on_head([(s * a, start, 0.0), (s * (a + 5), start + rise * 0.75, 0.010), (s * (a + 17), start + rise, 0.017), (s * (a + 34), start - 6, 0.018), (s * (a * 0.7 + 54), start - 32, 0.018), (s * (a * 0.6 + 64), start - 58, 0.018)])
+            last = path[-1]
+            t.guide(np.concatenate([path, [last + (s * 0.012, -0.07, -0.004), last + (s * 0.030, -0.07 - end * 0.28, -0.012), last + (s * 0.045, -0.07 - end * 0.5, -0.012)]]), size=0.7, start=0.35)
+    groom.scalp(p, ("#1b1411", "#3d322c", "#7a6e64"), ((0, 2.75), (20, 2.75), (30, 2.25), (38, 1.45), (45, 0.45), (49, -0.6), (57, -0.6), (61, 0.35), (68, 0.85), (86, 0.85), (97, 0.05), (106, -1.2), (119, -2.4), (150, -2.8), (180, -2.9)), seed=9)
     t.swing((180, 130, -130, 75, -75), joints=4, least=0.2)
     t.clumps(children=(1, 2, 2), widths=(0.058, 0.032, 0.013), spread=0.028, wave=0.020, wave_length=0.17, segments=(16, 16, 14), sides=(5, 4, 3), shades=(0.75, 1.0, 1.1), loose=0.014, near=0.75)
     # The grey streaks lie over the dark hair.

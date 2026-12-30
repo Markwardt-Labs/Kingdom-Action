@@ -70,16 +70,15 @@ def make(source, aim):
         a, c = math.radians(up), math.radians(turn)
         d = np.array([math.sin(a) * math.cos(c), math.cos(a), math.sin(c) * math.sin(a)])
         p.place(b.spike(long, 0.0135), center + d * (0.099, 0.093, 0.099), out=d, snap=False, w=plates[0].w[0])
-    # Its straps across chest and back.
+    # Its strap across chest and back, and over the shoulder.
     y = p.y
     leather = dict(material="leather", color="#4a2c1a", wear=0.6)
-    strap = lambda points, width: p.strap([p.body.nearest(np.array([q]))[0][0] for q in points], width, 0.007, every=0.03, lift=0.004, **leather)
+    strap = lambda points, width: p.strap([p.body.nearest(np.array([q]))[0][0] for q in points], width, 0.007, every=0.03, lift=0.004, closed=True, **leather)
     chest = p.joint["UpperChest"][2]
     s1 = strap([(0.10, y("shoulder+0.03"), chest + 0.09), (0.03, y("bust+0.02"), chest + 0.2), (-0.09, y("under-0.02"), chest + 0.18), (-0.2, y("under-0.06"), chest + 0.02), (-0.13, y("under-0.03"), chest - 0.2), (0.02, y("bust+0.02"), chest - 0.2), (0.10, y("shoulder+0.02"), chest - 0.1)], 0.042)
-    ridge = s1.v[: len(s1.v) - 2].reshape(-1, 6, 3)[:, 3:5].mean(1)
-    normal = unit(np.gradient(ridge, axis=0))
+    ridge = s1.v.reshape(-1, 6, 3)[:, 3:5].mean(1)
     away = p.body.nearest(ridge)
-    g.studs(p, ridge, away[1], away[2], 0.0075, 0.05, sides=6, material="iron", color=b.iron, wear=0.8)
+    g.studs(p, ridge, away[1], away[2], 0.0075, 0.05, closed=True, sides=6, material="iron", color=b.iron, wear=0.8)
     b.shackle(p, "Right", t=0.9, hanging=0.09, name="Wrist")
     # A rag around the right arm, and an old plate tied over the right knee.
     g.cuff_ring(p, "Right", "UpperArm", 0.62, width=0.036, thick=0.008, lift=0.004, columns=18, tilt=0.008, material="linen", color=red)

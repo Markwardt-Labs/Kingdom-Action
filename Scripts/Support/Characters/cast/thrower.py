@@ -141,11 +141,14 @@ def make(source, aim):
         b.tail(p, name, spot + way * 0.026, down, wide, "UpperChest", way, 2, seed, violet)
     b.collar(p, radius=0.086, height=0.05, thick=0.012, hanging=0.28, joints=4, seed=2, at="neck-0.004", ahead=0.018)
 
-    # The bandolier, and the hooks that hang from it.
+    # The bandolier, over the cape, and the hooks that hang from it.
+    trunk = p.limb_body("", "torso")
+    dressed = surface.join([surface.Piece(q.v, q.f, p.pad(q.w)) for q in (trunk, cape)])
+    dressed = surface.Body(dressed.v, dressed.f, dressed.w)
     chest = p.joint["UpperChest"][2]
-    snap = lambda points: [p.body.nearest(np.array([q]))[0][0] for q in points]
+    snap = lambda points: [dressed.nearest(np.array([q]))[0][0] for q in points]
     spots = snap([(0.11, y("shoulder+0.05"), chest + 0.02), (0.07, y("bust+0.05"), chest + 0.2), (-0.03, y("under-0.03"), chest + 0.2), (-0.13, y("waist+0.05"), chest + 0.12), (-0.2, y("waist+0.02"), chest - 0.02), (-0.1, y("under-0.06"), chest - 0.2), (0.05, y("bust+0.04"), chest - 0.2)])
-    band = p.strap(spots, 0.056, 0.008, every=0.03, lift=0.020, closed=True, **leather)
+    band = p.strap(spots, 0.056, 0.008, every=0.03, lift=0.006, body=dressed, relax=5, closed=True, **leather)
     line = band.v.reshape(-1, 6, 3)[:, 3:5].mean(1)
     near = p.body.nearest(line)
     front = [i for i in range(len(line)) if near[1][i][2] > 0.45 and y("waist+0.06") < line[i][1] < y("shoulder-0.03")]

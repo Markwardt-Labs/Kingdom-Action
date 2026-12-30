@@ -104,7 +104,7 @@ internal sealed class LeapBeat : IBeat
             new Flight(new Vector3(0, 27.5f, 5.4f), 0.95f) { Height = 1.5f, Clip = "LeapOut", Then = "Freefall" },
             new Flight(ground.Lerp(new Vector3(0, 27.5f, 5.4f), 0.55f), 0.62f) { IsSteady = true, Clip = "Freefall", IsLoop = true },
             new Flight(ground, 0.63f) { IsSteady = true, Clip = "DiveDown", IsLoop = true });
-        stage.Film(new Shot(new Vector3(10.5f, 29.4f, 9), new Vector3(0, 30.4f, 1.6f)) { Blend = 0, To = new Vector3(10.8f, 27.8f, 10), AtEnd = new Vector3(0, 29.6f, 4.6f), Seconds = 1.5f, Fov = 36 });
+        stage.Film(new Shot(new Vector3(9.8f, 28.2f, 6.6f), new Vector3(0, 30.6f, 2.6f)) { Blend = 0, To = new Vector3(10, 26.9f, 7), AtEnd = new Vector3(0, 29.9f, 5.4f), Seconds = 1.5f, Fov = 38 });
         await stage.Wait(0.44f);
         stage.Slow(0.45f);
 

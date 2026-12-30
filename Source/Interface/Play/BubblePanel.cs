@@ -30,6 +30,7 @@ internal sealed partial class BubblePanel(GameKit kit, World world, string heroN
         {
             TextPace.Slow => 26,
             TextPace.Normal => 48,
+            TextPace.Quick => 96,
             _ => 100000
         };
         Bubble next = new(who, who == world.Hero ? heroName : who.Member.Name, text, shape, letters, kit.Ui);

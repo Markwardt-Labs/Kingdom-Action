@@ -368,19 +368,23 @@ def boots(p):
 def hair(p):
     """Silver hair, thick and wavy, swept back from the brow and over the ears down to the collar."""
     tones = ("#737889", "#a8adbc", "#dfe3ec")
-    line = ((0, 2.58), (10, 2.60), (20, 2.52), (29, 2.05), (36, 1.45), (41, 1.05), (45, 0.45), (48, -0.55), (56, -0.60), (60, 0.25), (68, 0.55), (86, 0.55), (97, -0.2), (106, -1.3), (119, -2.4), (150, -2.9), (180, -3.0))
+    line = ((0, 2.58), (10, 2.60), (20, 2.52), (29, 2.05), (36, 1.45), (41, 1.15), (46, 0.70), (50, 0.15), (54, -0.50), (57, -0.55), (61, 0.35), (68, 0.55), (86, 0.55), (97, -0.2), (106, -1.3), (119, -2.4), (150, -2.9), (180, -3.0))
 
     def comb(q):
         behind, top = smoothstep(95, 150, q.angle), smoothstep(1.6, 2.9, q.high)
         sweep = np.stack([(q.side * 0.20 + 0.25 * np.sin(q.angle * 0.06 + q.high * 2.2)) * top, 0.55 * smoothstep(2.9, 2.3, q.high) * smoothstep(40, 20, q.angle) - 0.32 * (1 - top), -1.0 + 0 * q.x], 1)
-        return lerp(sweep, np.stack([0.10 * q.side, -1.0 + 0 * q.x, -0.15 + 0 * q.x], 1), (behind * (1 - 0.5 * top))[:, None])
+        combed = lerp(sweep, np.stack([0.10 * q.side, -1.0 + 0 * q.x, -0.15 + 0 * q.x], 1), (behind * (1 - 0.5 * top))[:, None])
+
+        # Before the ears it lies downward and gets finer.
+        temple = smoothstep(66, 58, q.angle) * smoothstep(1.1, 0.4, q.high)
+        return lerp(combed, np.stack([0 * q.x, -1.0 + 0 * q.x, -0.30 + 0 * q.x], 1), temple[:, None])
 
     def height(q):
         top = smoothstep(1.3, 3.0, q.high)
         front = smoothstep(52, 15, q.angle) * smoothstep(2.2, 2.9, q.high)
         return 0.0065 + 0.014 * top + 0.013 * front + 0.007 * smoothstep(100, 160, q.angle) * smoothstep(-3.0, 0.5, q.high)
 
-    mass = groom.crop(p, tones, line, comb, height, lock=0.016, depth=0.0050, reach=0.10, seed=7)
+    mass = groom.crop(p, tones, line, comb, height, lock=0.013, depth=0.0055, reach=0.10, ragged=0.008, seed=7)
     eye = p.h.joint("joint-l-eye")
     behind = lambda v: v[:, 2] < eye[2] - 0.085
     groom.layers(p, mass, groom.swept(p, wide=0.12), tones, ((2.40, 9, 62, 0.125, 0.0150, 0.0018, dict(wave=0.0045, waves=1.2, bend=0.10)), (0.7, 2.3, 34, 0.115, 0.0130, 0.0016, dict(where=lambda v: v[:, 2] < eye[2] - 0.055, wave=0.0045, waves=1.2, fall=0.10)),

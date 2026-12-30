@@ -5,6 +5,9 @@ internal sealed class RebornBeat : IBeat
 {
     private readonly DomeBook dome = new();
 
+    // Where it fell when there was nothing left in it.
+    private readonly Vector3 relic = new(35.3f, -34.86f, -287.1f);
+
     /// <inheritdoc />
     public StoryPoint Point => StoryPoint.Reborn;
 
@@ -13,7 +16,10 @@ internal sealed class RebornBeat : IBeat
 
     /// <inheritdoc />
     public void Prepare(Stage stage)
-        => stage.Kit.Sounds.Play(Tune.Champion);
+    {
+        stage.Kit.Sounds.Play(Tune.Champion);
+        stage.Dressing.Relic.Lay(relic, new Vector3(0.5f, 0.4f, 1.3f));
+    }
 
     /// <inheritdoc />
     public async Task Play(Stage stage)
@@ -102,14 +108,22 @@ internal sealed class RebornBeat : IBeat
         Rockfall entrance = stage.Dressing.Entrance;
         MasonsDoor door = stage.Dressing.Door;
         stage.Open("the vault wakes");
+
+        // What he came for is still here, and it is not what it was.
+        stage.Put(hero, new Vector3(34.2f, -35, -286.1f), Compass.North);
+        stage.Look(relic, hero);
+        stage.Film(new Shot(new Vector3(37.4f, -33.9f, -289.1f), new Vector3(34.5f, -34.13f, -286.4f)) { Blend = 0, To = new Vector3(37.25f, -33.9f, -288.95f), Seconds = 9, Fov = 48 });
+        await stage.Wait(1.2f);
+        await stage.Say(hero, "The relic's gone dark. Whatever was in there, it's in me now.", Mood.Calm);
         stage.Put(hero, new Vector3(34, -36, -278.5f), Compass.South);
         stage.Kit.Sounds.Play(Tune.Escape, 2);
         stage.Dressing.Life.Quake(1.4f);
         stage.Film(new Shot(new Vector3(34.6f, -35.3f, -274.6f), new Vector3(34, -33.8f, -279)) { Blend = 0, AtEnd = new Vector3(34, -31.6f, -281), Seconds = 3, Fov = 52 });
         await stage.Wait(1.6f);
+        stage.Film(new Shot(new Vector3(34.9f, -34.35f, -276), new Vector3(34, -34.35f, -278.5f)) { Seconds = 4, Fov = 40 });
         await stage.Say(hero, "Time to go.", Mood.Calm);
         stage.Send(hero, new Vector3(34, -36, -275.4f), hero.JogSpeed, Compass.South);
-        stage.Film(new Shot(new Vector3(35.8f, -33.7f, -281.4f), new Vector3(34, -33.4f, -270)) { To = new Vector3(35.6f, -33.8f, -280.6f), Seconds = 5, Fov = 50 });
+        stage.Film(new Shot(new Vector3(36.3f, -33.6f, -283.6f), new Vector3(34, -34, -270)) { To = new Vector3(36.1f, -33.7f, -282.9f), Seconds = 5, Fov = 46 });
         await stage.Wait(0.7f);
         stage.Dressing.Life.Quake(1.5f);
 

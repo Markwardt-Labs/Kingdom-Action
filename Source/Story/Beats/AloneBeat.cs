@@ -122,7 +122,7 @@ internal sealed class AloneBeat : IBeat
         await stage.Wait(1.8f);
         stage.Film(new Shot(lame + new Vector3(1.9f, 1.4f, -1.8f), lame + new Vector3(0.2f, 1.35f, 0.2f)) { Seconds = 6, Fov = 42 });
         await stage.Say(tam, "Jory, look up. That ceiling's about to come down.", Mood.Calm);
-        stage.Film(new Shot(lame + new Vector3(2.2f, 1.5f, -0.4f), lame + new Vector3(0, 1.35f, 0.3f)) { Seconds = 7, Fov = 44 });
+        stage.Film(new Shot(lame + new Vector3(3.3f, 1.55f, -1.1f), lame + new Vector3(0.45f, 1.4f, 0.35f)) { To = lame + new Vector3(3, 1.55f, -0.9f), Seconds = 8, Fov = 38 });
         await stage.Say(jory, "Then let's bring it down on top of them.", Mood.Happy);
         await stage.Say(jory, "Together?");
         await stage.Say(tam, "Together.", Mood.Grim);
