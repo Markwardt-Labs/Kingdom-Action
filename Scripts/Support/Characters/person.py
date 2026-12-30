@@ -87,6 +87,10 @@ class Person:
         self.clips = None
         self.hidden = np.zeros(len(h.v), bool)
         self.even_chest = even_chest
+        # A finer skin that muscles were sculpted on (flesh.Flesh), for those who have one, and what evens it out where the arms would crease it (Flesh.relaxed), by a name the game knows (JointSkin).
+        self.flesh, self.bends = None, {}
+        # What lies behind the lips, for those whose cheeks are hollow (faces.Mouth).
+        self.mouth = None
         self.prepare()
 
     def stand_on_heels(self, heel):
@@ -114,7 +118,7 @@ class Person:
         lookup[self.body_vertices] = np.arange(len(self.body_vertices))
         quads = lookup[source.faces[self.body_faces]]
         self.lookup = lookup
-        fine, fine_quads, w = refine(h.v[self.body_vertices], quads, self.w[self.body_vertices])
+        fine, fine_quads, w = refine(h.v[self.body_vertices], quads, self.w[self.body_vertices]) if self.flesh is None else self.flesh.level(1)[:3]
         if self.even_chest:
             # Clothes cut from the body show none of its small forms.
             moved, by = source.target("breast/nipple-point-decr")
@@ -122,8 +126,10 @@ class Person:
             near = np.linalg.norm(fine * np.where(fine[:, :1] < 0, (-1, 1, 1), (1, 1, 1)) - tip, axis=1)
             fine = Piece(fine, fine_quads).smooth(60, 0.5, smoothstep(0.055, 0.025, near)).v
         self.v, self.quads, self.vw = fine, fine_quads, w
+        # Which part of the body a place belongs to is asked of these.
+        self.held = w = w if self.flesh is None else self.flesh.held
         self.tris = np.concatenate([fine_quads[:, [0, 1, 2]], fine_quads[:, [0, 2, 3]]])
-        self.body = Body(fine, fine_quads, w)
+        self.body = Body(fine, fine_quads, self.vw)
         self.n = self.body.n
         even = Piece(fine + 0, fine_quads)
         even.v = self.n.copy()
@@ -193,7 +199,7 @@ class Person:
         t = (self.v - a) @ axis / length ** 2
         side = 1 if bone.startswith("Left") else -1
         family = ("Shoulder", "UpperArm", "LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little") if "Arm" in bone or "Hand" in bone else ("UpperLeg", "LowerLeg", "Foot", "Toes")
-        share = sum(self.vw[:, i] for i, n in enumerate(rig.names) if n.startswith("Left" if side > 0 else "Right") and any(f in n for f in family))
+        share = sum(self.held[:, i] for i, n in enumerate(rig.names) if n.startswith("Left" if side > 0 else "Right") and any(f in n for f in family))
         field = np.maximum(start - t, t - end) * length
         return np.where(share > side_mask, field, 0.2)
 
@@ -223,13 +229,13 @@ class Person:
         if key not in self.bodies:
             family = ("UpperArm", "LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little") if kind == "arm" else ("UpperLeg", "LowerLeg", "Foot", "Toes") if kind == "leg" else ("Foot", "Toes")
             if kind == "torso":
-                share = self.torso_share + sum(self.vw[:, rig.index[f"{s}Shoulder"]] for s in ("Left", "Right"))
+                share = self.torso_share + sum(self.held[:, rig.index[f"{s}Shoulder"]] for s in ("Left", "Right"))
             elif kind == "torso_legs":
-                share = self.torso_share + sum(self.vw[:, rig.index[f"{s}{b}"]] for s in ("Left", "Right") for b in ("UpperLeg", "LowerLeg"))
+                share = self.torso_share + sum(self.held[:, rig.index[f"{s}{b}"]] for s in ("Left", "Right") for b in ("UpperLeg", "LowerLeg"))
             elif kind == "head":
-                share = self.vw[:, rig.index["Head"]] + self.vw[:, rig.index["Neck"]]
+                share = self.held[:, rig.index["Head"]] + self.held[:, rig.index["Neck"]]
             else:
-                share = sum(self.vw[:, i] for i, n in enumerate(rig.names) if n.startswith(side) and any(f in n for f in family))
+                share = sum(self.held[:, i] for i, n in enumerate(rig.names) if n.startswith(side) and any(f in n for f in family))
             keep = (share[self.quads] > 0.35).all(1)
             used, inverse = np.unique(self.quads[keep], return_inverse=True)
             self.bodies[key] = Body(self.v[used], inverse.reshape(-1, 4), self.vw[used])
@@ -560,6 +566,8 @@ class Person:
                 moved = np.nonzero(np.abs(d).sum(1) > 0)[0]
                 d[moved] += field.move(before[moved] + d[moved]) - field.move(before[moved])
                 field.follow(d)
+            if self.mouth:
+                self.mouth.follow(d)
             out[name] = d
         return out
 
@@ -596,10 +604,7 @@ class Person:
                 unwrapped.add(o.name)
             p.object = o
             objects.append(o)
-        body = bake.add_object("Body", h.v, source.faces[faces])
-        uv = source.uvs[source.face_uvs[faces]]
-        same = source.faces[faces][:, 2] == source.faces[faces][:, 3]
-        bake.set_uv(body.data, "Skin", uv.reshape(-1, 2) if not same.any() else np.concatenate([u[:3] if s else u for u, s in zip(uv, same)]))
+        body = self.skin_object(faces)
         hair_objects = [bake.add_object("Hair", surface.join([Piece(p.v, p.f) for p in strands]).v, surface.join([Piece(p.v, p.f) for p in strands]).f)] if strands else []
         if hair_objects and getattr(self, "loose_below", None) is not None:
             # Hair that swings leaves no shadow on the shoulders it lies on: only what is above this height darkens the skin.
@@ -630,18 +635,71 @@ class Person:
             bake.add_object("Still", still.v, still.f)
         canvas = skin.Canvas(source, skin_size)
         open_sky = bake.plain_ao(body, skin_size, "Skin", samples=cost["skin"])
-        relief = np.clip((open_sky[..., 1] - 0.5) * 9, -1, 1)
         occlusion = open_sky[..., 0] * 0.6 + open_sky[..., 2] * 0.4
-        occlusion = np.where(open_sky.sum(-1) < 0.01, 1, occlusion)
-        painter = skin.Painter(canvas, self.look, occlusion, relief).paint()
-        skin.save(canvas.bleed(painter.color), f"{base}_Skin.webp", quality)
-        skin.save(canvas.bleed(np.stack([np.ones_like(painter.rough), painter.rough, painter.hair_mask], -1)), f"{base}_Skin_S.webp", 85)
-        if np.abs(painter.height).max() > 0:
+        occlusion = skin.spotless(np.where(open_sky.sum(-1) < 0.01, 1, occlusion), 0.12)
+        lit = hollow = None
+        if self.flesh is None:
+            relief = np.clip((open_sky[..., 1] - 0.5) * 9, -1, 1)
+        else:
+            form = bake.values(body, skin_size, "Skin", **self.form)
+            relief, hollow = form["Relief"][..., 0], form["Relief"][..., 1]
+            lit = skin.spotless(bake.daylight(body, skin_size, "Skin", self.flesh.v, unit(self.flesh.even(self.flesh.soft, 22)), cost["skin"] * 4, high=self.look.get("sun", 45)), 0.25)
+        painter = skin.Painter(canvas, self.look, occlusion, relief, lit, hollow).paint()
+        self.painted = canvas.bleed(painter.color)
+        skin.save(self.painted, f"{base}_Skin.webp", quality)
+        skin.save(canvas.bleed(np.stack([painter.bare, painter.rough, painter.hair_mask], -1)), f"{base}_Skin_S.webp", 85)
+        if self.flesh is not None:
+            skin.save(skin.sculpted_map(canvas, painter.height, form["Spots"], form["Drawn"], form["Sculpted"]), f"{base}_Skin_N.webp", 95)
+        elif np.abs(painter.height).max() > 0:
             skin.save(skin.normal_map(canvas, painter.height, h.v), f"{base}_Skin_N.webp", 95)
         eyes = self.eyes if isinstance(self.eyes, dict) else dict(iris=self.eyes)
         skin.save(skin.eye_texture(**eyes), f"{base}_Eyes.webp", 95)
         self.write(f"{base}.glb", faces, normals, worn, strands, glows)
         return self
+
+    def skin_object(self, faces):
+        """The skin as an object in the scene that pictures are baked from, without what lies under clothes."""
+        source = self.source
+        if self.flesh is None:
+            body = bake.add_object("Body", self.h.v, source.faces[faces])
+            uv = source.uvs[source.face_uvs[faces]]
+            same = source.faces[faces][:, 2] == source.faces[faces][:, 3]
+            bake.set_uv(body.data, "Skin", uv.reshape(-1, 2) if not same.any() else np.concatenate([u[:3] if s else u for u, s in zip(uv, same)]))
+            return body
+        # The finest skin, with what the game draws of it: its normals are those of the coarser one, spread between them.
+        finest = len(self.flesh.meshes) - 1
+        v, quads, _, lies_on = self.flesh.level(finest)
+        seen = np.isin(self.body_faces[lies_on], faces)
+        body = bake.add_object("Body", v, quads[seen])
+        corners = source.uvs[source.face_uvs[self.body_faces]]
+        for _ in range(finest):
+            corners = surface.quartered(corners)
+        bake.set_uv(body.data, "Skin", corners[seen].reshape(-1, 2))
+        coarse, coarse_quads, _, _ = self.flesh.level(1)
+        drawn = Piece(coarse, coarse_quads).normals()
+        for k in range(1, finest):
+            drawn = refine(drawn, self.flesh.meshes[k][1], drawn)[2]
+        near, wide = self.flesh.curves(14, 40)
+        # Only the narrow folds are painted dark, not all of what lies between two muscles, or he would seem to be striped.
+        relief = np.clip((near - 0.0002) / 0.0020, 0, 1) * 0.72 - np.clip((-near - 0.0003) / 0.0014, 0, 1) ** 1.3
+        hollow = 1 - np.exp(-np.maximum(-wide - 0.0001, 0) / 0.0009)
+        self.form = dict(Spots=v, Drawn=drawn, Sculpted=Piece(v, quads).normals(), Relief=np.stack([relief, hollow, hollow], 1))
+        return body
+
+    def drawn_skin(self, faces, normals, morphs, shifted):
+        """The skin that the game draws, as vertices, faces, their corners in the texture, normals, weights and expressions."""
+        source, h = self.source, self.h
+        if self.flesh is None:
+            return h.v, source.faces[faces], source.uvs[source.face_uvs[faces]], normals, self.pad(self.w), {m: (morphs[m], shifted[m]) for m in morphs}
+        v, quads, w, lies_on = self.flesh.level(1)
+        seen = np.isin(self.body_faces[lies_on], faces)
+        n = Piece(v, quads).normals()
+        coarse = self.flesh.meshes[0][1]
+        moves = {}
+        for m, d in morphs.items():
+            d = refine(d[self.body_vertices], coarse)[0]
+            moves[m] = d, Piece(v + d, quads).normals() - n
+        return v, quads[seen], surface.quartered(source.uvs[source.face_uvs[self.body_faces]])[seen], n, self.pad(w), moves
 
     def write(self, path, faces, normals, worn, strands, glows):
         source, h = self.source, self.h
@@ -656,25 +714,29 @@ class Person:
             shifted[name] = h.normals(self.body_faces) - normals
             h.v = v
 
-        def body_surface(faces, material, morphed, colors=None, n=None):
-            index, uv = source.faces[faces], source.uvs[source.face_uvs[faces]]
-            tri = np.concatenate([index[:, [0, 1, 2]], index[:, [0, 2, 3]]]).reshape(-1)
+        def surface_from(v, quads, uv, n, w, material, moves=None, colors=None):
+            tri = np.concatenate([quads[:, [0, 1, 2]], quads[:, [0, 2, 3]]]).reshape(-1)
             tuv = np.concatenate([uv[:, [0, 1, 2]], uv[:, [0, 2, 3]]]).reshape(-1, 2)
             keys = np.concatenate([tri[:, None], np.round(tuv * 8192)], 1).astype(np.int64)
             _, first, inverse = np.unique(keys, axis=0, return_index=True, return_inverse=True)
             vi, tuv = tri[first], tuv[first]
             t = inverse.reshape(-1, 3)
             t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
-            nn = normals if n is None else n
-            s = dict(positions=h.v[vi], normals=nn[vi], uvs=np.stack([tuv[:, 0], 1 - tuv[:, 1]], 1), triangles=t, material=out.material(material), **self.influences(w[vi]))
+            s = dict(positions=v[vi], normals=n[vi], uvs=np.stack([tuv[:, 0], 1 - tuv[:, 1]], 1), triangles=t, material=out.material(material), **self.influences(w[vi]))
             if colors is not None:
                 s["colors"] = colors[vi]
-            if morphed:
-                s["morphs"] = [(morphs[m][vi], shifted[m][vi] if n is None else np.zeros((len(vi), 3))) for m in morphs]
+            if moves is not None:
+                s["morphs"] = [(way[vi], normal[vi]) for way, normal in moves.values()]
             return s
 
-        head = (w[:, rig.index["Head"]] > 0.02)[source.faces[faces]].any(1)
-        surfaces = [body_surface(faces[head], "Skin", True)]
+        still = np.zeros((len(h.v), 3))
+
+        def part_of_face(faces, material, colors=None):
+            return surface_from(h.v, source.faces[faces], source.uvs[source.face_uvs[faces]], h.normals(faces), w, material, {m: (morphs[m], still) for m in morphs}, colors)
+
+        skin_v, skin_quads, skin_uv, skin_n, skin_w, moves = self.drawn_skin(faces, normals, morphs, shifted)
+        head = (skin_w[:, rig.index["Head"]] > 0.02)[skin_quads].any(1)
+        surfaces = [surface_from(skin_v, skin_quads[head], skin_uv[head], skin_n, skin_w, "Skin", moves)]
         mouth = np.concatenate([source.faces_of(g) for g in ("helper-upper-teeth", "helper-lower-teeth", "helper-tongue")])
         colors = np.ones((len(h.v), 4))
         colors[source.vertices_of("helper-upper-teeth"), :3] = colors[source.vertices_of("helper-lower-teeth"), :3] = skin.rgb("#efe6d6")
@@ -685,17 +747,17 @@ class Person:
             colors[i, :3] *= (0.35 + 0.65 * smoothstep(np.percentile(z, 5), np.percentile(z, 80), z))[:, None]
             # Teeth at the sides can lie in the shadow of the cheeks, where they would otherwise glint at the corners of the mouth.
             colors[i, :3] *= lerp(1.0, self.look.get("side_teeth", 1.0), smoothstep(0.006, 0.018, np.abs(h.v[i, 0])))[:, None]
-        if self.sculpted:
+        if self.sculpted or self.mouth:
             # The tongue sinks into the dark of the mouth as the teeth do.
             i = source.vertices_of("helper-tongue")
             z = h.v[i, 2]
             colors[i, :3] *= (0.15 + 0.4 * smoothstep(np.percentile(z, 40), np.percentile(z, 98), z))[:, None]
             # Nothing inside glints: no light reaches there from behind (the alpha of the colors, see CharacterMouth).
             colors[source.vertices_of("helper-upper-teeth"), 3] = colors[source.vertices_of("helper-lower-teeth"), 3] = colors[i, 3] = 0
-        surfaces.append(body_surface(mouth, "Mouth", True, colors, h.normals(mouth)))
+        surfaces.append(part_of_face(mouth, "Mouth", colors))
         if self.lashes:
             lash = np.concatenate([source.faces_of(f"helper-{s}-eyelashes-{k}") for s in "lr" for k in self.lashes])
-            surfaces.append(body_surface(lash, "Lashes", True, n=h.normals(lash)))
+            surfaces.append(part_of_face(lash, "Lashes"))
         for piece in (q for q in self.pieces if q.surface == "Face"):
             # Things that grow out of the face, such as tusks, move with one place of it.
             t = np.concatenate([piece.f[:, :3], piece.f[piece.f[:, 3] >= 0][:, [0, 2, 3]]])
@@ -708,8 +770,15 @@ class Person:
             surfaces.append(self.merged([self.with_face(self.strand_surface(q), q, morphs, shifted) for q in follows], out.material("Hair")))
         strands = [q for q in strands if not q.looks.get("moves")]
         out.mesh("Face", surfaces, morph_names=list(morphs))
-        if (~head).any():
-            out.mesh("Body", [body_surface(faces[~head], "Skin", False)])
+        plain = ~head
+        if self.bends:
+            # Only the skin around the shoulders has these shapes, one of each kind for each arm.
+            shapes = {f"{side}{name}": tuple(x * (skin_v[:, :1] * s > 0) for x in (way, normal)) for name, (way, normal, _) in self.bends.items() for side, s in (("Left", 1), ("Right", -1))}
+            bent = (sum(np.abs(way).sum(1) for way, _ in shapes.values()) > 1e-6)[skin_quads].any(1) & ~head
+            out.mesh("Shoulders", [surface_from(skin_v, skin_quads[bent], skin_uv[bent], skin_n, skin_w, "Skin", shapes, self.opened(skin_v, skin_quads, skin_uv))], morph_names=list(shapes))
+            plain &= ~bent
+        if plain.any():
+            out.mesh("Body", [surface_from(skin_v, skin_quads[plain], skin_uv[plain], skin_n, skin_w, "Skin")])
         eyes = self.eyeballs()
         out.mesh("Eyes", [self.surface_of(surface.join(eyes), out.material("Eyes"), uv="fit")])
         for mesh_name, kinds in (("Outfit", ("Outfit", "Cloth")), ("Weapon", ("Weapon",))):
@@ -735,6 +804,16 @@ class Person:
             self.clips.write(out)
         out.save(path)
         self.report(path, out)
+
+    def opened(self, v, quads, uv, share=0.85):
+        """How the skin around the shoulders is painted once an arm is spread or raised, when what is dark between arm and chest lies in the open: in the color of what surrounds it. The last value tells how much that counts, upward from a half for the left arm and downward for the right one."""
+        where = np.max([where for _, _, where in self.bends.values()], 0) * share
+        size = self.painted.shape[0] // 256
+        coarse = self.painted.reshape(256, size, 256, size, 3).mean((1, 3))
+        column, row = np.clip((np.stack([uv[..., 0], 1 - uv[..., 1]]) * 256).astype(int), 0, 255)
+        i, color = quads.reshape(-1), coarse[row, column].reshape(-1, 3)
+        color = np.stack([np.bincount(i, c, len(v)) for c in color.T], 1) / np.maximum(np.bincount(i, minlength=len(v)), 1)[:, None]
+        return np.c_[self.flesh.filled(color, where), 0.5 + 0.5 * where * np.sign(v[:, 0])]
 
     def report(self, path, out):
         total = 0
@@ -852,6 +931,8 @@ class Person:
                     hit = tree.ray_cast(Vector(o), Vector(r), 0.16)[3]
                     open_rays += 1 if hit is None else hit / 0.16 * 0.8
                 shade[i] = open_rays / len(d)
-            c = np.array(np.broadcast_to(np.asarray(p.looks["colors"], float), (len(p.v), 3)))
+            c = np.asarray(p.looks["colors"], float)
+            c = np.array(np.broadcast_to(c, (len(p.v), c.shape[-1])))
             low = p.looks.get("least_light", 0.32)
-            p.looks["colors"] = c * (low + (1.07 - low) * smoothstep(0.0, 0.8, shade))[:, None]
+            c[:, :3] *= (low + (1.07 - low) * smoothstep(0.0, 0.8, shade))[:, None]
+            p.looks["colors"] = c

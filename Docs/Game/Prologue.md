@@ -74,7 +74,7 @@ At the camp he carries up a rock for each of them, scratches a sign into it that
 | --- | --- | --- |
 | Build | A normal soldier, average build | Large and muscular |
 | Hair | Short and untidy | Long and wild |
-| Clothes | Very boring plain clothes: linen shirt, belt, brown trousers, worn boots | The same plain clothes, ripped by the change. The shirt hangs open in rags; the belt and boots hold |
+| Clothes | Very boring plain clothes: linen shirt, belt, brown trousers, worn boots | The same plain clothes, ripped by the change. Of the shirt only rags are left; the belt and boots hold |
 | Weapon | Very boring plain one-handed sword | The same sword, now small in his hand, the only weapon in the prologue |
 | Shield | None | None |
 | Armor *(proposed)* | None | None yet; it comes after the prologue |

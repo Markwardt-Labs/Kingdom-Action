@@ -65,6 +65,8 @@ class Actor:
         self.sk = person.sk
         self.libraries = libraries
         self.aslant = getattr(person, "aslant", 0.0)
+        # How many degrees a shoulder rises with an arm that is raised.
+        self.rise = getattr(person, "rise", 14.0)
         self.t = person.sk.t
         self.tall = person.sk.t[I["Head"]][1] / 0.885
         # The fist and the loose hand are taken from the library.
@@ -152,7 +154,7 @@ class Actor:
             bend, start, around = self.space(D, spots, goal)
             target = bend @ at + start
             high = (target - spots[I[f"{side}UpperArm"]]) @ (0, 1, 0) / (0.35 * H)
-            D[I[f"{side}Shoulder"]] = chest @ rotation(0, 0, -(lift + 14 * max(high, 0)) * s)
+            D[I[f"{side}Shoulder"]] = chest @ rotation(0, 0, -(lift + self.rise * max(high, 0)) * s)
             spots = self.spots(D, root)
             self.reach(D, side, s, spots[I[f"{side}UpperArm"]], target, around @ unit(np.asarray(goal.get("pole", (0.35 * s, -0.3, -1)), float)), goal, around)
             grip = goal.get("grip", 0.3)
@@ -418,6 +420,15 @@ class Clips:
         bones = list(range(count)) + [sk.names.index(h) for h in held]
         self.made.append((name, times, glb.matrices_to_quats(rotations), np.stack(roots), bones))
         return self
+
+    def moment(self, name, time):
+        """How far each bone has turned since the body was shaped, and where its joint is, at a moment of a clip that was made."""
+        times, rotations, roots = next(m[1:4] for m in self.made if m[0] == name)
+        frame, sk, turned = int(np.argmin(np.abs(times - time))), self.person.sk, []
+        for i, p in enumerate(rig.parents):
+            own = rig.quat_matrix(rotations[frame][i])
+            turned.append(own if p < 0 else turned[p] @ own)
+        return np.stack([m @ sk.shaped_rotation(i).T for i, m in enumerate(turned)]), sk.pose(turned, roots[frame] * sk.hip_height)
 
     def write(self, out):
         for name, times, rotations, roots, bones in self.made:

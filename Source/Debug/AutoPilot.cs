@@ -254,6 +254,8 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
         return
         [
             ("front", new Vector3(0, 0.06f, 1), middle, figure.Height * 1.2f),
+            ("quarter", new Vector3(0.62f, 0.06f, 1), middle, figure.Height * 1.2f),
+            ("other", new Vector3(-0.45f, 0.06f, 1), middle, figure.Height * 1.2f),
             ("left", new Vector3(1, 0.06f, 0.1f), middle, figure.Height * 1.2f),
             ("right", new Vector3(-1, 0.06f, 0.1f), middle, figure.Height * 1.2f),
             ("back", new Vector3(0.3f, 0.1f, -1), middle, figure.Height * 1.2f),

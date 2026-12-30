@@ -11,6 +11,13 @@ instance uniform vec4 ember : source_color = vec4(1.0, 0.35, 0.05, 1.0);
 
 varying vec3 strand;
 
+#ifdef STRANDS
+// How much of the light's own color the shine of the strands has, the rest is their own.
+uniform float sheen : hint_range(0.0, 1.0) = 1.0;
+#else
+#define sheen 1.0
+#endif
+
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
 	p *= 17.0;

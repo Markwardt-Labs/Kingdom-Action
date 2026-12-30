@@ -39,6 +39,8 @@ internal sealed class FigureShaders(IPalette palette)
             material.SetShaderParameter("strand_size", part == "Hair" ? new Vector2(9, 3.5f) : new Vector2(6, 6));
             // Coarse strands make a great mane look like straw.
             material.SetShaderParameter("strand_depth", part == "Hair" && member.HasFlowingHair ? 0.45f : 1);
+            material.SetShaderParameter("sheen", part == "Hair" ? member.HairSheen : 1);
+            material.SetShaderParameter("strand_relief", part == "Hair" ? member.HairRelief : 0);
         }
 
         made.Add((member.Id, part), material);

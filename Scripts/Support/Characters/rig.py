@@ -226,6 +226,12 @@ class Skeleton:
         self.shaped = np.concatenate([self.shaped, [np.asarray(position, float)]])
         return len(self.names) - 1
 
+    def halve(self, name):
+        """Adds a bone at the joint of another one that the game turns half as far as that, so that the skin around a joint can bend with it. It rests as the other one stands on the body as shaped, from where both turn away."""
+        i = self.names.index(name)
+        p = self.parents[i]
+        return self.add(f"Half_{name}", self.names[p], self.shaped[i], self.rest[p] @ self.shaped_rotation(p).T @ self.shaped_rotation(i))
+
     def shaped_rotation(self, i):
         """The rotation of a bone on the body as shaped."""
         return self.turn[i].T @ self.rest[i]

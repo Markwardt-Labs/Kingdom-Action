@@ -11,8 +11,8 @@ internal sealed class SwingRig
         ["RightShin"] = ("RightLowerLeg", "RightFoot", 0.066f, member => member.LegGirth),
         ["Waist"] = ("Hips", "Chest", 0.125f, member => member.TrunkGirth),
         ["Breast"] = ("Chest", "Neck", 0.13f, member => member.TrunkGirth),
-        ["LeftArm"] = ("LeftUpperArm", "LeftLowerArm", 0.052f, _ => 1),
-        ["RightArm"] = ("RightUpperArm", "RightLowerArm", 0.052f, _ => 1)
+        ["LeftArm"] = ("LeftUpperArm", "LeftLowerArm", 0.052f, member => member.ArmGirth),
+        ["RightArm"] = ("RightUpperArm", "RightLowerArm", 0.052f, member => member.ArmGirth)
     };
 
     private readonly float hairWeight = 0.6f;

@@ -13,6 +13,9 @@ internal sealed record CastMember(CastId Id, string File, string Name, string Ti
     /// <summary>How high their voice is, where one is an ordinary man.</summary>
     public float Pitch { get; init; } = 1;
 
+    /// <summary>How much thicker their upper arms are than those of an ordinary man, so that torn sleeves stay outside of them.</summary>
+    public float ArmGirth { get; init; } = 1;
+
     /// <summary>How much wider than their legs what they wear on them is, so that a skirt or an apron stays outside of it.</summary>
     public float LegGirth { get; init; } = 1;
 
@@ -21,6 +24,12 @@ internal sealed record CastMember(CastId Id, string File, string Name, string Ti
 
     /// <summary>Whether their hair is long and light: it swings more freely, stirs in a slow breeze of its own and is shaded smoothly.</summary>
     public bool HasFlowingHair { get; init; }
+
+    /// <summary>How much of the light's own color the shine of their hair takes on, from 0 to 1. A dark mane of many locks would glow in the colors of the lamps.</summary>
+    public float HairSheen { get; init; } = 1;
+
+    /// <summary>How deep the strands painted on their hair are carved into it, from 0 to 1.</summary>
+    public float HairRelief { get; init; }
 
     /// <summary>Whether the panels of their skirt are of light cloth, which swings widely and stirs in a slow breeze.</summary>
     public bool HasFlowingSkirt { get; init; }

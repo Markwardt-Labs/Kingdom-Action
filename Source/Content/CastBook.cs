@@ -31,7 +31,10 @@ internal sealed class CastBook : ICastBook
         new(CastId.Champion, "champion", "The Champion", "Who he became", CastGroup.Hero, "When he was about to die, the relic poured nine hundred years of power into him. Now he breaks down doors with his shoulder, and his sword looks small. His shirt didn't survive.", new Color(0.62f, 0.36f, 0.95f))
         {
             Pitch = 0.86f,
+            ArmGirth = 1.3f,
             TrunkGirth = 0.85f,
+            HairSheen = 0.3f,
+            HairRelief = 1,
             Shared = ["Walk", "Run", "Sprint", "Light1", "Light2", "Light3", "Roll", "Leap", "Airborne", "Land", "Climb", "Hit", "Die"]
         },
         new(CastId.Fenn, "fenn", "Ser Aldous Fenn", "Knight of Highcrown", CastGroup.Squad, "The best knight Highcrown has left. Calm, kind, and the one everybody looks to when things go wrong. He leads the mission to the Founder's Vault.", new Color(0.36f, 0.5f, 0.82f))

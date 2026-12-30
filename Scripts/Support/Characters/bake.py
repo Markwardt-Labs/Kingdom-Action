@@ -7,6 +7,7 @@ import os
 
 import bpy
 import numpy as np
+from mathutils import Vector
 
 here = os.path.dirname(os.path.abspath(__file__))
 means = {}
@@ -365,4 +366,85 @@ def plain_ao(o, size, uv, distance=0.12, samples=64):
     bpy.ops.object.bake(type="EMIT", margin=4, use_clear=True)
     out = np.array(image.pixels[:], np.float32).reshape(size, size, 4)[::-1, :, :3].copy()
     bpy.data.images.remove(image)
+    return out
+
+
+def values(o, size, uv, **fields):
+    """Values given per vertex, three each, as pictures in the layout named."""
+    out = {}
+    o.data.uv_layers.active = o.data.uv_layers[uv]
+    bpy.context.scene.cycles.samples = 1
+    for name, field in fields.items():
+        o.data.attributes.new(name, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.asarray(field, np.float32).reshape(-1))
+        m = bpy.data.materials.new(name)
+        n = Nodes(m)
+        e = n.new("ShaderNodeEmission")
+        n.t.links.new(n.new("ShaderNodeAttribute", attribute_name=name).outputs["Vector"], e.inputs[0])
+        n.t.links.new(e.outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
+        target = n.new("ShaderNodeTexImage")
+        target.image = image = bpy.data.images.new(name, size, size, alpha=False, float_buffer=True)
+        image.colorspace_settings.name = "Non-Color"
+        n.t.nodes.active = target
+        o.data.materials.clear()
+        o.data.materials.append(m)
+        select([o])
+        bpy.ops.object.bake(type="EMIT", margin=4, use_clear=True)
+        out[name] = np.array(image.pixels[:], np.float32).reshape(size, size, 4)[::-1, :, :3].copy()
+        bpy.data.images.remove(image)
+    return out
+
+
+def daylight(o, size, uv, spots, ways, samples=64, sky=0.3, high=45.0):
+    """How brightly each place of a body is lit from above, in the layout named: 1 where it is upright and lies open, more where it looks up. A part of it (sky) comes from a sky that is brightest above, the rest from a soft sun that stands before whatever side is looked at, so many degrees high, so that all that juts out has a clear lower edge.
+    The body is moved to the places given for it, and nothing else throws a shadow. Ways say for every vertex to which side it looks, small forms aside."""
+    scene = bpy.context.scene
+    others = [x for x in scene.objects if x is not o and not x.hide_render]
+    side = values(o, size, uv, Way=ways)["Way"]
+    before = np.empty(len(o.data.vertices) * 3, np.float32)
+    o.data.vertices.foreach_get("co", before)
+    o.data.vertices.foreach_set("co", to_blender(spots).astype(np.float32).reshape(-1))
+    o.data.update()
+    for x in others:
+        x.hide_render = True
+    m = bpy.data.materials.new("daylight")
+    n = Nodes(m)
+    n.t.links.new(n.new("ShaderNodeBsdfDiffuse").outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
+    target = n.new("ShaderNodeTexImage")
+    target.image = image = bpy.data.images.new("daylight", size, size, alpha=False, float_buffer=True)
+    image.colorspace_settings.name = "Non-Color"
+    n.t.nodes.active = target
+    o.data.materials.clear()
+    o.data.materials.append(m)
+    o.data.uv_layers.active = o.data.uv_layers[uv]
+    select([o])
+
+    def lit(samples):
+        scene.cycles.samples = samples
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, margin=4, use_clear=True)
+        return np.array(image.pixels[:], np.float32).reshape(size, size, 4)[::-1, :, 0].copy()
+
+    n = Nodes(scene.world)
+    way = n.new("ShaderNodeSeparateXYZ")
+    n.set(way.inputs[0], n.new("ShaderNodeTexCoord").outputs["Generated"])
+    above = n.new("ShaderNodeBackground")
+    n.set(above.inputs["Strength"], n.ramp(way.outputs[2], 0.0, 0.9))
+    n.t.links.new(above.outputs[0], n.new("ShaderNodeOutputWorld").inputs[0])
+    # Both are told in shares of what an upright open place gets of them.
+    out = lit(samples) / 0.31 * sky
+    n.t.nodes.clear()
+    sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
+    sun.data.energy, sun.data.angle = math.pi, math.radians(40)
+    sun.rotation_mode = "QUATERNION"
+    scene.collection.objects.link(sun)
+    aside, up = math.cos(math.radians(high)), math.sin(math.radians(high))
+    for x, z in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+        sun.rotation_quaternion = Vector((x * aside, -z * aside, up)).to_track_quat("Z", "Y")
+        share = np.maximum(side[..., 0] * x + side[..., 2] * z, 0) ** 2 / np.maximum(side[..., 0] ** 2 + side[..., 2] ** 2, 1e-6)
+        out += share * lit(max(samples // 4, 16)) / (0.99 * aside) * (1 - sky)
+    bpy.data.objects.remove(sun)
+    bpy.data.images.remove(image)
+    o.data.vertices.foreach_set("co", before)
+    o.data.update()
+    for x in others:
+        x.hide_render = False
     return out

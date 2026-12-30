@@ -25,11 +25,11 @@ void light() {
 	float along = dot(strand, halfway);
 	float across = sqrt(max(1.0 - along * along, 0.0));
 	float facing = smoothstep(-0.2, 0.5, nl);
-	bright = ((ALBEDO * 0.14 + 0.03) * pow(across, 80.0) + (ALBEDO * 0.32 + 0.012) * pow(across, 18.0)) * facing;
+	bright = ((ALBEDO * 0.14 + 0.03 * sheen) * pow(across, 80.0) + (ALBEDO * 0.32 + 0.012 * sheen) * pow(across, 18.0)) * facing;
 #endif
 	// Light from behind catches the outline.
 	float back = pow(1.0 - nv, 3.0) * clamp(0.65 - dot(to_light, VIEW), 0.0, 1.0) * clamp(nl + 0.55, 0.0, 1.0);
 #ifndef MATTE
-	SPECULAR_LIGHT += (bright * gloss + (ALBEDO * 0.75 + 0.06) * back * rim * 1.1) * lit * BARED;
+	SPECULAR_LIGHT += (bright * gloss + (ALBEDO * 0.75 + 0.06 * sheen) * back * rim * 1.1) * lit * BARED;
 #endif
 }

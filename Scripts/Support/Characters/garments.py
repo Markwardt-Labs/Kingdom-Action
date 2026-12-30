@@ -54,8 +54,8 @@ def ragged(u, depth=0.05, teeth=12, seed=0, sharp=0.75):
 
 # Rings and belts.
 
-def around(p, height, lift=0.004, count=56, body=None, center=None, convex=True, reach=0.5):
-    """A closed line around the torso. The height may depend on the angle in degrees (0 in front, 90 at the left)."""
+def around(p, height, lift=0.004, count=56, body=None, center=None, convex=True, reach=0.5, taut=12):
+    """A closed line around the torso. The height may depend on the angle in degrees (0 in front, 90 at the left). The tauter it is, the wider the hollows it spans."""
     body = body or p.limb_body("", "torso_legs")
     a = np.linspace(0, 2 * math.pi, count, endpoint=False)
     degrees = np.degrees(a)
@@ -71,7 +71,7 @@ def around(p, height, lift=0.004, count=56, body=None, center=None, convex=True,
     if convex:
         # A belt does not follow hollows: it spans them.
         flat = np.stack([x[0] for x in points]) * r[:, None]
-        for _ in range(12):
+        for _ in range(taut):
             middle_of = (np.roll(flat, 1, 0) + np.roll(flat, -1, 0)) / 2
             grow = np.linalg.norm(middle_of, axis=1) > np.linalg.norm(flat, axis=1)
             flat[grow] = middle_of[grow]
@@ -81,9 +81,9 @@ def around(p, height, lift=0.004, count=56, body=None, center=None, convex=True,
     return path, d
 
 
-def belt(p, height, width=0.045, thick=0.008, lift=0.004, weights=None, body=None, count=72, **looks):
+def belt(p, height, width=0.045, thick=0.008, lift=0.004, weights=None, body=None, count=72, taut=12, **looks):
     """A belt around the waist or the hips."""
-    path, out = around(p, height, lift, count, body)
+    path, out = around(p, height, lift, count, body, taut=taut)
     w = p.body.nearest(path)[2] if weights is None else np.tile(weights, (len(path), 1))
     piece = p.add(sweep(path, surface.strap_profile(width, thick), out, closed=True, weights=w, **looks))
     piece.path, piece.out, piece.path_w = path + out * thick, out, w

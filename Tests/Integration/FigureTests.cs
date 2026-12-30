@@ -161,6 +161,29 @@ internal sealed class FigureTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The chest of the champion is evened out where his arms are spread or raised, and stays as it was sculpted while he stands.</summary>
+    [Test]
+    public void DrawsOutTheChampionsChest()
+    {
+        Figure figure = Make(CastId.Champion);
+        MeshInstance3D shoulders = figure.FindChildren("Shoulders", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().Single();
+        new[] { "Left", "Right" }.ShouldAllBe(side => figure.Skeleton.FindBone($"Half_{side}UpperArm") >= 0);
+
+        foreach ((string clip, float time, float spread, float raised) in new[] { ("Idle", 0, 0, 0), ("Lifted", 2, 1, 0), ("LeapOut", 0.4f, 0, 1) })
+        {
+            figure.Motion.Perform(clip, 0.01f, from: time, until: time, holds: true);
+            figure.Advance(1);
+
+            foreach (string side in new[] { "Left", "Right" })
+            {
+                shoulders.GetBlendShapeValue(shoulders.FindBlendShapeByName($"{side}Spread")).ShouldBe(spread, 0.35f, $"{clip}, {side}");
+                shoulders.GetBlendShapeValue(shoulders.FindBlendShapeByName($"{side}Raised")).ShouldBe(raised, 0.35f, $"{clip}, {side}");
+            }
+        }
+
+        figure.Free();
+    }
+
     private Figure Make(CastId who)
     {
         Figure figure = house.Kit.Figures.Make(who);

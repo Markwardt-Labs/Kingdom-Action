@@ -2,81 +2,26 @@
 import math
 
 import numpy as np
+from PIL import Image, ImageFilter
 
-import falls
-import finery
+import cobbler
+import faces
+import flesh
 import garments as g
-import groom
+import mane
 import men
+import muscles
 import rig
 import surface
-import tresses
 from cast import soldier
+from skin import curve_distance, spline
 from surface import Noise, Piece, catmull, lerp, smoothstep, unit
 
-linen = dict(material="linen", color="#b59d7b", color2="#866a4c", fade=(0.5, 0.0), wear=0.35, dirt=0.8, light=0.28, shade=(0.48, 0.36, 0.30))
-brown = dict(material="linen", color="#61412a", color2="#8a6540", fade=(0.45, 0.0), wear=0.5, worn=(2.0, 1.85, 1.6), dirt=0.8, light=0.25, shade=(0.40, 0.30, 0.26))
+linen = dict(material="linen", color="#c0ae8e", color2="#8a7454", fade=(0.5, 0.0), wear=0.35, dirt=0.75, light=0.30, shade=(0.50, 0.40, 0.35))
+brown = dict(material="linen", color="#6a472c", color2="#8f6942", fade=(0.45, 0.0), wear=0.5, worn=(2.0, 1.85, 1.6), dirt=0.6, light=0.30, shade=(0.42, 0.31, 0.26))
 
 
 # The body.
-
-def broaden(p, aim):
-    """Builds the frame of a man of this weight: shoulders three heads wide, so that the arms hang beside the ribs and not in them, and then the muscles, each where it lies on a body."""
-    men.widen(p, aim, 0.062, p.y("waist+0.08"), p.y("pit"), lift=0.022)
-    h = p.h
-    v = h.v
-    move = np.zeros_like(v)
-
-    def limb(bone, source, stops, lumps=(), inner=1.0):
-        for side, s in g.sides:
-            share = h.weight(f"{source}_{side[0].lower()}")
-            a, b = p.joint[side + bone], p.joint[rig.aims[side + bone]]
-            axis = b - a
-            t = (v - a) @ axis / (axis @ axis)
-            out = v - a - t[:, None] * axis
-            angle = np.degrees(np.arctan2(out[:, 0] * s, out[:, 2]))
-            grow = np.interp(t, *stops) - 1
-            if inner < 1:
-                # Between the legs there is no room to grow.
-                grow = grow * lerp(inner, 1.0, smoothstep(-0.75, 0.1, np.sin(np.radians(angle))))
-            step = out * grow[:, None]
-            for at, turn, long, wide, high in lumps:
-                away = (angle - turn + 180) % 360 - 180
-                step += unit(out) * (high * np.exp(-((t - at) / long) ** 2 - (away / wide) ** 2))[:, None]
-            move[:] += step * share[:, None]
-
-    # Where along the limb and at which angle (0 in front, 90 outside, 180 behind) a muscle is thickest, how long and wide it is, and how high.
-    limb("UpperArm", "upperarm", ([-0.3, 0.0, 0.3, 0.6, 0.85, 1.05], [1.10, 1.13, 1.12, 1.18, 1.14, 1.10]),
-         ((0.12, 85, 0.24, 75, 0.039), (0.10, 20, 0.18, 40, 0.014), (0.12, 155, 0.18, 40, 0.014),  # The three heads of the shoulder.
-          (0.62, 0, 0.20, 48, 0.024), (0.48, 140, 0.20, 42, 0.017), (0.54, -165, 0.24, 45, 0.018)))  # Biceps, and the two heads behind.
-    limb("LowerArm", "lowerarm", ([-0.1, 0.1, 0.3, 0.6, 0.85, 1.0], [1.14, 1.22, 1.24, 1.18, 1.12, 1.08]),
-         ((0.12, 50, 0.20, 50, 0.014), (0.24, -100, 0.20, 60, 0.012), (0.24, 130, 0.18, 45, 0.008)))
-    limb("UpperLeg", "thigh", ([-0.2, 0.05, 0.3, 0.6, 0.85, 1.05], [0.98, 1.03, 1.12, 1.17, 1.16, 1.12]),
-         ((0.46, 65, 0.22, 50, 0.012), (0.45, 10, 0.26, 40, 0.014), (0.78, -35, 0.13, 36, 0.013), (0.72, 60, 0.15, 36, 0.009), (0.45, 175, 0.26, 50, 0.012)), inner=0.25)
-    limb("LowerLeg", "calf", ([-0.05, 0.2, 0.5, 0.8, 1.0], [1.14, 1.12, 1.10, 1.14, 1.18]), ((0.24, 150, 0.15, 45, 0.013), (0.27, -145, 0.16, 45, 0.015)))
-    trunk = np.clip(sum(h.weight(b) for b in ("pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r")), 0, 1)
-    line = [p.joint[b] for b in ("Hips", "Spine", "Chest", "UpperChest", "Neck")]
-    middle = np.interp(v[:, 1], [q[1] for q in line], [q[2] for q in line])
-    # Deep ribs over a waist as thick as his weight asks for, and hips no wider than it.
-    heights = [p.y(m) for m in ("hip", "waist+0.08", "under-0.04", "bust", "pit", "shoulder", "neck")]
-    move[:, 0] += v[:, 0] * (np.interp(v[:, 1], heights, [0.99, 1.13, 1.06, 1.04, 1.02, 1.0, 1.0]) - 1) * trunk
-    move[:, 2] += (v[:, 2] - middle) * (np.interp(v[:, 1], heights, [1.0, 1.06, 1.08, 1.12, 1.12, 1.08, 1.0]) - 1) * trunk
-    front, reach = p.apex[2], p.joint["LeftUpperArm"][0]
-    whole = np.clip(trunk + h.weight("neck_01"), 0, 1)
-    for s in (1, -1):
-        lump = lambda *at, **more: (men.lump(v, *at, **more) * whole)[:, None]
-        # The breast: a broad plate that runs up into the shoulder and ends in an edge below.
-        move += lump((s * 0.120, p.y("bust-0.005"), front), (0.105, 0.070, 0.12), turn=s * 14) * (0, 0, 0.020)
-        move += lump((s * 0.215, p.y("pit+0.015"), front - 0.05), (0.075, 0.070, 0.10)) * (s * 0.006, 0, 0.014)
-        # The wings of the back, widest just below the armpits.
-        wing = lump((s * (reach - 0.045), p.y("under+0.015"), middle.mean() - 0.045), (0.090, 0.125, 0.10))
-        move += wing * (s * 0.022, 0, -0.010)
-        # The slope from the neck to the shoulders, and what lies behind it.
-        move += lump((s * 0.115, p.y("neck-0.045"), -0.005), (0.090, 0.060, 0.075)) * (0, 0.034, 0)
-        move += lump((s * 0.085, p.y("shoulder-0.03"), -0.110), (0.085, 0.120, 0.070)) * (0, 0, -0.018)
-    h.v += move
-    p.prepare()
-
 
 def sunlit(painter):
     """A layer for the skin: rags swing, so only a little of their shadow stays on arms, legs and chest."""
@@ -89,9 +34,56 @@ def sunlit(painter):
         painter.occlusion = lerp(lerp(o, np.maximum(o, 0.74), smoothstep(0.2, 0.8, limbs)), np.maximum(o, 0.60), smoothstep(0.3, 0.9, trunk) * 0.8)
 
 
+def lids(painter):
+    """A layer for the skin: what an upper lid shows only while it is closed has the color of the skin around it, with a dark line along its edge. It lies folded away when the light is baked, and would be a dark hole at every blink."""
+    source = painter.c.source
+    share, far = np.zeros(len(source.vertices)), np.full(len(source.vertices), 9.0)
+    for side in ("left", "right"):
+        moved, by = source.target(f"expression/units/caucasian/eye-{side}-closure")
+        share[moved] = np.maximum(share[moved], np.linalg.norm(by, axis=1))
+        # Lashes grow from the edge.
+        for lash in source.vertices[source.vertices_of(f"helper-{side[0]}-eyelashes-2")]:
+            far[moved] = np.minimum(far[moved], np.linalg.norm(source.vertices[moved] - lash, axis=1))
+    closing = painter.c.of(share)
+    lid = smoothstep(0.08, 0.40, closing / closing.max())
+    painter.tint(lid * 0.85, "#b2734f")
+    painter.tint(smoothstep(0.35, 0.90, painter.c.of((far < 0.007).astype(float))) * 0.75, "#3a1c12")
+    if painter.occlusion is not None:
+        painter.occlusion = lerp(painter.occlusion, np.maximum(painter.occlusion, 0.85), lid)
+
+
+def folds(painter):
+    """A layer for the skin: where it is folded, no light from behind is caught. The joints of a raised arm turn what lies between arm and chest so far that it would shine all over, in a roar the mouth would glint inside, in its corners and along the folds beside it, and the edges of the lids would be bright lines around the eyes."""
+    far = lambda x, y, z: np.sqrt((painter.ax - x) ** 2 + (painter.y - y) ** 2 + (painter.z - z) ** 2)
+    painter.bare *= 1 - smoothstep(1.25, 0.75, far(1.48, 4.60, 0.30)) * smoothstep(0.55, 0.15, painter.lit)
+    corner = smoothstep(0.10, 0.05, far(0.26, 6.615, 1.43))
+    painter.bare *= 1 - corner
+    # The corners of the mouth never close quite. As dark as the rest of its inside they would be two holes.
+    painter.tint(corner * 0.85, "#a4644b")
+    if painter.occlusion is not None:
+        painter.occlusion = lerp(painter.occlusion, np.maximum(painter.occlusion, 0.72), corner)
+    inside = Image.fromarray((painter.c.sheet(painter.mask("inside-mouth")) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(painter.c.size / 500))
+    painter.bare *= 1 - np.maximum(smoothstep(0.05, 0.35, np.array(inside)[painter.c.filled] / 255), painter.mask("eyelids"))
+    # A throat that shines looks wet.
+    source = painter.c.source
+    painter.bare *= 1 - 0.65 * smoothstep(0.35, 0.85, painter.c.of(source.weights[:, source.bones.index("neck_01")])) * smoothstep(-0.2, 0.3, painter.z)
+    beside, _ = curve_distance(painter.ax / painter.eye[0], painter.v, spline([(0.52, -1.35), (0.82, -1.78), (1.02, -2.25), (1.04, -2.70)]))
+    painter.bare *= 1 - smoothstep(0.34, 0.14, beside) * painter.front
+
+
+def nipples(painter):
+    """A layer for the skin: a little more color where the nipples are."""
+    moved, by = painter.c.source.target("breast/nipple-point-decr")
+    share = np.linalg.norm(by, axis=1)
+    tip = share @ np.abs(painter.c.source.vertices[moved]) / share.sum()
+    far = np.sqrt((painter.ax - tip[0]) ** 2 + (painter.y - tip[1]) ** 2 + (painter.z - tip[2]) ** 2)
+    painter.tint(smoothstep(0.15, 0.09, far) * 0.42, "#a05a40")
+
+
 # Lines as (degrees around the arm, share of the way down).
 vein_lines = {
-    "upperarm": [[(26, 0.52), (18, 0.66), (24, 0.82), (12, 1.0)]],
+    "upperarm": [[(44, 0.24), (33, 0.36), (38, 0.47), (22, 0.62), (27, 0.80), (12, 1.0)]],
+    "thigh": [[(-30, 0.16), (-14, 0.28), (-20, 0.38), (-34, 0.47), (-26, 0.58), (-30, 0.68)]],
     "lowerarm": [[(10, 0.0), (28, 0.2), (18, 0.42), (40, 0.62), (52, 0.95)], [(-20, 0.05), (-8, 0.25), (18, 0.42)], [(75, 0.12), (62, 0.32), (72, 0.5), (52, 0.72)], [(-35, 0.2), (-42, 0.45), (-20, 0.68), (-12, 0.95)],
                  [(120, 0.25), (108, 0.45), (72, 0.5)]],
 }
@@ -132,22 +124,7 @@ def veins(amount=1.0):
 
 # Torn cloth.
 
-def gash(q, bone, stops, seed=0, rough=0.010):
-    """A long tear on a limb as a field that is positive inside. Stops are (share of the way down, first and last angle), with 0 in front and 90 on the outer side."""
-    a, t, r = q.polar(bone)
-    length = np.linalg.norm(q.joint[bone] - q.joint[rig.aims[bone]])
-    ts = [s[0] for s in stops]
-    low, high = np.interp(t, ts, [s[1] for s in stops]), np.interp(t, ts, [s[2] for s in stops])
-    middle = (low + high) / 2
-    turn = np.radians((a - middle + 180) % 360 - 180) * np.maximum(r, 0.05)
-    field = np.radians((high - low) / 2) * np.maximum(r, 0.05) - np.abs(turn)
-    field = np.minimum(field, np.minimum(t - ts[0], ts[-1] - t) * length)
-    noise = Noise(seed + 60)
-    field += (noise(np.stack([a * 0.03, t * length * 26, t * 0 + seed], 1)) + 0.7 * noise(np.stack([a * 0.07, t * length * 60, t * 0 + seed + 5], 1))) * rough
-    return np.where(q.limb(bone, -0.5, 1.5) < 0.19, field, -1.0)
-
-
-guards = {"Thigh": ("UpperLeg", "LowerLeg", 0.092), "Shin": ("LowerLeg", "Foot", 0.066), "Waist": ("Hips", "Chest", 0.125), "Breast": ("Chest", "Neck", 0.13), "Arm": ("UpperArm", "LowerArm", 0.052)}
+guards = {"Thigh": ("UpperLeg", "LowerLeg", 0.092), "Shin": ("LowerLeg", "Foot", 0.066), "Waist": ("Hips", "Chest", 0.125), "Arm": ("UpperArm", "LowerArm", 0.068)}
 
 
 def guarded(p, spots, out, names, margin=0.032):
@@ -238,7 +215,7 @@ def tatter(p, name, top, out, length, points=3, seed=0, bone="Hips", chains=1, j
             np.add.at(w, (np.arange(len(flat)), index[c, np.clip(j, 0, joints - 1)]), amount * (j >= 0))
     width = np.linalg.norm(np.diff(top, axis=0), axis=1).sum()
     fit = np.stack([U, 1 - far], 1)
-    piece = Piece(flat, surface.grid_faces(rows, columns), w, surface.grid_uv(rows, columns) * (width, length), fit, surface="Cloth", **looks)
+    piece = Piece(flat, surface.grid_faces(rows, columns), w, surface.grid_uv(rows, columns) * (width, length), fit, surface="Cloth", sways=True, **looks)
     if (piece.normals() * np.tile(out, (rows, 1))).sum() < 0:
         piece.flip()
     return p.add(piece)
@@ -326,6 +303,11 @@ def ribbon(p, points, width, lift=0.007, body=None, closed=False, seed=0, uneven
     away = ((flat - spots) * near_normals).sum(1)
     flat = flat + near_normals * np.maximum(height - away, 0)[:, None]
     grid = flat.reshape(count, columns, 3)
+    # It is pulled tight, so it runs nearly straight from edge to edge, as far out as the highest place below it. Edges that curl would shine in every light from behind.
+    straight = lerp(grid[:, :1], grid[:, -1:], x[None, :, None])
+    rise = ((grid - straight) * normals[:, None]).sum(2, keepdims=True).max(1, keepdims=True)
+    grid = lerp(grid, straight + normals[:, None] * rise, 0.65)
+    flat = grid.reshape(-1, 3)
     f = surface.grid_faces(count, columns)
     uv = surface.grid_uv(count, columns) * (width, size)
     if closed:
@@ -344,55 +326,64 @@ def ribbon(p, points, width, lift=0.007, body=None, closed=False, seed=0, uneven
 # What he wears.
 
 def trousers(p):
-    """Burst over the thighs, open at the knees, in shreds down to the boots."""
-    tears = [("RightUpperLeg", [(0.12, 50, 66), (0.19, 10, 96), (0.36, -22, 108), (0.62, -28, 112), (0.86, -26, 104), (1.02, -36, 92)], 1),
-             ("RightLowerLeg", [(-0.10, -28, 92), (0.03, -40, 88), (0.10, -26, 60), (0.16, 0, 20)], 2),
-             ("RightLowerLeg", [(0.30, 100, 112), (0.42, 78, 128), (0.58, 84, 122), (0.66, 98, 110)], 3),
-             ("RightUpperLeg", [(0.50, 172, 178), (0.64, 160, 190), (0.80, 166, 186), (0.88, 176, 180)], 4),
-             ("LeftUpperLeg", [(0.13, 74, 86), (0.23, 22, 102), (0.42, 4, 112), (0.70, -6, 106), (0.88, -14, 96), (1.02, -26, 80)], 5),
-             ("LeftLowerLeg", [(-0.10, -20, 80), (0.02, -34, 74), (0.09, -12, 44), (0.14, 10, 20)], 6),
-             ("LeftLowerLeg", [(0.26, 40, 52), (0.36, 26, 78), (0.54, 18, 86), (0.72, 24, 80)], 7),
-             ("RightLowerLeg", [(0.34, -70, -60), (0.42, -92, -44), (0.52, -86, -50), (0.58, -72, -62)], 9),
-             ("LeftLowerLeg", [(0.30, -160, -148), (0.40, -176, -128), (0.50, -168, -136), (0.56, -156, -146)], 10),
-             ("LeftUpperLeg", [(0.70, -172, -166), (0.82, 172, 204), (0.95, 168, 206), (1.02, 182, 190)], 8)]
+    """Burst by his thighs and torn off there: ragged shorts that reach lower behind and inside than in front, a strip that still hangs down the back of each leg, and what is left below the knees, bound around the calves."""
     noise = Noise(8)
+    high, crotch = p.y("hip+0.09"), p.y("crotch")
+    knee, ankle, hip = p.joint["LeftLowerLeg"][1], p.joint["LeftFoot"][1], p.joint["LeftUpperLeg"][1]
+    around = (-180, -135, -90, -50, -15, 20, 60, 95, 130, 180)
+    # How far down the thigh the cloth reaches at each of these angles, then where the strip hangs and half its breadth.
+    legs = {"Right": ((0.46, 0.45, 0.40, 0.33, 0.29, 0.24, 0.19, 0.22, 0.34, 0.46), -146, 0.024, 1), "Left": ((0.44, 0.46, 0.43, 0.37, 0.34, 0.30, 0.23, 0.20, 0.30, 0.44), 158, 0.028, 5)}
 
     def torn(q):
+        """Where there is no cloth, as a field that is positive there."""
         field = np.full(len(q.v), -1.0)
-        for bone, stops, seed in tears:
-            field = np.maximum(field, gash(q, bone, stops, seed))
+        for side, (ends, strip, half, seed) in legs.items():
+            own = q.limb(side + "UpperLeg", -0.6, 9) < 0.19
+            a, t, r = q.polar(side + "UpperLeg")
+            below, down, thin = q.polar(side + "LowerLeg")
+            long, shin = (np.linalg.norm(q.joint[side + b] - q.joint[rig.aims[side + b]]) for b in ("UpperLeg", "LowerLeg"))
+            rough = lambda x: 0.030 * noise(np.stack([x / 17, x * 0, x * 0 + seed], 1)) + 0.016 * noise(np.stack([x / 6.5, x * 0, x * 0 + seed + 4], 1))
+            thigh = (t - np.interp(a, around, ends)) * long + rough(a)
+            calf = (0.185 + 0.035 * np.sin(np.radians(below) + seed) - down) * shin + rough(below + 200) * 0.7
+            on = np.where(t < 1, a, below)
+            off = np.abs(np.radians((on - strip - 10 * np.sin(t * 7 + seed) + 180) % 360 - 180)) * np.where(t < 1, r, thin) - half * lerp(1.7, 0.8, smoothstep(0.4, 0.9, t)) + 0.35 * rough(t * 140 + seed * 9)
+            field = np.where(own, np.minimum(np.minimum(thigh, calf), off), field)
+            hem = (down - 0.60) * shin + noise(q.v * 24 + 3) * 0.028 + noise(q.v * 60 + 9) * 0.012
+            field = np.where(own & (q.v[:, 1] < knee - 0.05), np.maximum(field, hem), field)
         # Whatever happens to the legs, groin and seat stay covered.
-        safe = q.v[:, 1] - (q.y("crotch") - 0.045)
-        inner = q.y("crotch") - 0.10 - q.v[:, 1]
-        field = np.where((np.abs(q.v[:, 0]) < 0.10) & (inner < 0), -1.0, field)
-        behind = (np.abs(q.angle) > 100) & (safe > -0.05)
-        field = np.where(behind, np.minimum(field, -0.01), field)
-        low = np.maximum(q.polar("LeftLowerLeg")[1] * (q.v[:, 0] > 0), q.polar("RightLowerLeg")[1] * (q.v[:, 0] < 0))
-        hem = np.where(q.v[:, 1] < q.joint["LeftLowerLeg"][1] - 0.05, (low - 0.60) * 0.49, -1.0) + noise(q.v * 24 + 3) * 0.028 + noise(q.v * 60 + 9) * 0.012
-        return np.maximum(field, np.where(q.v[:, 1] < q.joint["LeftLowerLeg"][1] - 0.05, hem, -1.0))
+        field = np.where((np.abs(q.v[:, 0]) < 0.10) & (q.v[:, 1] > crotch - 0.10), -1.0, field)
+        return np.where((np.abs(q.angle) > 100) & (q.v[:, 1] > crotch - 0.05), np.minimum(field, -0.01), field)
 
     fold = g.creases(p, 1.0, 9)
-    high = p.y("hip+0.09")
-    knee, ankle, hip = p.joint["LeftLowerLeg"][1], p.joint["LeftFoot"][1], p.joint["LeftUpperLeg"][1]
-    legs = np.minimum.reduce([p.limb(f"{s}{b}", -0.6, 1.3) for s in ("Left", "Right") for b in ("UpperLeg", "LowerLeg")])
-    whole = np.maximum(np.minimum(legs, np.where(p.torso_share > 0.5, p.v[:, 1] - high, 1.0)), p.v[:, 1] - high)
-    tears_field = torn(p)
+    limbs = np.minimum.reduce([p.limb(f"{s}{b}", -0.6, 1.3) for s in ("Left", "Right") for b in ("UpperLeg", "LowerLeg")])
+    whole = np.maximum(np.minimum(limbs, np.where(p.torso_share > 0.5, p.v[:, 1] - high, 1.0)), p.v[:, 1] - high)
+    tears = torn(p)
 
     def offset(v, n):
-        # Tight over the thighs that burst it, wide below the knees, where it falls over the boots.
+        # Gathered below the belt and standing off the thighs at their torn edge; baggy again around the calves.
         y = v[:, 1]
         room = np.clip(np.abs(v[:, 0]) / 0.05, 0.12, 1)
-        loose = np.interp(y, [lerp(ankle, knee, 0.3), lerp(ankle, knee, 0.55), lerp(ankle, knee, 0.75), knee, lerp(knee, hip, 0.5), hip, high], [0.040, 0.034, 0.018, 0.015, 0.014, 0.014, 0.009])
-        deep = np.interp(y, [lerp(ankle, knee, 0.4), knee, lerp(knee, hip, 0.4), hip, high], [0.014, 0.013, 0.008, 0.008, 0.005])
-        return 0.004 + (loose + fold(v, (0.8, 1.9, 0.8), 8.5) * deep) * room
+        loose = np.interp(y, [lerp(ankle, knee, 0.3), lerp(ankle, knee, 0.55), lerp(ankle, knee, 0.8), knee, lerp(knee, hip, 0.45), lerp(knee, hip, 0.7), hip, high], [0.030, 0.026, 0.016, 0.010, 0.020, 0.019, 0.014, 0.009])
+        bunched = fold(v, (0.8, 1.9, 0.8), 8.5) * np.interp(y, [lerp(ankle, knee, 0.4), knee, lerp(knee, hip, 0.3)], [0.014, 0.010, 0.0])
+        hanging = fold(v + 3, (1.7, 0.45, 1.7), 8.0) * np.interp(y, [knee, lerp(knee, hip, 0.35), hip, high], [0.0, 0.013, 0.011, 0.006])
+        return 0.004 + (loose + bunched + hanging) * room
 
-    piece = p.shell(np.maximum(whole, tears_field), offset=offset, smooth=4, least=0.005, surface="Cloth", rim=False, hide=False, **{k: v for k, v in brown.items() if k not in ("color2", "fade")})
-    frayed(p, piece.loops, seed=4, **brown)
+    def spanned(q, n, skin):
+        """Cloth spans the seat and does not follow it into its middle."""
+        behind = (q[:, 2] < p.joint["Hips"][2]) & (np.abs(q[:, 0]) < 0.12) & (q[:, 1] > crotch - 0.03)
+        heights = np.linspace(crotch, high, 24)
+        ridge = [q[behind & (np.abs(q[:, 1] - h) < 0.014) & (np.abs(q[:, 0]) > 0.05), 2].min() for h in heights]
+        want = np.interp(q[:, 1], heights, ridge) + 0.012 * (1 - (q[:, 0] / 0.09) ** 2) + 0.05 * smoothstep(0.075, 0.11, np.abs(q[:, 0]))
+        q[:, 2] = np.where(behind, lerp(q[:, 2], np.minimum(q[:, 2], want), smoothstep(crotch, crotch + 0.07, q[:, 1])), q[:, 2])
+        return q
+
+    piece = p.shell(np.maximum(whole, tears), offset=offset, smooth=4, least=0.005, shape=spanned, surface="Cloth", rim=False, hide=False, **{k: v for k, v in brown.items() if k not in ("color2", "fade")})
+    frayed(p, piece.loops, seed=4, long=(0.03, 0.09), **brown)
     # The skin deep below the cloth is left out.
-    inside = np.maximum(np.minimum(legs, np.where(p.torso_share > 0.5, p.v[:, 1] - p.y("hip+0.05"), 1.0)), tears_field)
-    p.hide(np.where(p.v[:, 1] < knee - 0.05, 1.0, inside), 0.05)
-    # Strips that are still wound around knees and shins.
-    for side, t, tilt, wide, seed in (("Right", 0.22, 0.045, 0.040, 1), ("Right", 0.50, -0.040, 0.034, 2), ("Left", 0.30, -0.045, 0.036, 3), ("Left", 0.53, 0.035, 0.040, 4)):
+    inside = np.maximum(np.minimum(limbs, np.where(p.torso_share > 0.5, p.v[:, 1] - p.y("hip+0.05"), 1.0)), tears)
+    p.hide(np.where(p.v[:, 1] < knee + 0.10, 1.0, inside), 0.09)
+    # Strips that are wound around the calves and hold the rest there.
+    for side, t, tilt, wide, seed in (("Right", 0.235, 0.022, 0.036, 1), ("Right", 0.40, -0.040, 0.030, 2), ("Right", 0.52, 0.036, 0.034, 6), ("Left", 0.245, -0.024, 0.036, 3), ("Left", 0.39, 0.040, 0.032, 5), ("Left", 0.53, -0.032, 0.036, 4)):
         limb = p.limb_body(side, "leg")
         a, b = p.joint[side + "LowerLeg"], p.joint[side + "Foot"]
         turn = np.linspace(0, 2 * math.pi, 24, endpoint=False)
@@ -401,23 +392,25 @@ def trousers(p):
             d = np.array([math.sin(x), 0, math.cos(x)])
             c = lerp(a, b, t) + (0, tilt * math.sin(x + seed), 0)
             ring.append(c + d * (limb.outer(c, d, 0.3) or 0.08))
-        _, edges = ribbon(p, ring, wide, float(np.interp(t, [0.2, 0.4, 0.6], [0.030, 0.040, 0.048])), limb, True, seed + 50, uneven=0.5, **brown)
+        _, edges = ribbon(p, ring, wide, float(np.interp(t, [0.2, 0.4, 0.6], [0.025, 0.033, 0.038])), limb, True, seed + 50, uneven=0.5, **brown)
         frayed(p, edges, seed=seed + 60, long=(0.03, 0.08), body=limb, lift=0.03, **brown)
-    # Shreds that swing, each from the edge of a tear: the bone, where along it, between which angles, and whether from below or above a tear.
-    spots = [("RightUpperLeg", (0.25, 0.60), (-44, 4), 1, 0.25, 2), ("RightUpperLeg", (0.80, 1.0), (150, 200), 0, 0.17, 2), ("RightLowerLeg", (0.0, 0.25), (-34, 40), 0, 0.22, 3), ("RightLowerLeg", (0.0, 0.25), (40, 100), 0, 0.27, 2), ("RightLowerLeg", (0.45, 0.8), (-60, 40), 1, 0.17, 3), ("RightLowerLeg", (0.45, 0.8), (100, 200), 1, 0.17, 3),
-             ("LeftUpperLeg", (0.25, 0.60), (-22, 24), 1, 0.24, 2), ("LeftUpperLeg", (0.85, 1.1), (160, 208), 0, 0.20, 2), ("LeftLowerLeg", (0.0, 0.25), (-26, 70), 0, 0.23, 3), ("LeftLowerLeg", (0.45, 0.8), (-120, -10), 1, 0.17, 3), ("LeftLowerLeg", (0.45, 0.8), (90, 180), 1, 0.18, 3)]
-    for k, (bone, reach, angles, below, long, points) in enumerate(spots):
+    # Shreds that swing, each from the edge of the cloth: the bone, where along it, between which angles, how long and with how many points.
+    spots = [("RightUpperLeg", (0.10, 0.60), (-70, -22), 0.12, 2), ("RightUpperLeg", (0.10, 0.60), (-14, 34), 0.15, 2), ("RightUpperLeg", (0.05, 0.50), (44, 92), 0.20, 2), ("RightUpperLeg", (0.05, 0.60), (100, 160), 0.17, 3),
+             ("LeftUpperLeg", (0.10, 0.60), (-64, -14), 0.16, 2), ("LeftUpperLeg", (0.10, 0.60), (-4, 44), 0.11, 2), ("LeftUpperLeg", (0.05, 0.50), (52, 104), 0.19, 3), ("LeftUpperLeg", (0.05, 0.60), (-160, -100), 0.14, 2),
+             ("RightLowerLeg", (0.45, 0.8), (-60, 40), 0.12, 3), ("RightLowerLeg", (0.45, 0.8), (100, 200), 0.17, 3), ("LeftLowerLeg", (0.45, 0.8), (-120, -10), 0.12, 3), ("LeftLowerLeg", (0.45, 0.8), (90, 180), 0.18, 3)]
+    for k, (bone, reach, angles, long, points) in enumerate(spots):
         side = "Left" if bone.startswith("Left") else "Right"
-        found = torn_edge(p, piece, bone, reach, angles, below)
+        found = torn_edge(p, piece, bone, reach, angles)
         if found is None:
             print("no edge for", bone, reach, angles)
             continue
         top, out, w = found
-        tatter(p, f"Leg{side}{k}", top + out * 0.002, out, long, points, seed=k + 3, bone=bone, body=p.limb_body(side, "leg"), clear=0.030 if "Upper" in bone else 0.050, lean=0.022, folds=0.007, weights=w, guard=("Thigh", "Shin"), **brown)
+        # It comes out from under the edge.
+        tatter(p, f"Leg{side}{k}", top - out * 0.007 + (0, 0.003, 0), out, long, points, seed=k + 3, bone=bone, body=p.limb_body(side, "leg"), clear=0.016 if "Upper" in bone else 0.040, lean=0.008 if "Upper" in bone else 0.018, folds=0.007, weights=w, guard=("Thigh", "Shin"), **brown)
 
 
-def torn_edge(p, piece, bone, reach, angles, below, count=9):
-    """The part of a tear's edge on one limb between two angles: places, directions away from the limb and weights. Below picks the edges that cloth ends at downward, otherwise those it ends at upward."""
+def torn_edge(p, piece, bone, reach, angles, count=9):
+    """The part of the edge that cloth ends at downward on one limb between two angles: places, directions away from the limb and weights."""
     s = 1 if bone.startswith("Left") else -1
     a, b = p.joint[bone], p.joint[rig.aims[bone]]
     axis = b - a
@@ -427,7 +420,7 @@ def torn_edge(p, piece, bone, reach, angles, below, count=9):
     d = q - a - t[:, None] * axis
     middle = sum(angles) / 2
     turn = (np.degrees(np.arctan2(d[:, 0] * s, d[:, 2])) - middle + 180) % 360 - 180
-    ok = (t > reach[0]) & (t < reach[1]) & (np.abs(turn) < (angles[1] - angles[0]) / 2) & (q[:, 0] * s > 0) & ((out[:, 1] < 0.1) if below else (out[:, 1] > -0.1))
+    ok = (t > reach[0]) & (t < reach[1]) & (np.abs(turn) < (angles[1] - angles[0]) / 2) & (q[:, 0] * s > 0) & (out[:, 1] < 0.1)
     if ok.sum() < 4:
         return None
     turn, q, d, w = turn[ok], q[ok], d[ok], w[ok]
@@ -438,71 +431,48 @@ def torn_edge(p, piece, bone, reach, angles, below, count=9):
 
 
 def shirt(p):
-    """What is left of the shirt: open to the belt, without sleeves, hanging from what remains over the shoulders."""
+    """What is left of the shirt but for its sleeves: it has burst over his chest and hangs around his waist, a ragged edge above the belt and the tails below it. Chest, shoulders, flanks and back are bare."""
     v = p.v
-    low = p.y("hip+0.098")
+    low = p.y("hip+0.128")
     noise = Noise(5)
-    tear = lambda k, a, b: noise(v * k + a) * b + noise(v * k * 2.6 + a) * b * 0.6
-    front = v[:, 2] > p.spine(1.5)[2] + 0.02
-    open_front = np.interp(v[:, 1], [low - 0.05, low, low + 0.05, low + 0.13, p.y("under"), p.y("bust"), p.y("shoulder+0.02"), p.y("neck")], [0.050, 0.034, 0.056, 0.115, 0.172, 0.178, 0.150, 0.100])
-    cut = np.where(front, open_front - np.abs(v[:, 0]), -1.0) + tear(17, 1, 0.014)
-    collar = np.where(front, -1.0, v[:, 1] - p.y("neck-0.035") - 0.02 * smoothstep(0.02, 0.10, np.abs(v[:, 0]))) + tear(20, 4, 0.010)
-    arm = sum(p.vw[:, rig.index[f"{s}{b}"]] for s in ("Left", "Right") for b in ("UpperArm", "LowerArm"))
-    joint = p.joint["LeftUpperArm"]
-    hole = 0.120 - np.hypot(np.abs(v[:, 0]) - joint[0] - 0.040, (v[:, 1] - joint[1]) * 0.86) + tear(19, 7, 0.013)
-    hole = np.where(arm > 0.45, 0.03, hole)
-    trunk = np.where(p.torso_share + sum(p.vw[:, rig.index[f"{s}Shoulder"]] for s in ("Left", "Right")) > 0.3, v[:, 1] - p.y("neck"), 1.0)
-    # In front it is still tucked in, at the sides and behind it hangs over the belt.
-    bottom = low - 0.085 * smoothstep(24, 60, np.abs(p.angle)) + (tear(11, 12, 0.036) + tear(30, 2, 0.012)) * smoothstep(20, 50, np.abs(p.angle))
-    field = np.maximum.reduce([trunk, cut, collar, hole, bottom - v[:, 1]])
-    # Tears across the back.
-    behind = ~front
-    for x, y, wide, high, slant, seed in ((-0.085, p.y("bust-0.035"), 0.030, 0.105, 0.5, 1), (0.105, p.y("under-0.07"), 0.026, 0.085, -0.45, 2), (-0.030, low - 0.02, 0.026, 0.120, 0.10, 3), (0.15, low + 0.075, 0.02, 0.07, 0.2, 4)):
-        dx, dy = v[:, 0] - x - (v[:, 1] - y) * slant, v[:, 1] - y
-        ragged = noise(v * 30 + seed * 3) * 0.4 + noise(v * 70 + seed) * 0.25
-        field = np.maximum(field, np.where(behind, (1 - np.hypot(dx / wide, dy / high) + ragged) * wide, -1.0))
+    # It ends in points, highest at the sides.
+    turn = np.abs(p.angle)
+    rest = np.interp(turn, [0, 22, 45, 80, 120, 150, 180], [0.010, 0.014, 0.036, 0.048, 0.034, 0.046, 0.030]) * (1 + 1.1 * noise(np.stack([p.angle / 13, p.angle * 0, p.angle * 0 + 4], 1)))
+    tear = sum(noise(v * k + 12) * much for k, much in ((24, 0.006), (62, 0.0036), (144, 0.0015)))
+    field = np.where(p.torso_share > 0.5, np.maximum(v[:, 1] - low - rest, low - 0.05 - v[:, 1]), 1.0) + tear
     fold = g.creases(p, 1.0, 5)
 
-    def loose(q, n):
-        y = q[:, 1]
-        angle = np.abs(np.degrees(np.arctan2(q[:, 0], q[:, 2] - p.spine(1.25)[2])))
-        over = smoothstep(18, 45, angle)
-        # It has grown too small for him: tight over ribs and back, and only over the belt a little loose.
-        tucked = np.interp(y, [low - 0.02, low, low + 0.03, low + 0.08], [0.010, 0.013, 0.015, 0.009])
-        hanging = np.interp(y, [low - 0.10, low - 0.03, low, low + 0.03, low + 0.08], [0.029, 0.028, 0.029, 0.019, 0.010])
-        close = np.interp(y, [low + 0.08, low + 0.16, p.y("neck")], [0.0, -0.003, -0.004])
-        return lerp(tucked, hanging, over) + close + fold(q, (1.6, 0.6, 1.6), 9) * np.interp(y, [low - 0.08, low + 0.05, low + 0.2, p.y("neck")], [0.011, 0.010, 0.0055, 0.003]) + 0.002
+    def bagged(q, n):
+        return 0.0045 + np.interp(q[:, 1], [low - 0.02, low + 0.01, low + 0.05, low + 0.12], [0.006, 0.015, 0.010, 0.0]) + np.maximum(fold(q, (1.8, 0.7, 1.8), 11), -0.4) * 0.006
 
-    piece = p.shell(field, offset=loose, smooth=3, least=0.004, hide=False, rim=False, surface="Cloth", **{k: x for k, x in linen.items() if k not in ("color2", "fade")})
-    upper = [l for l in piece.loops if len(l["p"]) > 8]
-    frayed(p, upper, seed=6, **linen)
-    hem(p, low)
+    piece = p.shell(field, offset=bagged, smooth=2, least=0.003, hide=False, rim=False, surface="Cloth", **{k: x for k, x in linen.items() if k not in ("color2", "fade")})
+    frayed(p, [l for l in piece.loops if len(l["p"]) > 8], wide=(0.025, 0.075), long=(0.015, 0.05), seed=6, keep=0.55, threads=0.08, **linen)
+    tails(p, low)
     return piece
 
 
-def hem(p, low):
-    """The torn tail of the shirt, that hangs over belt and hips in long points."""
-    path, out = g.around(p, low - 0.030, 0.026, 120)
+def tails(p, low):
+    """The torn tails of the shirt, that hang from the belt over hips and seat, no two alike."""
+    path, out = g.around(p, low - 0.058, 0.024, 120, taut=400)
     degrees = np.degrees(np.arctan2(out[:, 0], out[:, 2]))
     order = np.argsort(degrees)
     degrees, path, out = degrees[order], path[order], out[order]
     pick = lambda x, at: np.stack([np.interp(at, np.concatenate([degrees - 360, degrees, degrees + 360]), np.tile(x[:, k], 3)) for k in range(3)], 1)
     body = p.limb_body("", "torso_legs")
-    parts = (("Front0", 24, 60, 0.17, 2), ("Side0", 50, 106, 0.33, 3), ("Back0", 96, 152, 0.26, 3), ("Tail", 140, 208, 0.33, 3), ("Back1", 200, 260, 0.30, 3), ("Side1", 250, 310, 0.38, 3), ("Front1", 300, 336, 0.19, 2))
-    for k, (name, first, last, long, points) in enumerate(parts):
+    for k, (first, last, long, points, seed) in enumerate(((24, 62, 0.20, 3, 11), (50, 94, 0.27, 3, 25), (84, 124, 0.19, 3, 13), (112, 166, 0.30, 4, 14), (158, 196, 0.21, 3, 31), (188, 246, 0.32, 4, 16), (236, 276, 0.22, 3, 17), (264, 306, 0.31, 3, 40), (296, 336, 0.21, 3, 19))):
         at = np.linspace(first, last, 12)
         d = pick(out, at)
-        tatter(p, f"Hem{name}", pick(path, at) + d * 0.002 * (k % 2), d, long, points, seed=k + 11, bone="Hips", body=body, clear=0.034, hold=0.85, guard=("Waist", "Thigh"), lean=0.014, folds=0.009, rows=10, chains=1, uneven=0.62, **linen)
+        tatter(p, f"Tail{k}", pick(path, at) + d * 0.004 * (k % 2), d, long, points, seed=seed, bone="Hips", body=body, clear=0.034, hold=0.85, guard=("Waist", "Thigh"), lean=0.014, folds=0.010, rows=10, uneven=0.5, sharp=0.95, **{**linen, "dirt": 0.45})
 
 
 def sleeves(p):
-    """The rest of the sleeves: slings around the bare arms, from which shreds hang: long ones behind the arm, and on its outer side short ones that end above the elbow, or they would run through it."""
-    bands = (("Right", "UpperArm", 0.50, 0.038, 0.050, 1, ((58, 112, 0.17, 3), (150, 196, 0.36, 2))),
-             ("Left", "UpperArm", 0.36, 0.028, -0.035, 3, ((100, 150, 0.17, 2),)), ("Left", "UpperArm", 0.80, 0.042, 0.040, 4, ((52, 106, 0.13, 3), (142, 190, 0.35, 2))))
-    for side, bone, t, wide, tilt, seed, shreds in bands:
+    """The rest of the sleeves: a rag knotted around each upper arm below the shoulder, with short shreds that end above the elbow on the outer side, or they would run through it, and a longer one behind the arm."""
+    # On the inner side they lie lower, or they would run into the armpit.
+    bands = (("Right", 0.48, 0.044, 0.018, 330, 1, ((62, 118, 0.12, 3), (150, 192, 0.21, 2))), ("Left", 0.43, 0.034, 0.022, 285, 3, ((96, 146, 0.12, 2), (160, 200, 0.18, 2))), ("Left", 0.54, 0.028, 0.016, 215, 4, ((40, 84, 0.08, 2),)))
+    for side, t, wide, tilt, lowest, seed, shreds in bands:
         s = 1 if side == "Left" else -1
         limb = p.limb_body(side, "arm")
-        a, b = p.joint[side + bone], p.joint[rig.aims[side + bone]]
+        a, b = p.joint[side + "UpperArm"], p.joint[side + "LowerArm"]
         axis = unit(b - a)
         front = unit(np.array([0, 0, 1.0]) - axis * axis[2])
         flank = unit(np.cross(axis, front))
@@ -510,208 +480,182 @@ def sleeves(p):
         turn = np.linspace(0, 2 * math.pi, 28, endpoint=False)
         out = front * np.cos(turn)[:, None] + flank * np.sin(turn)[:, None]
         center = lerp(a, b, t)
-        ring = np.array([center + axis * tilt * math.sin(x + seed) + d * ((limb.outer(center + axis * tilt * math.sin(x + seed), d, 0.3) or 0.08) + 0.01) for x, d in zip(turn, out)])
+        along = lambda x: center + axis * tilt * math.cos(x - math.radians(lowest))
+        ring = np.array([along(x) + d * ((limb.outer(along(x), d, 0.3) or 0.08) + 0.01) for x, d in zip(turn, out)])
         _, edges = ribbon(p, ring, wide, 0.007, limb, True, seed, **linen)
-        frayed(p, edges, seed=seed + 20, long=(0.02, 0.07), body=limb, **linen)
+        frayed(p, edges, seed=seed + 20, long=(0.02, 0.06), body=limb, **linen)
         for k, (first, last, long, points) in enumerate(shreds):
             at = np.radians(np.linspace(first, last, 9))
             d = front * np.cos(at)[:, None] + flank * np.sin(at)[:, None]
-            place = lambda x: center + axis * (tilt * math.sin(x + seed) + wide * 0.10)
+            place = lambda x: along(x) + axis * wide * 0.10
             top = np.array([place(x) + y * ((limb.outer(place(x), y, 0.3) or 0.08) + 0.010) for x, y in zip(at, d)])
-            tatter(p, f"Sleeve{side}{seed}{k}", top, d, long, points, seed=seed * 7 + k, bone=side + bone, body=limb, clear=0.020, lean=0.055, folds=0.009, rows=10, guard=("Arm",), **linen)
-    # What still ties them to the shoulders.
-    for s, line, wide, seed in ((-1, ((0.175, "shoulder+0.035", 0.09), (0.290, "shoulder+0.01", 0.13), (0.400, "shoulder-0.07", 0.10), (0.458, "shoulder-0.15", 0.02)), 0.040, 5), (-1, ((0.175, "shoulder+0.05", -0.07), (0.295, "shoulder+0.02", -0.10), (0.405, "shoulder-0.09", -0.08), (0.455, "shoulder-0.16", -0.02)), 0.045, 6),
-                                (1, ((0.175, "shoulder+0.05", -0.07), (0.295, "shoulder+0.02", -0.10), (0.395, "shoulder-0.08", -0.08), (0.442, "shoulder-0.13", -0.01)), 0.045, 7)):
-        points = np.array([(s * x, p.y(y), z) for x, y, z in line])
-        _, edges = ribbon(p, points, wide, 0.009, None, False, seed, taper=0.12, **linen)
-        frayed(p, edges, seed=seed + 30, long=(0.02, 0.06), **linen)
+            tatter(p, f"Sleeve{side}{seed}{k}", top, d, long, points, seed=seed * 7 + k, bone=side + "UpperArm", body=limb, clear=0.016, lean=0.030, folds=0.008, rows=9, guard=("Arm",), **linen)
+
+
+def cuffs(p):
+    """The cuffs of the shirt, still buttoned around his wrists and torn off below the elbow, with a strip of the sleeve wound over each of them."""
+    noise = Noise(15)
+    ends = [np.where(p.limb(side + "LowerArm", -0.2, 1.15) < 0.19, (t0 + 0.05 * np.sin(np.radians(p.polar(side + "LowerArm")[0]) + seed) + 0.055 * noise(np.stack([p.polar(side + "LowerArm")[0] / 26, p.v[:, 0] * 0, p.v[:, 0] * 0 + seed], 1)) - p.polar(side + "LowerArm")[1]) * 0.29, 9.0) for side, t0, seed in (("Left", 0.50, 2), ("Right", 0.60, 6))]
+    wrist = np.minimum(*(np.where(p.limb(side + "LowerArm", -0.2, 1.15) < 0.19, (p.polar(side + "LowerArm")[1] - 0.955) * 0.29, 9.0) for side in ("Left", "Right")))
+    fold = g.creases(p, 1.0, 21)
+    down = np.where(p.v[:, 0] > 0, p.polar("LeftLowerArm")[1], p.polar("RightLowerArm")[1])
+
+    def bunched(q, n):
+        t = np.where(q[:, 0] > 0, *((q - p.joint[s + "LowerArm"]) @ (p.joint[s + "Hand"] - p.joint[s + "LowerArm"]) / ((p.joint[s + "Hand"] - p.joint[s + "LowerArm"]) ** 2).sum() for s in ("Left", "Right")))
+        return 0.0055 + 0.004 * smoothstep(0.5, 0.9, t) + np.maximum(fold(q, (2.2, 0.7, 0.7), 13), -0.5) * 0.0045
+
+    piece = p.shell(np.maximum(np.minimum(*ends), np.where(down > 0.3, wrist, 9.0)), offset=bunched, smooth=1, least=0.003, hide=False, surface="Cloth", **{k: x for k, x in linen.items() if k not in ("color2", "fade")})
+    frayed(p, [l for l in piece.loops if len(l["p"]) > 8], wide=(0.015, 0.04), long=(0.015, 0.05), seed=9, keep=0.7, **linen)
+    for side, first, last, wide, seed in (("Left", 0.60, 0.88, 0.026, 3), ("Left", 0.86, 0.66, 0.022, 7), ("Right", 0.72, 0.90, 0.024, 5)):
+        limb = p.limb_body(side, "arm")
+        a, b = p.joint[side + "LowerArm"], p.joint[side + "Hand"]
+        axis = unit(b - a)
+        front = unit(np.array([0, 0, 1.0]) - axis * axis[2])
+        flank = np.cross(axis, front)
+        points = []
+        for x in np.linspace(0, 1, 26):
+            d = front * math.cos(x * 9.5 + seed) + flank * math.sin(x * 9.5 + seed)
+            c = lerp(a, b, lerp(first, last, x))
+            points.append(c + d * (limb.outer(c, d, 0.2) or 0.05))
+        ribbon(p, points, wide, 0.013, limb, False, seed, taper=0.08, uneven=0.25, **linen)
 
 
 def boots(p):
     """Big old boots that have slid down around the ankles in deep folds."""
-    before = len(p.pieces)
-    top = 0.60
-    made = g.boots(p, top=top, offset=0.017, rows=58, columns=36, wrinkle=0.007, color="#5e3823", sole_color="#2b1a12", sole=0.024, heel_size=0, bulk=0.008, wear=0.7, dirt=0.9, folds=0.8, light=0.28)
-    for piece in p.pieces[before:]:
-        # Tips and ends of swept parts come without a layout of their own and would be painted black.
-        if piece.uv is not None:
-            bare = np.abs(piece.uv).sum((1, 2)) == 0
-            corner = piece.v[np.where(piece.f < 0, piece.f[:, :1], piece.f)]
-            flat = np.abs(np.cross(corner[:, 1] - corner[:, 0], corner[:, 2] - corner[:, 0]))[:, 1:2] > 1e-6
-            piece.uv[bare] = np.where(flat[:, None], corner[..., [0, 2]], corner[..., [0, 1]])[bare] + 0.5
-    noise = Noise(21)
-    for boot in made:
-        # The sole lies below the leather everywhere.
-        boot.v[:, 1] = np.maximum(boot.v[:, 1], 0.012)
-    for (side, s), boot in zip(g.sides, made):
-        ankle, knee = p.joint[side + "Foot"], p.joint[side + "LowerLeg"]
-        v = boot.v
-        t = np.clip((v[:, 1] - ankle[1]) / (knee[1] - ankle[1]), 0, 1)
-        middle = lerp(ankle, knee, t[:, None])
-        out = (v - middle) * (1, 0, 1)
-        angle = np.arctan2(out[:, 0] * s, out[:, 2])
-        rise = v[:, 1] - ankle[1]
-        high = rise + 0.020 * np.sin(angle + 0.8 * s + rise * 14) + 0.012 * noise(np.stack([np.cos(angle) * 2, np.sin(angle) * 2, rise * 6], 1))
-        ridge = 1 - np.abs(np.sin(math.pi * high / 0.044)) ** 0.8
-        amount = np.interp(rise, [-0.03, 0.01, 0.06, 0.16, 0.25, 0.33], [0.0, 0.5, 1.0, 0.95, 0.4, 0.15])
-        v += unit(out) * ((ridge * 0.021 - 0.004) * amount)[:, None]
-        # The rings that cross each other where the foot bends are laid out anew between the instep and the toes.
-        rows = len(g.foot_path(p, side, top, 58)[0])
-        grid = v[: rows * 36].reshape(rows, 36, 3)
-        first, last = rows - 8 - 5, rows - 8 + 2
-        for i in range(first + 1, last):
-            grid[i] = lerp(grid[first], grid[last], (i - first) / (last - first))
-        ball = p.joint[side + "Toes"]
-        ahead = unit((ball - ankle) * (1, 0, 1))
-        flank = np.cross((0, 1, 0), ahead)
-        # A broad high cap over the toes.
-        near = smoothstep(-0.13, 0.02, (v - ball) @ ahead)[:, None]
-        v += flank * ((v - ball) @ flank)[:, None] * 0.16 * near + (0, 1, 0) * np.clip(v[:, 1:2] - 0.02, 0, 1) * 0.26 * near
-        v[:, 1] = np.maximum(v[:, 1], 0.012)
-        finery.calm(boot, smoothstep(-0.10, -0.05, (v - ball) @ ahead) * smoothstep(0.016, 0.03, v[:, 1]), 6)
-        v = boot.v
-        # The cap that closes the tip has corners of its own, which have to stay on the last ring.
-        v[-37:-1] = v[(rows - 1) * 36 : rows * 36]
-        v[-1] = v[-37:-1].mean(0) + ahead * 0.004
-        far, across = (v - ball) @ ahead, (v - ball) @ flank
-        for at, deep in ((-0.010, 0.006), (-0.040, 0.007), (-0.066, 0.005)):
-            v[:, 1] -= deep * np.exp(-((far - at + 0.3 * across * s) / 0.009) ** 2) * smoothstep(0.045, 0.07, v[:, 1])
-    for boot, piece in zip(made, [x for x in p.pieces[before:] if x.looks.get("color") == "#2b1a12"]):
-        piece.looks.update(wear=0.15, rough=0.7, bump=0.15)
-        relaid(piece, boot)
-    return made
-
-
-def relaid(sole, boot):
-    """Lays a sole anew as one slab along the edge of the leather, round at the heel and at the toes and closed all around."""
-    rim = sole.v.reshape(18, 6, 3)
-    low = boot.v[boot.v[:, 1] < 0.056]
-    back, front = low[:, 2].min() + 0.002, low[:, 2].max() + 0.001
-    z = back + (front - back) * (1 - np.cos(np.linspace(0, math.pi, 18))) / 2
-    edges = np.array([[f(low[np.abs(low[:, 2] - at) < 0.018, 0]) for f in (np.min, np.max)] for at in z])
-    edges[1:-1] = (edges[:-2] + edges[2:] + 2 * edges[1:-1]) / 4
-    middle, half = edges.mean(1), (edges[:, 1] - edges[:, 0]) / 2
-    for end, deep in ((back, 0.050), (front, 0.075)):
-        near = np.clip(1 - np.abs(z - end) / deep, 0, 1)
-        half = np.minimum(half, np.interp(end + np.sign((back + front) / 2 - end) * deep, z, half) * np.sqrt(1 - (near * 0.95) ** 2.4))
-    top = np.interp(z, [back, back + 0.10, front - 0.05, front], [0.032, 0.021, 0.021, 0.034])
-    for column, (across, inset, high) in enumerate(((-1, 0, 1), (1, 0, 1), (1, 0, 0), (1, 0.004, 0), (-1, 0.004, 0), (-1, 0, 0))):
-        rim[:, column] = np.stack([middle + across * np.maximum(half - inset, 0.003), top if high else np.full(18, 0.0 if inset else 0.003), z], 1)
-    ends = np.array([[0, 1, 2, 5], [2, 3, 4, 5]])
-    ends = np.concatenate([ends, ends + 17 * 6])
-    sole.f = np.concatenate([sole.f[:-4], ends, ends[:, ::-1]])
+    return cobbler.boots(p, top=0.60, wide=1.08, room=0.015, rolls=0.015, folds=0.8, color="#5e3823", sole_color="#2b1a12", wear=0.7, dirt=0.9, light=0.28)
 
 
 tones = ("#585858", "#b4b4b4", "#eeeeee")
 
 
 def hair(p, worn):
-    """A mane: a ragged fringe down to the brows, thick locks beside the face that cover the ears, and long wild waves that fall over neck and shoulders onto the back, where they rest."""
-    t = tresses.Tresses(p, tones[1], tip=tones[2], root=tones[0], seed=11, cap=0.6, vary=0.12, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (41, 40, 34, 22, 6, -6, 4, -14, -36, -42)))
-    h, r = t.h, t.r
-    f = falls.Falls(p, h, t.cover, worn)
-    h.body = f.ground
-    size, eye = f.size, h.eye
+    """A heavy mane down to the shoulders, parted a little to his left: smooth over the crown, broad from the ears down, and in front pointed locks that fall over the forehead to both sides. As if a wind came from his right, it curves in to the collarbone there and is swept outward and back on the left."""
+    m = mane.Mane(p, tones, ((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (44, 43, 36, 23, 6, -6, 4, -14, -36, -42)), worn, seed=11)
+    r = m.r
     p.loose_below = p.y("chin")
     shoulder, neck = p.joint["LeftUpperArm"][1], p.joint["Neck"][1]
-    jaw, low, reach = eye[1] - 1.7 * size, shoulder - 0.15, abs(p.joint["LeftUpperArm"][0])
+    front, crown = mane.direction(9, 50), mane.direction(172, 62)
+    along = math.acos(front @ crown)
 
-    def drift(ahead, wide=1.0):
-        """Straight down, and where the shoulders carry it to the front or to the back of them."""
-        def to(q, n):
-            s, x = np.sign(q[:, 0] + 1e-6), np.abs(q[:, 0])
-            carried = smoothstep(0.10, 0.60, n[:, 1]) * smoothstep(eye[1] - 2.5 * size, neck, q[:, 1])
-            # Nothing slides off the shoulder onto the arm.
-            aside = lerp(0.24, 0.30, carried) * wide * smoothstep(0.0, 0.09, x)
-            aside = lerp(aside, -0.35, smoothstep(0.52, 0.80, x / reach))
-            return np.stack([s * aside, -1.0 + 0 * x, ahead * lerp(0.10, 1.9, carried)], 1)
-        return to
+    def parting(u):
+        """A place on the parting, from the forehead (0) to the crown (1), in degrees."""
+        d = (math.sin((1 - u) * along) * front + math.sin(u * along) * crown) / math.sin(along)
+        return math.degrees(math.atan2(d[0], d[2])), math.degrees(math.asin(d[1]))
 
-    def hang(path, ahead, end, lift, wide=1.0, wild=0.030, **more):
-        """Ends the way over the head at the jaw, lets the lock fall from there, and turns its tip up a little."""
-        below = path[:, 1] < jaw
-        path = path[: max(int(np.argmax(below)) if below.any() else len(path), 3)]
-        path = f.settle(path, drift(ahead, wide), end, lift)
-        # Beside the head nothing stands off farther than a thick head of hair does.
-        spots, normals, _ = h.head.nearest(path)
-        far = ((path - spots) * normals).sum(1) - 0.044
-        path = tresses.even(path - normals * (np.maximum(far, 0) * smoothstep(neck - 0.02, jaw, path[:, 1]))[:, None], 3)
-        s = np.linspace(0, 1, len(path))[:, None]
-        _, normals, _ = f.ground.nearest(path)
-        flick = smoothstep(0.78, 1.0, s) * r.uniform(0.2, 1.0) * wild
-        t.guide(path + normals * flick + np.array([np.sign(path[-1, 0]) * 0.8, 0.3, 0]) * flick, **more)
+    def backward(to):
+        """How far a lock behind the ear is drawn to the nape, or it would lie on the shoulder like a roll (in degrees)."""
+        return lerp(22, 0, smoothstep(90, 150, to))
 
-    # The body of the hair, in two coats.
-    comb = tresses.parted(part=0.006, side=0.55, back=0.85, down=0.2)
-    for count, volume, lift, more in ((78, 0.020, 0.014, dict(front=48)), (30, 0.032, 0.030, dict(front=30, low=30))):
-        kept = len(t.guides)
-        t.grown(count, 0.50, comb, lift=0.45, volume=volume, gravity=0.42, layers=0.0, margin=9, messy=0.3, spread=0.35, **more)
-        grown, t.guides = t.guides[kept:], t.guides[:kept]
-        for path, looks in grown:
-            # Above and behind the ears the locks from the crown lie over everything, and roots below them would only stick out.
-            around, up = h.angles(path[0])
-            if around < 140 and up < 42:
-                continue
-            # Longest in the middle of the back.
-            hang(path, -1.1, low + r.uniform(-0.08, 0.11) + 0.09 * smoothstep(0.03, 0.15, abs(path[-1, 0])), lift + r.uniform(0, 0.012), 0.3, start=looks["start"] * 0.4, pinch=0.5)
-    # Over the middle some go straight back, one to the left and one to the right, so that no parting opens there.
-    for a, start, out, x in ((-1.5, 62, 0.022, 12), (2.5, 62, 0.030, -10), (8, 60, 0.026, 26), (-8, 60, 0.030, -28), (0.5, 60, 0.034, 4), (-4.5, 61, 0.028, -18), (5, 61, 0.027, 34)):
-        x += r.uniform(-4, 4)
-        path = t.on_head([(a, start + 5, -0.009), (a * 1.8 + x * 0.3, 77, out * 0.9), (a * 2 + x * 0.6, 84, out), (180 - x * 1.6, 76, out), (180 - x * 1.4, 56, out * 0.95), (180 - x * 1.5, 30, out * 0.9), (180 - x * 1.6, 2, out * 0.9), (180 - x * 1.7, -26, out)])
-        hang(surface.catmull(path, 30), -0.8, low + r.uniform(-0.05, 0.05), 0.022 + r.uniform(0, 0.012), size=0.7, start=0.14, pinch=0.7, children=(0, 3, 2))
-    # From the crown the sides come forward over the temples and fall in front of the ears, thickest beside the jaw. The first ones end where they touch the shoulders, the others lie behind them.
-    for s in (1, -1):
-        for a, start, side, out, ahead, end, big in ((14, 68, 71, 0.017, 0.0, 0.055, 0.60), (24, 66, 75, 0.029, 0.0, 0.020, 0.70), (32, 60, 79, 0.022, 0.0, 0.040, 0.75), (42, 62, 82, 0.040, 0.0, 0.000, 0.85), (52, 52, 87, 0.027, -0.6, 0.015, 0.85), (60, 58, 92, 0.044, -0.9, -0.020, 0.90),
-                                                     (72, 46, 97, 0.030, -1.0, -0.030, 0.90), (82, 54, 103, 0.044, -1.1, -0.060, 0.95), (92, 40, 109, 0.030, -1.1, -0.090, 0.95), (104, 48, 116, 0.042, -0.9, -0.140, 0.95), (116, 38, 124, 0.030, -0.9, -0.170, 0.95)):
-            a, start, side, out = a + r.uniform(-1.5, 1.5), start + r.uniform(-2, 2), side + r.uniform(-1.5, 1.5), out * r.uniform(0.9, 1.15)
-            path = t.on_head([(s * a, start, -0.009), (s * lerp(a, side, 0.35), lerp(start, 30, 0.35), out * 0.9), (s * lerp(a, side, 0.72), lerp(start, 12, 0.72), out * 1.1), (s * side, 4, out), (s * (side + 1), -16, out + 0.002), (s * (side + 3), -36, out + 0.006)])
-            hang(surface.catmull(path, 26), ahead, neck + end, 0.014 + r.uniform(0, 0.012), 0.2, 0.055 if ahead == 0 else 0.035, size=big, start=0.10, pinch=0.6, children=(1, 4, 3))
-    chains = h.groups([q for q, _ in t.guides if np.ptp(q[:, 1]) > 0.18], (180, 145, -145, 60, -60), 3, shoulder + 0.01, parent="UpperChest")
-    t.clumps(children=(1, 3, 2), widths=(0.056, 0.031, 0.012), spread=0.037, wave=0.034, wave_length=0.150, segments=(28, 34, 26), sides=(4, 4, 3), shades=(0.76, 1.0, 1.15), loose=0.012, least=0.008, swell=0.2, near=0.75, crowd=1.4)
-    crosses = lambda q: ((np.abs(q[:, 0]) < 1.55 * size) & (q[:, 1] < eye[1] + 1.4 * size) & (q[:, 1] > eye[1] - 3.6 * size) & (q[:, 2] > eye[2] - 0.030)).any()
-    h.pieces = [x for x in h.pieces if not crosses(x.v)]
-    fringe(t)
-    f.bind(chains, eye[1] - 1.8 * size, neck + 0.005, shoulder + 0.02, 0.10, 0.7)
-    groom.rounded(p, h.pieces, 0.6)
+    def over(s, u, to, up):
+        """The way from the parting over one side of the head to below the ear. It begins on the other side of the parting, so that both sides are woven into each other there."""
+        a, e = parting(u)
+        turn = (s * to - a + 180) % 360 - 180
+        return m.over([(a - s * 9, e - 2, -0.004), (a, e, 0.008 + up * 0.15), (a + turn * 0.45, lerp(e, 34, 0.45) + 6, 0.008 + up * 0.28), (a + turn * 0.95, 32, 0.007 + up * 0.22), (s * to, 6, 0.004 + up * 0.38), (s * (to + backward(to) * 0.4), -14, up * 1.25)])
+
+    def before(s, u, to, up, short=0.0):
+        """Down before the shoulder. The foremost of it lies close to temple, cheekbone and jaw and covers the ears, so that it frames the face, and further back it stands off more and more."""
+        a, e = parting(u)
+        turn, x = (s * to - a + 180) % 360 - 180, np.clip((to - 52) / 34, 0, 1)
+        off = up * lerp(0.10, 1.0, smoothstep(0.0, 0.8, x))
+        path = m.over([(a - s * 9, e - 2, -0.004), (a, e, 0.008 + up * 0.15), (a + turn * 0.45, lerp(e, 34, 0.45) + 6, 0.008 + up * 0.28), (a + turn * 0.95, 32, 0.007 + lerp(off, up, 0.6) * 0.22), (s * to, 6, 0.004 + off * 0.42), (s * (to + 4), -16, 0.004 + off * 1.15), (s * (to + 9), -36, 0.004 + off * 1.6)])
+        beside, end, inward = (lerp(0.056, 0.160, x), lerp(0.136, 0.100, x), lerp(0.034, 0.010, x)) if s < 0 else (lerp(0.100, 0.158, x), lerp(0.124, 0.104, x), lerp(-0.018, -0.030, x))
+        return m.before(path, beside, neck - end + short, 0.008 + up * 0.6, 0.004 + off, inward=inward, flick=0.004)
+
+    def upon(s, u, to, up, short=0.0):
+        """Down over the ear and onto the shoulder, where it spreads to the front and to the back."""
+        x = np.clip((to - 72) / 40, 0, 1)
+        high, ahead, aside = (lerp(0.035, 0.020, x), lerp(0.7, -0.9, x), 0.85) if s > 0 else (lerp(0.060, 0.055, x), lerp(1.0, -0.9, x), -0.25)
+        return m.fall(over(s, u, to, up * 0.5), shoulder + high + short, ahead, aside=aside, lift=0.008 + up * 0.6, wide=0.105 if s > 0 else 0.062, flick=0.006, lying=0.045)
+
+    def behind(s, u, to, up, short=0.0):
+        """Down behind it and over the back."""
+        path = np.concatenate([over(s, u, to, up), m.over([(s * (to + backward(to) * 0.4), -14, up * 1.25), (s * (to + backward(to)), -34, up * 1.50 + 0.004)])[1:]])
+        low = shoulder - np.interp(to, [92, 110, 140, 180], [0.000, 0.035, 0.080, 0.100])
+        # Those behind the ear drift outward most, or they would run across the next ones.
+        x = smoothstep(84, 128, to) if s > 0 else smoothstep(84, 145, to)
+        return m.fall(path, low + short, -1.0, aside=lerp(0.95, 0.10, x) if s > 0 else lerp(0.55, -0.15, x), lift=0.008 + up * 0.6, wide=0.085, flick=0.012)
+
+    # Close to the neck, so that nothing shows below the rest.
+    for a in (-168, -146, -124, 124, 146, 168):
+        path = m.over([(a, -8, -0.006), (a, -20, 0.006), (a, -34, 0.010)])
+        m.lock(m.fall(path, shoulder + 0.07 + r.uniform(-0.02, 0.02), -0.8, lift=0.007), 0.060, shade=0.72)
+    # Over the ears, where the hair before the shoulder and the hair behind it part.
+    for a in (-104, -90, 90, 104):
+        path = m.over([(a * 0.96, 40, -0.004), (a, 16, 0.014), (a * 1.03, -6, 0.014), (a * 1.10, -24, 0.012), (a * 1.18, -38, 0.012)])
+        m.lock(m.fall(path, shoulder + 0.09 + r.uniform(-0.02, 0.02), -0.8, lift=0.008), 0.052, shade=0.72)
+    # Two coats on each side, in front of the shoulder and behind it.
+    for up, thick, clump, shade, short, detail in ((0.014, 0.016, 0.060, 0.86, 0.025, dict(strand=0.020, rows=28)), (0.040, 0.028, 0.072, 1.0, 0.0, dict(strand=0.014, rows=36))):
+        for s in (1, -1):
+            ways = [before(s, u, to, up, short) for u, to in ((0.0, 52), (0.07, 58), (0.15, 66), (0.24, 75), (0.34, 85))]
+            m.hanging += ways[1::2]
+            m.sheet(ways, clump * 0.85, thick, wave=0.016, length=0.26, phase=s * 0.6 + up * 60, turn=1.2, split=0.64, point=0.36, ragged=0.18, flick=0.004, calm=0.05, blunt=1.4, shade=shade, **detail)
+            ways = [upon(s, u, to, up * 0.75, short) for u, to in ((0.20, 72), (0.28, 82), (0.36, 92), (0.44, 102), (0.52, 112))]
+            m.hanging += ways[2:3]
+            m.sheet(ways, clump, thick * 0.8, wave=0.014, length=0.27, phase=s * 0.4 + up * 60, turn=1.6, split=0.64, point=0.32, ragged=0.16, flick=0.006, blunt=1.6, shade=shade * 0.94, **detail)
+            ways = [behind(s, u, to, up, short) for u, to in ((0.31, 83), (0.47, 105), (0.63, 125), (0.78, 144), (0.90, 163), (1.0, 181 if s > 0 else 184))]
+            m.hanging += ways[1::2]
+            m.sheet(ways, clump, thick, wave=0.018, length=0.28, phase=s * 0.9 + up * 60, turn=3.0, split=0.58, point=0.34, ragged=0.22, flick=0.012, blunt=1.7, shade=shade, **detail)
+    bangs(m)
+    m.add((180, 145, -145, 60, -60), 3, shoulder + 0.01, soft=0.2)
 
 
-def fringe(t):
-    """Broad pointed locks that come forward from the crown and fall over the forehead, each to another height, the middle ones just above the brows. Three coats, so that no skin shows at their roots."""
-    h, r = t.h, t.r
-    for first, last, count, root, out, width, tip in ((-48, 48, 10, 68, 0.012, 0.034, 15), (-42, 42, 8, 74, 0.021, 0.034, 10), (-50, 50, 11, 71, 0.028, 0.017, 7)):
-        for k in range(count):
-            a = lerp(first, last, k / (count - 1)) + r.uniform(-2, 2)
-            # All of it leans to one side a little, and the outer locks fall away along the temples.
-            lean, far = 5 + 5 * math.sin(a * 0.19 + root), smoothstep(16, 44, abs(a))
-            low = tip + r.uniform(-6, 7) - 14 * far
-            b = a + lean + np.sign(a) * 5 * far
-            path = t.on_head([(a * 0.7, root, -0.007), (a * 0.8, root - 8, out * 0.75), (a * 0.92, 48, out * 1.05), (lerp(a, b, 0.4), 34, out), (lerp(a, b, 0.75), lerp(34, low, 0.55), out * 0.82), (b, low, out * 0.55 + 0.003)])
-            h.lock(surface.catmull(path, 24), width * r.uniform(0.85, 1.15), flat=0.34, segments=18, sides=5, taper=(0.25, 0.25), wave=0.0025, waves=1.2, shade=r.uniform(0.86, 1.08))
+def bangs(m):
+    """Broad pointed locks that come forward from the parting and part over the forehead: to his right they sweep all across it down to the brow, to his left they are fewer and fall to the temple."""
+    sides = (((0.010, 0.86, ((-47, -60, -20), (-34, -48, -10), (-20, -33, -4), (-7, -18, 2), (7, 1, 8))), (0.023, 1.0, ((-52, -68, -38), (-40, -58, -24), (-26, -45, -12), (-11, -30, -5), (5, -10, 2)))),
+             ((0.010, 0.86, ((4, 3, 4), (13, 15, 2), (24, 32, -4), (36, 49, -13), (48, 61, -22))), (0.023, 1.0, ((3, 1, 9), (12, 12, 3), (22, 28, -4), (35, 47, -18), (50, 66, -38)))))
+    # Its own chance, so that the forehead stays as it is whatever is changed about the rest.
+    m.r = np.random.default_rng(1)
+    for side, coats in zip((-1, 1), sides):
+        for up, shade, places in coats:
+            ways = [m.over([(lerp(first, 9, 0.75) - side * 14, 74, -0.004), (lerp(first, 9, 0.55), 66, 0.010 + up * 0.4), (first, 47, up + 0.007), (lerp(first, tip, 0.5), 31, up + 0.002), (tip, low, 0.006)], step=5) for first, tip, low in places]
+            m.sheet(ways, 0.027, 0.012, strand=0.008, rows=24, split=0.36, point=0.50, ragged=0.42, wave=0.008, length=0.16, phase=up * 90 + side, loose=0.30, hook=0.014, first=0.5, shade=shade)
+
+
+def shaped(source, aim):
+    """His body with all of its muscles, before anything is worn."""
+    details = {"torso/torso-vshape": 0.1, "torso/measure-waisttohip-dist": 0.3, "legs/upperlegs-height": 0.1, "legs/lowerlegs-height": -1.2, "arms/measure-lowerarm-length": -1.0,
+               "chin/chin-height": 0.42, "chin/chin-width": -0.65, "chin/chin-bones": 0.25, "chin/chin-prominent": 0.3, "chin/chin-cleft": 0.35, "chin/chin-jaw-drop": 0.1, "cheek/cheek-bones": 0.25, "cheek/cheek-volume": -0.15,
+               "eyebrows/eyebrows-trans": -0.7, "eyebrows/eyebrows-angle": -0.28, "nose/nose-width1": 0.7, "nose/nose-width2": 0.2, "nose/nose-point": 0.9, "nose/nose-greek": 0.8, "nose/nose-scale-vert": -0.6, "nose/nose-width3": 0.45, "nose/nose-scale-depth": -0.2, "nose/nose-trans": 0.3,
+               "mouth/mouth-scale-horiz": 0.15, "mouth/mouth-angles": -0.75, "mouth/mouth-upperlip-middle": 0.45, "mouth/mouth-lowerlip-middle": 0.1, "mouth/mouth-laugh-lines": 0.5, "mouth/mouth-lowerlip-volume": 0.9, "mouth/mouth-lowerlip-height": 0.6, "mouth/mouth-upperlip-volume": -0.15, "mouth/mouth-upperlip-height": 0.15, "mouth/mouth-trans": 1.2, "eyes/eye-height2": -0.3, "eyes/eye-scale": -0.05}
+    look = dict(skin="#cf9068", face_shine=0.45, cavity=0.8, face_cavity=0.45, shine=0.18, matte=0.9, sun=28, hollow=0.5, form=1.8, face_form=0.50, form_shade="#7a5648", stubble=0.26, stubble_color="#4a352a", stubble_grain=0.30, roughness=0.48, shade="#7c4128", flush=0.12, blush=0.08, nose=0.10, liner=0.42, lower_liner=0.05, socket=0.50, lips="#a8644e", lips_amount=0.24, side_teeth=0.1,
+                brow=dict(color="#2e1c10", width=0.150, line=[(-0.63, 0.46), (-0.15, 0.53), (0.45, 0.62), (0.94, 0.55)], slant=-0.9, grain=0.050, tufts=11, head=0.70, tail=0.50, fade=1.0, amount=0.90), layers=[veins(0.75), nipples, lids, folds, sunlit])
+    p = soldier.body(source, aim, "champion", dict(muscle=1.15, weight=0.45, height=0.5, proportions=0.65, details=details), look, head=0.96, hands=1.28, feet=1.1, sole=0.024, seed=2, tall=2.0, lashes="", eyes=dict(iris="#50331f", sclera="#a8998c"),
+                     mood={"mouth-compression": 0.35, "eyebrows-left-down": 0.15, "eyebrows-right-down": 0.15})
+    p.mouth = faces.Mouth(source, p.h.v, ahead=0.0070)
+    # Shoulders that slope and do not reach too far out, then all of his muscles.
+    men.widen(p, aim, -0.012, p.y("waist"), p.y("bust"), lift=-0.024)
+    # His shoulders are so heavy that they would shrink when he raises his arms.
+    for side in ("Left", "Right"):
+        p.sk.halve(f"{side}UpperArm")
+    p.rise = 36.0
+    skin = flesh.Flesh(p)
+    muscles.strong(skin)
+    skin.done()
+    p.eye_bones()
+    p.weapon_bones()
+    return p
+
+
+def belt(p):
+    """A plain broad belt with an iron buckle."""
+    b = g.belt(p, p.y("hip+0.104"), width=0.086, thick=0.010, lift=0.014, taut=200, material="leather", color="#5a3018", wear=0.8)
+    p.place(g.buckle(0.092, 0.098, 0.010, color="#a8977c"), b.path[np.argmax(b.path[:, 2])], snap=False, out=(0, 0, 1), w=b.path_w[0])
 
 
 def make(source, aim):
-    details = {"torso/torso-vshape": 1.0, "torso/torso-muscle-pectoral": 1.0, "torso/torso-muscle-dorsi": 1.0, "arms/upperarm-muscle": 0.75, "arms/upperarm-shoulder-muscle": 0.8, "arms/lowerarm-muscle": 0.6, "legs/upperleg-muscle": 0.9, "legs/lowerleg-muscle": 0.8,
-               "stomach/stomach-tone": 0.9, "hands/hand-scale": 0.35, "hands/hand-fingers-diameter": 0.6, "neck/neck-scale-horiz": 0.9, "neck/neck-scale-depth": 0.6,
-               "chin/chin-jaw-drop": 0.45, "chin/chin-width": 0.85, "chin/chin-prominent": 0.45, "chin/chin-bones": 0.6, "chin/chin-cleft": 0.6, "chin/chin-height": 0.15, "head/head-square": 0.65, "head/head-rectangular": 0.1,
-               "cheek/cheek-bones": 0.45, "cheek/cheek-volume": -0.15, "nose/nose-scale-horiz": 0.10, "nose/nose-hump": 0.18, "nose/nose-width1": 0.25, "nose/nose-point": 0.05, "nose/nose-scale-vert": -0.15,
-               "eyes/eye-scale": 0.25, "eyes/eye-height2": -0.10, "eyes/eye-corner2": 0.05, "eyebrows/eyebrows-trans": -0.35, "forehead/forehead-scale-vert": -0.25, "mouth/mouth-scale-horiz": 0.30, "mouth/mouth-upperlip-volume": -0.25, "mouth/mouth-angles": -0.15}
-    look = dict(skin="#cf9068", muscle=1.0, limb_muscle=1.7, face_shine=0.45, cavity=0.65, face_cavity=0.9, shine=0.40, stubble=0.62, stubble_color="#43342b", stubble_grain=0.22, roughness=0.5, shade="#8f5030", flush=0.12, blush=0.08, nose=0.10, liner=0.14, lower_liner=0.1, socket=0.30, lips="#a8644e", lips_amount=0.32,
-                brow={**soldier.male_brow("#2e1c10", 0.145, 0.08), "grain": 0.024, "tail": 0.35}, layers=[veins(0.75), sunlit, men.face_paint()])
-    p = soldier.body(source, aim, "champion", dict(muscle=1.12, weight=0.60, height=0.7, proportions=1.0, details=details), look, head=1.10, hands=1.24, feet=1.22, sole=0.024, seed=2, tall=2.0, lashes="",
-                     mood={"eyebrows-left-down": 0.30, "eyebrows-right-down": 0.30, "eye-left-slit": 0.12, "eye-right-slit": 0.12})
-    broaden(p, aim)
-    men.harden(p, jaw=0.65, cheeks=0.45, head=1.03)
-    p.eye_bones()
-    p.weapon_bones()
+    p = shaped(source, aim)
     trousers(p)
     worn = shirt(p)
-    b = g.belt(p, p.y("hip+0.09"), width=0.048, thick=0.009, lift=0.016, material="leather", color="#5a3018", wear=0.8)
-    front = b.path[np.argmax(b.path[:, 2])]
-    p.place(g.buckle(0.058, 0.052, 0.006, color="#a8977c"), front, snap=False, out=(0, 0, 1), w=b.path_w[0])
+    belt(p)
     sleeves(p)
+    cuffs(p)
     boots(p)
     hair(p, [worn])
-    g.hold(p, g.sword(0.74, 0.056, 0.19, 0.125, 0.022))
+    sword = g.sword(0.74, 0.056, 0.19, 0.125, 0.022)
+    for piece in sword:
+        # He does not always hold it the way he is made with it, so it leaves no shade in his palm.
+        piece.looks["sways"] = True
+    g.hold(p, sword)
     return p
 
 
@@ -732,11 +676,12 @@ def acts(p, libraries):
     f = Fighter(p, libraries, 0.795)
     rest = f.rest
 
-    # Weight on the right leg, the chest up. The arms rest on the wings of his back, so they stand off below and the elbows stay bent; the sword beside him, the left fist half closed.
-    stand = change(rest, slant=squad.aslant, hips=(-0.020, -0.012, 0.0), turn=(8, 0, 4), spine=(-3, -5, -5), look=(2, 6, 0), shoulders=(-2, -3),
-                   left_foot=dict(at=(0.135, 0.045), yaw=26), right_foot=dict(at=(-0.098, -0.03), yaw=-18))
-    stand["shaft"] = squad.stood_easy(f, stand, out=14.0, ahead=7.0, bend=27.0, pole=(-0.9, 0.0, -1))
-    stand["left"] = squad.hanging_hand(f, stand, out=15.0, ahead=6.0, bend=30.0, grip=0.6, pole=(0.9, 0.0, -1))
+    # The right foot ahead, his weight on it, hips and shoulders leaning against each other and the chest out. The sword is held low before him in a bent arm, palm up, so that all of the arm shows its strength; the other arm stands off his side with the hand half open.
+    low = 55.0
+    stand = change(rest, slant=low, hips=(-0.012, -0.026, 0.032), turn=(14, 0, 5), spine=(-10, -6, -8), look=(-12, 5, 1), shoulders=(-6, -3),
+                   left_foot=dict(at=(0.060, -0.080), yaw=27), right_foot=dict(at=(-0.052, 0.095), yaw=-20))
+    stand["shaft"] = squad.low_guard(f, stand, upper=(12, 4), lower=(-20, 62), drop=36.0, roll=66.0, slant=low)
+    stand["left"] = squad.resting_hand(f, stand, upper=(38, -17), lower=(13, 10), turned=24.0)
 
     def idle(t, q):
         q = breathe(q, t, 4.6 / 2, 1.5, 0.0)
@@ -886,7 +831,7 @@ def acts(p, libraries):
 
     # Whose hands are these?
     stand_two = change(stand, clasp=0.0)
-    look_left = change(stand_two, hips=(-0.012, -0.014, 0), turn=(4, 0, 2), spine=(0, 8, -2), look=(16, 30, 4), left=hand("Left", (0.105, 0.625, 0.215), (-0.32, 0.55, 0.78), (0.05, 0.8, -0.65), pole=(0.8, -0.9, -0.2), grip=0.16),
+    look_left = change(stand_two, slant=squad.aslant, hips=(-0.012, -0.014, 0), turn=(4, 0, 2), spine=(0, 8, -2), look=(16, 30, 4), left=hand("Left", (0.105, 0.625, 0.215), (-0.32, 0.55, 0.78), (0.05, 0.8, -0.65), pole=(0.8, -0.9, -0.2), grip=0.16),
                        shaft=dict(at=(-0.185, 0.555, 0.19), along=(-0.50, -0.1, 0.86), edge=(0.3, -0.9, 0), right_pole=(-0.8, -0.7, -0.4)))
     turn_left = change(look_left, look=(18, 31, 6), left=hand("Left", (0.125, 0.635, 0.215), (-0.25, 0.62, 0.74), (-0.75, -0.35, 0.3), pole=(0.9, -0.7, -0.2), grip=0.10))
     look_right = change(look_left, spine=(-4, 9, 2), look=(-19, 32, -4), left=dict(at=(0.135, 0.585, 0.20), grip=0.22), shaft=dict(at=(-0.105, 0.665, 0.225), along=(-0.72, 0.62, 0.30), edge=(0.3, 0.0, 0.9), right_pole=(-0.8, -0.8, -0.2)))
@@ -898,7 +843,7 @@ def acts(p, libraries):
     stand_world = change(f.over(stand), clasp=0.0)
     palms = lambda y, z, x=0.0, wide=0.17, up=(0, 1, 0.1): dict(left=hand("Left", (wide + x, y, z), (0.35, 0.15, 1), up, pole=(0.7, -1, 0.1), grip=0.4, on="world"), shaft=dict(at=(-wide + x, y + 0.03, z + 0.052), along=(-1, 0.03, 0.06), edge=(0, 0.1, 1), right_pole=(-0.7, -1, 0.1)))
     beam_feet = dict(left_foot=dict(at=(0.135, 0.075), yaw=18, pole=(0.4, 0, 1)), right_foot=dict(at=(-0.135, -0.055), yaw=-26, pole=(-0.4, 0, 1)))
-    under = change(stand_world, hips=(0.0, -0.215, -0.02), turn=(-4, 14, 0), spine=(0, 6, 0), look=(0, 6, 0), shoulders=(6, 6), **palms(0.700, 0.150), **beam_feet)
+    under = change(stand_world, slant=squad.aslant, hips=(0.0, -0.215, -0.02), turn=(-4, 14, 0), spine=(0, 6, 0), look=(0, 6, 0), shoulders=(6, 6), **palms(0.700, 0.150), **beam_feet)
     strain_up = change(under, hips=(0.0, -0.185, -0.008), turn=(-4, 10, 0), spine=(0, -2, 0), look=(0, -16, 0), shoulders=(10, 10), **palms(0.735, 0.150))
     risen = change(under, hips=(0.0, -0.035, 0.0), turn=(-2, 0, 0), spine=(0, -8, 0), look=(0, -20, 0), shoulders=(12, 12), **palms(0.985, 0.115))
     top = change(risen, hips=(-0.03, -0.010, 0.0), turn=(-8, -4, -4), spine=(-6, -12, -6), look=(10, -14, 0), shoulders=(16, 16), **palms(1.075, 0.075, -0.05))
@@ -912,7 +857,7 @@ def acts(p, libraries):
     f.blow("Heave", [(0, stand_world), (0.35, change(under, hips=(0, -0.13, -0.02), left=dict(at=(0.18, 0.58, 0.16)), shaft=dict(at=(-0.185, 0.60, 0.19), along=(-0.9, -0.2, 0.4))), "flow"), (0.7, under), (1.2, change(under, hips=(0, -0.205, -0.015), look=(0, -8, 0))), (1.8, strain_up, "flow"), (2.45, risen, "flow"), (2.75, top), (3.0, cast_off, "snap"), (3.2, away), (3.42, away), (4.0, stand_world)], hips=0.05, spine=0.02, look=0.0, tune=effort)
 
     # The sword turned round in the fist and driven into the ground.
-    turned_up = change(stand_world, clasp=0.2, weapon_r=(0, 110, 0), hips=(-0.01, -0.01, -0.01), turn=(0, -2, 0), spine=(-6, -6, 0), look=(0, 12, 0), shaft=dict(at=(-0.13, 0.66, 0.21), along=(0.05, 0.95, 0.3), edge=(0.7, -0.3, 0.6), left=0.085, right_pole=(-0.9, -0.6, -0.2), left_pole=(0.9, -0.4, 0)), left=dict(at=(0.12, 0.66, 0.20), fingers=(-0.6, 0.3, 0.7), thumb=(0.1, 0.95, -0.2), grip=0.4), left_foot=dict(at=(0.115, 0.075), lift=0.02, yaw=20))
+    turned_up = change(stand_world, slant=squad.aslant, clasp=0.2, weapon_r=(0, 110, 0), hips=(-0.01, -0.01, -0.01), turn=(0, -2, 0), spine=(-6, -6, 0), look=(0, 12, 0), shaft=dict(at=(-0.13, 0.66, 0.21), along=(0.05, 0.95, 0.3), edge=(0.7, -0.3, 0.6), left=0.085, right_pole=(-0.9, -0.6, -0.2), left_pole=(0.9, -0.4, 0)), left=dict(at=(0.12, 0.66, 0.20), fingers=(-0.6, 0.3, 0.7), thumb=(0.1, 0.95, -0.2), grip=0.4), left_foot=dict(at=(0.115, 0.075), lift=0.02, yaw=20))
     aloft = change(knelt, hips=(0.0, 0.0, 0.01), turn=(-4, -4, 0), spine=(0, -14, 0), look=(0, 14, 0), shoulders=(8, 8), shaft=dict(at=(-0.004, 0.935, 0.205), along=(0, 1, 0.05), edge=(1, 0, 0), right_pole=(-1, -0.1, 0.2), left_pole=(1, 0.0, 0.2)), left_foot=dict(at=(0.105, 0.135), yaw=14, lift=0.05), right_foot=dict(at=(-0.09, -0.06), yaw=-14, pitch=12))
     driven = change(knelt, hips=(0.0, -0.255, -0.035), spine=(2, 20, 0), look=(0, 22, 0))
     f.blow("Plant", [(0, change(stand_world, shaft=dict(left=0.085))), (0.24, turned_up, "flow"), (0.46, aloft), (0.64, driven, "snap"), (0.72, change(driven, hips=(0, -0.266, -0.035), spine=(2, 27, 0), look=(0, 30, 0))), (1.6, change(driven, look=(0, 30, 0), spine=(2, 22, 0)))], hips=0.0, spine=0.0, look=0.0, tune=lambda t, q: nudge(q, spine=(0, shake(t, 0.65, 2.5), 0)))
@@ -931,3 +876,7 @@ def acts(p, libraries):
     f.add("Rest", 8.0, sit, tune=by_fire)
     feats.perform(f, Limbs(f), f.settled({**ready, "clasp": 0.0}), stand)
     p.clips = f.clips
+    # Where he spreads or raises his arms the edge of the chest would stand before them like the rim of a breastplate.
+    fold = (0.165, 1.600, 0.090)
+    p.bends = {"Spread": p.flesh.relaxed(*p.clips.moment("Lifted", 2.0), fold, (0.215, 1.480, 0.070), 0.04, 0.11, 60),
+               "Raised": p.flesh.relaxed(*p.clips.moment("LeapOut", 0.4), fold, (0.225, 1.470, 0.020), 0.06, 0.14, 120)}

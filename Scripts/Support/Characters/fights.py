@@ -158,7 +158,7 @@ class Fighter:
             names = {"trunk": ("Hips", "Spine", "Chest", "UpperChest", "Neck", "Head", "LeftShoulder", "RightShoulder"), "seat": ("Hips", "LeftUpperLeg", "RightUpperLeg"), "knees": ("LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg"),
                      "arms": ("LeftUpperArm", "LeftLowerArm", "RightUpperArm", "RightLowerArm"), "legs": ("LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg", "LeftFoot", "RightFoot"), "left_arm": ("LeftUpperArm", "LeftLowerArm", "LeftHand"), "right_arm": ("RightUpperArm", "RightLowerArm", "RightHand")}
             chosen = names.get(part, (part,))
-            weights = p.vw[:, :len(rig.names)]
+            weights = p.held[:, :len(rig.names)]
             share = weights[:, [I[b] for b in chosen]].sum(1)
             pick = np.nonzero(share > 0.7)[0]
             pick = np.random.default_rng(1).choice(pick, min(count, len(pick)), replace=False)
@@ -194,7 +194,7 @@ class Fighter:
         if key not in self.points:
             sk, count = self.p.sk, len(rig.names)
             v, f, w, total = [], [], [], 0
-            for points, faces, weights in [(self.p.v, self.p.quads, self.p.vw)] + [(q.v, q.f, q.w) for q in self.p.pieces if q.surface in ("Outfit", "Cloth", "Hair")]:
+            for points, faces, weights in [(self.p.v, self.p.quads, self.p.held)] + [(q.v, q.f, q.w) for q in self.p.pieces if q.surface in ("Outfit", "Cloth", "Hair")]:
                 weights = weights.copy()
                 for i in range(weights.shape[1] - 1, count - 1, -1):
                     # What swings by itself goes with what it hangs from.

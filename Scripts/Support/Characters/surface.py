@@ -198,6 +198,12 @@ def refine(v, quads, extra=None):
     return np.concatenate([new, edge_point, face_point]), out, carried
 
 
+def quartered(corners):
+    """Values at the corners of quads, at the corners of the quads that refine makes of them."""
+    middle = corners.mean(1)
+    return np.concatenate([np.stack([corners[:, i], (corners[:, i] + corners[:, (i + 1) % 4]) / 2, middle, (corners[:, (i + 3) % 4] + corners[:, i]) / 2], 1) for i in range(4)])
+
+
 def clip(v, tris, field, carried):
     """Keeps where the field is below zero, cutting triangles exactly along its edge. All arrays in carried are cut along."""
     tris = np.asarray(tris)

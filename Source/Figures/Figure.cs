@@ -47,7 +47,8 @@ internal sealed partial class Figure : Node3D
         }
 
         Motion = new Animator(Skeleton, reels);
-        Face = new Face(Skeleton, meshes);
+        Face = new Face(Skeleton, meshes.Where(mesh => mesh.Name != "Shoulders"));
+        joints = new(Skeleton, meshes.Find(mesh => mesh.Name == "Shoulders"));
         jiggle = new(Skeleton);
         rig = swing;
         this.swing = swing.Hang(Skeleton, member);
@@ -66,6 +67,7 @@ internal sealed partial class Figure : Node3D
     private readonly List<MeshInstance3D> meshes;
     private readonly List<(ShaderMaterial Material, string Part)> tinted = [];
     private readonly SwingRig rig;
+    private readonly JointSkin joints;
     private readonly Jiggle jiggle;
     private readonly SpringBoneSimulator3D? swing;
     private readonly int head;
@@ -199,6 +201,7 @@ internal sealed partial class Figure : Node3D
     public void Refresh(float delta)
     {
         Motion.Show();
+        joints.Follow();
         Face.Advance(delta);
         jiggle.Advance(delta);
 

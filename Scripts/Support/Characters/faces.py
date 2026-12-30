@@ -78,6 +78,73 @@ class Face:
         d[self.source.vertices_of("helper-tongue")] += lower * self.mouth.get("follow", 0.0)
 
 
+class Mouth:
+    """What lies behind the lips of a face with hollow cheeks: the pocket of the skin, the teeth and the tongue. The base mesh makes them for round cheeks and lets the wall behind the upper lip fall as the mouth opens. There the pocket would come out
+    beside the mouth and hide the teeth, so all of it is drawn in, and in an expression its front goes with the lips, and the rest with the jaw."""
+
+    def __init__(self, source, v, narrow=0.84, back=0.0065, upper=(0, -0.0045, -0.002), lower=(0, -0.0015, -0.0035), tongue=(0, -0.006, -0.012), ahead=0.0):
+        """Draws in what belongs to the mouth of a head: the share of its width that is left, and how far the pocket goes back and each part of the rest moves, in meters. Ahead is how far the lips then stand forward with all of it."""
+        self.source = source
+        body = source.faces_of("body")
+        quads, picture = source.faces[body], source.masks["inside-mouth"]
+        spots = ((source.uvs[source.face_uvs[body]].mean(1) * (1, -1) + (0, 1)) * len(picture)).astype(int)
+        inside = picture[spots[:, 1], spots[:, 0]] > 127
+        # How many rows of faces a vertex lies behind the edge of the lips, and the vertex of that edge it lies behind.
+        self.row, self.edge = np.full(len(v), -1), np.arange(len(v))
+        self.row[np.intersect1d(quads[inside], quads[~inside])] = 0
+        links = quads[inside][:, [0, 1, 1, 2, 2, 3, 3, 0]].reshape(-1, 2)
+        links = np.concatenate([links, links[:, ::-1]])
+        while True:
+            a, b = links[(self.row[links[:, 0]] >= 0) & (self.row[links[:, 1]] < 0)].T
+            if not len(a):
+                break
+            self.row[b], self.edge[b] = self.row[a] + 1, self.edge[a]
+        bite = (v[source.vertices_of("helper-upper-teeth"), 1].min() + v[source.vertices_of("helper-lower-teeth"), 1].max()) * 0.5
+        self.low = smoothstep(0.004, -0.004, v[:, 1] - bite)
+        deep = smoothstep(0, 3, self.row)
+        v[:, 0] *= 1 - (1 - narrow * 0.92) * deep
+        v[:, 2] -= back * deep
+        for part, move in (("upper-teeth", upper), ("lower-teeth", lower), ("tongue", tongue)):
+            i = source.vertices_of(f"helper-{part}")
+            v[i] = v[i] * (narrow, 1, 1) + move
+        self.shut(v)
+        lips = v[self.row == 0].mean(0)
+        v[:, 2] += ahead * np.exp(-(v[:, 0] / 0.034) ** 2 - ((v[:, 1] - lips[1]) / 0.021) ** 2) * smoothstep(lips[2] - 0.075, lips[2] - 0.035, v[:, 2])
+
+    def shut(self, v, over=0.0010, wide=0.014, near=0.005):
+        """Closes the lips: in the middle, where a mouth with hanging corners stands open by a hair and the teeth glint, and toward the corners, where the lower lip lies so far behind the upper one that a hole would be left. Which lip a vertex belongs to is told by the jaw, which takes the lower one down."""
+        moved, by = self.source.target("expression/units/caucasian/mouth-open")
+        falls = np.zeros(len(v))
+        falls[moved] = by[:, 1]
+        edge = np.nonzero(self.row == 0)[0]
+        edge = edge[np.argsort(v[edge, 0])]
+        lower = falls < falls[edge].min() * 0.5
+        skin = np.unique(self.source.faces[self.source.faces_of("body")])
+        skin = skin[np.linalg.norm(v[skin] - v[edge].mean(0), axis=1) < 0.05]
+        up, low = edge[~lower[edge]], edge[lower[edge]]
+        height = lambda i, x: np.interp(x, v[i, 0], v[i, 1])
+        moves = [np.maximum(height(up, v[i, 0]) - height(low, v[i, 0]) + over, 0) * np.exp(-(v[i, 0] / wide) ** 2) * way for i, way in ((up, -0.5), (low, 0.5))]
+        for own, i, move in ((~lower, up, moves[0]), (lower, low, moves[1])):
+            on = skin[own[skin]]
+            far = np.linalg.norm(v[on, None] - v[i], axis=2)
+            v[on, 1] += move[far.argmin(1)] * np.exp(-(far.min(1) / near) ** 2)
+        x = np.abs(v[low, 0])
+        beside = smoothstep(wide, wide + 0.005, x)
+        reach = [np.interp(v[low, 0], v[up, 0], v[up, k]) for k in (1, 2)]
+        moves = np.stack([0 * x, np.maximum(reach[0] + over * 0.2 - v[low, 1], 0) * beside, np.maximum(reach[1] - over * 0.6 - v[low, 2], 0) * beside], 1)
+        on = skin[lower[skin]]
+        far = np.linalg.norm(v[on, None] - v[low], axis=2)
+        v[on] += moves[far.argmin(1)] * np.exp(-(far.min(1) / near) ** 2)[:, None]
+
+    def follow(self, d):
+        """Makes the mouth go along in an expression."""
+        jaw = d[self.source.vertices_of("helper-lower-teeth")].mean(0)
+        i = np.nonzero(self.row > 0)[0]
+        front = (1 - smoothstep(1, 6, self.row[i]))[:, None]
+        d[i] = d[self.edge[i]] * front + jaw * self.low[i, None] * (1 - front)
+        d[self.source.vertices_of("helper-tongue")] += jaw
+
+
 def planed(source, v, rounds, strength=0.6, unfold=0):
     """Takes the small hollows and ridges out of cheeks, chin and forehead, and leaves lids, nose and lips as they are. Unfold are more rounds for the folds of a smile alone."""
     base = source.vertices

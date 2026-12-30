@@ -139,7 +139,7 @@ limb_joints = {"upperarm": ("shoulder", "elbow"), "lowerarm": ("elbow", "hand"),
 class Painter:
     """One skin being painted. Colors are in the space of the screen."""
 
-    def __init__(self, canvas, look, occlusion=None, relief=None):
+    def __init__(self, canvas, look, occlusion=None, relief=None, lit=None, hollow=None):
         self.c, self.look = canvas, look
         self.noise = Noise(look.get("seed", 1))
         p = canvas.p
@@ -150,8 +150,12 @@ class Painter:
         self.rough = np.full(size, look.get("roughness", 0.55), np.float32)
         self.height = np.zeros(size, np.float32)
         self.hair_mask = np.zeros(size, np.float32)
+        # How much of the gloss and of the light from behind each place catches.
+        self.bare = np.ones(size, np.float32)
         self.occlusion = None if occlusion is None else occlusion[canvas.filled]
         self.relief = None if relief is None else relief[canvas.filled]
+        self.lit = None if lit is None else lit[canvas.filled]
+        self.hollow = None if hollow is None else hollow[canvas.filled]
         joint = lambda n: source_joint(canvas.source, n)
         self.eye = joint("joint-l-eye")
         self.head = canvas.of(canvas.source.weights[:, canvas.source.bones.index("head")])
@@ -200,6 +204,14 @@ class Painter:
             self.tint(np.clip(-r, 0, 1) * k.get("cavity", 0.6) * lerp(1.0, k.get("face_cavity", 1.0), self.front), deep, True)
             shine = k.get("shine", 0.3) * lerp(1.0, k.get("face_shine", 1.0), self.front)
             self.tint(np.clip(r, 0, 1) * shine, np.minimum(base * 1.28 + 0.05, 1))
+        if self.hollow is not None:
+            self.tint(self.hollow * k.get("hollow", 0.0) * (1 - self.front), deep, True)
+        if self.lit is not None:
+            # A light from above that is painted into the skin keeps its forms where the light of the game is flat. An upright place that lies open gets 1 of it and stays as it is.
+            form = k.get("form", 0.5) * lerp(1.0, k.get("face_form", 1.0), self.front)
+            # It never gets quite dark, or what lies in the shade would be one flat patch.
+            self.tint(0.92 - 0.92 * np.exp((np.clip(self.lit, 0, 1) ** 1.25 - 1) * form * 1.4), k.get("form_shade", deep), True)
+            self.tint(np.clip((self.lit - 1) / 0.8, 0, 1) * form * 0.55, np.minimum(base * 1.24 + 0.04, 1))
         self.face()
         for layer in k.get("layers", []):
             layer(self)
@@ -209,6 +221,12 @@ class Painter:
         if self.occlusion is not None:
             o = np.clip(self.occlusion, 0, 1)
             self.color *= lerp(np.maximum(deep * 0.75, 0.12), 1, smoothstep(0.05, 0.85, o)[..., None])
+            # What lies deep does not shine, so that light catches on what stands out.
+            buried = smoothstep(0.95, 0.55, o) if self.relief is None else np.maximum(smoothstep(0.95, 0.55, o), np.clip(-1.5 * self.relief, 0, 1))
+            self.rough = lerp(self.rough, 0.9, buried * k.get("matte", 0.0))
+        if self.hollow is not None:
+            # A hollow that shone would seem to stand out.
+            self.bare *= 1 - self.hollow * (1 - self.front)
         self.color = np.clip(self.color, 0, 1)
         return self
 
@@ -282,9 +300,13 @@ class Painter:
         if brow is not None:
             line = spline(np.array(brow.get("line", [(-0.62, 0.66), (-0.2, 0.86), (0.3, 0.95), (0.86, 0.68)])), 40)
             d, t = curve_distance(u, v, line)
-            half = brow.get("width", 0.115) * np.interp(t, [0, 0.12, 0.55, 1], [0.75, 1.0, 0.85, brow.get("tail", 0.18)])
-            grain = 0.5 + 0.5 * np.sin((u * brow.get("slant", 0.9) + v * 0.75) * 62 + 3.0 * self.noise(self.c.p, 7))
-            body = 1 - smoothstep(half * 0.45, half * 1.15, d + brow.get("grain", 0.028) * grain)
+            half = brow.get("width", 0.115) * np.interp(t, [0, 0.12, 0.55, 1], [brow.get("head", 0.75), 1.0, 0.85, brow.get("tail", 0.18)])
+            way = u * brow.get("slant", 0.9) + v * 0.75
+            grain = 0.5 + 0.5 * np.sin(way * 62 + 3.0 * self.noise(self.c.p, 7))
+            if "tufts" in brow:
+                # Hairs that gather as unevenly as a brush would leave them.
+                grain = np.clip(0.5 + 0.7 * self.noise(way * brow["tufts"]) + 0.35 * self.noise(way * brow["tufts"] * 2.3 + 9), 0, 1)
+            body = (1 - smoothstep(half * 0.45, half * 1.15, d + brow.get("grain", 0.028) * grain)) * (1 - brow.get("fade", 0.0) * smoothstep(0.72, 0.97, t))
             self.hair_mask = np.maximum(self.hair_mask, body * front)
             self.tint(body * brow.get("amount", 0.9) * front, brow.get("color", k.get("hair_dark", "#3a2214")))
         # Lips.
@@ -362,6 +384,50 @@ def save(image, path, quality=92):
         picture.save(path, quality=quality, method=5, exact=True)
     else:
         picture.save(path)
+
+
+def spotless(image, much):
+    """A picture without the small spots that are quite unlike everything around them: there the rays of the baker were caught in a fold. Lines stay as they are, for they go on."""
+    x = image.reshape(image.shape[0], image.shape[1], -1).copy()
+    far = max(2, len(x) // 512)
+    ways = {(round(far * math.sin(math.tau * i / 16)), round(far * math.cos(math.tau * i / 16))) for i in range(16)}
+    ring = np.stack([np.roll(x, way, (0, 1)) for way in ways])
+    odd = ((x < ring.min(0) - much) | (x > ring.max(0) + much)).any(-1)
+    x[odd] = np.median(ring[:, odd], 0)
+    return x.reshape(image.shape)
+
+
+def slopes(canvas, sheet):
+    """How a picture changes from texel to texel, to the right and downward, looking no further than each island reaches."""
+    out = []
+    for axis in (1, 0):
+        after, before = np.roll(canvas.filled, -1, axis), np.roll(canvas.filled, 1, axis)
+        up, low = after & canvas.filled, before & canvas.filled
+        shape = canvas.filled.shape + (1,) * (sheet.ndim - 2)
+        step = np.where(up.reshape(shape), np.roll(sheet, -1, axis), sheet) - np.where(low.reshape(shape), np.roll(sheet, 1, axis), sheet)
+        out.append(step / np.maximum(up.astype(float) + low, 1).reshape(shape))
+    return out
+
+
+def sculpted_map(canvas, height, spots, drawn, sculpted):
+    """The normal map that makes a skin drawn with some normals look like the finer one it was sculpted as, with a height in meters on top. Pictures say for every texel where it is, the normal it is drawn with and the one it was sculpted with.
+    The game works out the frame of the map from how the texture lies on the skin (bend in CharacterLight), so this does too."""
+    unit = lambda x: x / np.maximum(np.linalg.norm(x, axis=-1, keepdims=True), 1e-9)
+    dot = lambda a, b: (a * b).sum(-1, keepdims=True)
+    n, true = unit(drawn), unit(sculpted)
+    right, down = slopes(canvas, spots)
+    area = dot(n, np.cross(right, down))
+    area = np.where(np.abs(area) < 1e-12, 1e-12, area)
+    along, below = np.cross(down, n) / area, np.cross(n, right) / area
+    # Where the skin is folded, one looks quite another way than the other. That is no form a light could show.
+    true = unit(lerp(n, true, smoothstep(0.30, 0.65, dot(true, n))))
+    rise, fall = slopes(canvas, canvas.sheet(height))
+    true = unit(true - along * rise[..., None] - below * fall[..., None])
+    most = np.sqrt(np.maximum(dot(along, along), dot(below, below)))
+    flat = true - n * dot(true, n)
+    m = unit(np.concatenate([dot(flat, right) * most, -dot(flat, down) * most, np.maximum(dot(true, n), 0.05)], -1))
+    m = np.where(canvas.filled[..., None] & np.isfinite(m).all(-1, keepdims=True), m, (0, 0, 1.0))
+    return spotless(canvas.bleed(m[canvas.filled]) * 0.5 + 0.5, 0.10)
 
 
 def normal_map(canvas, height, shaped):
