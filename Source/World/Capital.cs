@@ -1,14 +1,14 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>Highcrown and the land around it as they are seen from far away, in peace or under siege. One unit of it is four meters.</summary>
+/// <summary>Burning Highcrown with the armies of the Overlords around it, and the land below the temple, as they are seen from the camp. One unit of the model is four meters.</summary>
 internal sealed partial class Capital : Node3D
 {
-    /// <summary>Builds the capital.</summary>
+    /// <summary>Builds the capital where it lies.</summary>
     /// <param name="scenery">Loads its model.</param>
     public Capital(ISceneryStore scenery)
     {
         Name = "Capital";
-        Position = Site;
+        Transform = Site;
 
         if (scenery.Make(ModelPath) is not { } model)
         {
@@ -31,44 +31,54 @@ internal sealed partial class Capital : Node3D
         foreach (GeometryInstance3D part in model.FindChildren("*", nameof(GeometryInstance3D), true, false).OfType<GeometryInstance3D>())
         {
             Mesh mesh = part is MultiMeshInstance3D many ? many.Multimesh.Mesh : ((MeshInstance3D)part).Mesh;
-            ShaderMaterial[] own = [.. Enumerable.Range(0, mesh.GetSurfaceCount()).Select(mesh.SurfaceGetMaterial).OfType<ShaderMaterial>()];
-            materials.UnionWith(own);
+            materials.UnionWith(Enumerable.Range(0, mesh.GetSurfaceCount()).Select(mesh.SurfaceGetMaterial).OfType<ShaderMaterial>());
 
-            if (part.Name.ToString().StartsWith("Far_", StringComparison.Ordinal) || own.Any(material => shadeless.Contains(material.ResourcePath.GetFile().GetBaseName())))
-            {
-                part.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-            }
+            // All of it lies beyond the shadows of the moon and the sun, but would be drawn for them.
+            part.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         }
 
-        peace = model.GetNode<Node3D>("Peace");
-        siege = model.GetNode<Node3D>("Siege");
-        IsBesieged = false;
+        foreach (ShaderMaterial material in materials)
+        {
+            material.With("home", Site.Origin).With("unit", unit).With("turn", Site.Basis.Orthonormalized().Inverse());
+        }
+
+        IsMorning = false;
     }
 
-    private readonly string[] shadeless = ["Heaven", "Water", "Bird", "Blaze", "Torch", "Shot", "Smoke"];
+    // Where the fire of the camp burns, in the world and as a place of the model.
+    private static readonly Vector3 camp = new(-18, -8, 62);
+    private static readonly Vector3 lookout = new(-40, 44, 370);
+    private static readonly float unit = 4;
+
     private readonly HashSet<ShaderMaterial> materials = [];
-    private readonly Node3D? peace;
-    private readonly Node3D? siege;
 
     /// <summary>The place of its model in the project.</summary>
     public static string ModelPath => "res://Assets/Capital/Highcrown.glb";
 
-    /// <summary>Where the middle of the city lies: so far from the temple that neither is ever seen from the other.</summary>
-    public static Vector3 Site => new(0, 0, -12000);
+    /// <summary>Where the middle of the city lies and which way it is turned: its gate looks up at the camp of the pilgrims, from across the river.</summary>
+    public static Transform3D Site
+    {
+        get
+        {
+            Basis turned = new Basis(Vector3.Up, MathF.Atan2(-lookout.Z, -lookout.X) - Mathf.DegToRad(View)) * Basis.FromScale(Vector3.One * unit);
+            return new Transform3D(turned, camp - (turned * lookout));
+        }
+    }
 
-    /// <summary>Whether the armies of the Overlords are at its walls.</summary>
-    public bool IsBesieged
+    /// <summary>Which way the city lies from the camp, from +X toward +Z in degrees.</summary>
+    public static float View => 42;
+
+    /// <summary>Whether the first light lies over it instead of the night of the storm.</summary>
+    public bool IsMorning
     {
         get;
         set
         {
             field = value;
-            peace?.Visible = !value;
-            siege?.Visible = value;
 
             foreach (ShaderMaterial material in materials)
             {
-                material.With("war", value ? 1 : 0).With("home", Site);
+                material.With("morning", value ? 1 : 0);
             }
         }
     }

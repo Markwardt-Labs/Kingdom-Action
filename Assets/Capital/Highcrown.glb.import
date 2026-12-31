@@ -41,11 +41,6 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"Bird": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Capital/Materials/Bird.tres",
-"use_external/path": "res://Assets/Capital/Materials/Bird.tres"
-},
 "Blaze": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Assets/Capital/Materials/Blaze.tres",
@@ -65,11 +60,6 @@ _subresources={
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Assets/Capital/Materials/Growth.tres",
 "use_external/path": "res://Assets/Capital/Materials/Growth.tres"
-},
-"Heaven": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Capital/Materials/Heaven.tres",
-"use_external/path": "res://Assets/Capital/Materials/Heaven.tres"
 },
 "Host": {
 "use_external/enabled": true,
@@ -105,11 +95,6 @@ _subresources={
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Assets/Capital/Materials/Town.tres",
 "use_external/path": "res://Assets/Capital/Materials/Town.tres"
-},
-"Vessel": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Assets/Capital/Materials/Vessel.tres",
-"use_external/path": "res://Assets/Capital/Materials/Vessel.tres"
 },
 "Water": {
 "use_external/enabled": true,

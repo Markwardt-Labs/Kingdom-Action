@@ -55,9 +55,9 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
-    /// <summary>The story opens on the capital itself, first in peace and then under siege, each in its own air, and nothing of it is left once the squad is seen.</summary>
+    /// <summary>The story opens at the campfire: the camera leaves the hero for the burning capital, which lies before him all the time, and comes back to him once the squad is there. Nothing jumps on the way.</summary>
     [Test]
-    public async Task OpensOnTheCapital()
+    public async Task OpensAtTheFireAboveTheCapital()
     {
         ErrorWatch watch = new();
         OS.AddLogger(watch);
@@ -65,22 +65,28 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         TestScene.AddChild(session);
         World world = session.World;
         (await house.Until(TestScene, () => world.Clock.Now > 0.6, 20)).ShouldBeTrue();
-        Capital capital = world.GetChildren().OfType<Capital>().Single();
+        Capital capital = world.FindChildren("*", nameof(Node3D), true, false).OfType<Capital>().Single();
         MultiMeshInstance3D[] things = [.. capital.FindChildren("*", nameof(MultiMeshInstance3D), true, false).OfType<MultiMeshInstance3D>()];
-        capital.IsBesieged.ShouldBeFalse();
-        world.Sky.Air.ShouldBe(world.Airs.Peace);
-        world.Camera.GlobalPosition.DistanceTo(Capital.Site).ShouldBeLessThan(1000);
         things.Where(thing => thing.Name.ToString().StartsWith("House", StringComparison.Ordinal)).Sum(thing => thing.Multimesh.InstanceCount).ShouldBeGreaterThan(1000);
-        things.Count(thing => thing.Name == "Sheep" && thing.IsVisibleInTree()).ShouldBe(1);
-        things.Any(thing => thing.Name == "Blaze" && thing.IsVisibleInTree()).ShouldBeFalse();
-        (await house.Until(TestScene, () => capital.IsBesieged, 60)).ShouldBeTrue();
-        world.Sky.Air.ShouldBe(world.Airs.Siege);
-        things.Any(thing => thing.Name == "Sheep" && thing.IsVisibleInTree()).ShouldBeFalse();
         things.Count(thing => thing.Name == "Blaze" && thing.IsVisibleInTree()).ShouldBe(1);
-        session.Stage.Leave();
-        (await house.Until(TestScene, () => !GodotObject.IsInstanceValid(capital), 20)).ShouldBeTrue();
-        world.Elsewhere.ShouldBeNull();
-        world.Sky.Air.ShouldBe(world.Airs.Storm);
+        Vector3 fire = session.Stage.Dressing.Camp.Hearth;
+        world.Hero.Stance.ShouldBe("Sit");
+        world.Hero.Ahead.Dot((capital.GlobalPosition - fire).Normalized()).ShouldBeGreaterThan(0.9f);
+        world.Camera.GlobalPosition.DistanceTo(fire).ShouldBeLessThan(12);
+        world.Comrades.ShouldAllBe(comrade => !comrade.Visible);
+        float farthest = 0;
+        float longest = 0;
+        Vector3 last = world.Camera.GlobalPosition;
+        (await house.Until(TestScene, () =>
+        {
+            Vector3 place = world.Camera.GlobalPosition;
+            farthest = MathF.Max(farthest, place.DistanceTo(fire));
+            longest = MathF.Max(longest, place.DistanceTo(last));
+            last = place;
+            return farthest > 300 && place.DistanceTo(fire) < 6;
+        }, 200)).ShouldBeTrue();
+        longest.ShouldBeLessThan(60);
+        world.Comrades.ShouldAllBe(comrade => comrade.Visible);
         session.Stage.IsScene.ShouldBeTrue();
         OS.RemoveLogger(watch);
         watch.Found.ShouldBeEmpty();

@@ -103,6 +103,19 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
         creator.Change();
         await Wait(1.5f);
         Shoot("creator_red_soldier");
+
+        if (options.Seconds is not { } seconds)
+        {
+            return;
+        }
+
+        creator.Begin();
+
+        for (float passed = 0; passed < seconds; passed += options.Every ?? 1.5f)
+        {
+            await Wait(options.Every ?? 1.5f);
+            Shoot($"begun_{passed + (options.Every ?? 1.5f):00.0}");
+        }
     }
 
     private async Task Hall()

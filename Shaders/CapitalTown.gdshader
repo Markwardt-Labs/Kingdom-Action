@@ -7,7 +7,6 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D noise_texture : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D war_map : hint_default_black, filter_linear_mipmap, repeat_disable;
-uniform bool floats = false;
 uniform bool turns = false;
 
 varying vec3 world;
@@ -18,21 +17,16 @@ void vertex() {
 
 	if (turns) {
 		float a = TIME * own.x + own.a * 6.28;
-		mat2 turn = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
-		VERTEX.xy = turn * VERTEX.xy;
-		NORMAL.xy = turn * NORMAL.xy;
-	}
-
-	if (floats) {
-		VERTEX.x += sin(TIME * 0.04 + own.a * 40.0) * 12.0;
-		VERTEX.y += sin(TIME * 1.1 + own.a * 30.0) * 0.05;
+		mat2 spin = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
+		VERTEX.xy = spin * VERTEX.xy;
+		NORMAL.xy = spin * NORMAL.xy;
 	}
 
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-	vec3 at = world - home;
+	vec3 at = landed(world);
 	vec3 color = paint(COLOR.rgb);
 	float kind = COLOR.a;
 	float is_house = 1.0 - smoothstep(0.08, 0.17, kind);
@@ -58,8 +52,8 @@ void fragment() {
 	float lit = window * own.z * step(0.45, max(chance, 0.6 * (1.0 - crisp)));
 
 	vec4 state = texture(war_map, on_map(world));
-	float burnt = own.y * war;
-	float sooty = clamp(burnt * 1.5 + war * (0.55 + 0.45 * smoothstep(0.35, 0.75, stain.r)), 0.0, 1.0);
+	float burnt = own.y;
+	float sooty = clamp(burnt * 1.5 + 0.55 + 0.45 * smoothstep(0.35, 0.75, stain.r), 0.0, 1.0);
 	color = mix(color, color * vec3(0.30, 0.25, 0.24), sooty * 0.75);
 	color = mix(color, vec3(0.012, 0.010, 0.010), smoothstep(0.45, 0.85, burnt + rough_paint.g * 0.35 - 0.15));
 	float ember = smoothstep(0.62, 0.80, burnt * (0.25 + 1.05 * rough_paint.b)) * is_roof;
@@ -67,7 +61,7 @@ void fragment() {
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.25;
 	EMISSION = color * 1.3 * firelight(state.g, max(at.y - 46.0, 0.0), own.a * 20.0 + at.x * 0.2)
-		+ vec3(1.0, 0.40, 0.09) * lit * war * 1.5 + vec3(1.0, 0.17, 0.02) * ember * war * (0.55 + sin(TIME * 4.0 + own.a * 40.0) * 0.2)
+		+ vec3(1.0, 0.40, 0.09) * lit * 1.5 + vec3(1.0, 0.17, 0.02) * ember * (0.55 + sin(TIME * 4.0 + own.a * 40.0) * 0.2)
 		+ color * is_glow * 5.0;
 	FOG = haze(world, CAMERA_POSITION_WORLD);
 }

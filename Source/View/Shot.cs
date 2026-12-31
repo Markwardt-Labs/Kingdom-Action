@@ -8,6 +8,9 @@ internal sealed record Shot(Vector3 From, Vector3 At)
     /// <summary>Where it stands at the end, or null to stand still.</summary>
     public Vector3? To { get; init; }
 
+    /// <summary>What it circles around on its way, or null to go straight.</summary>
+    public Vector3? Around { get; init; }
+
     /// <summary>What it looks at in the end, or null for the same as at first.</summary>
     public Vector3? AtEnd { get; init; }
 

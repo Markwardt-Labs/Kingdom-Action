@@ -12,6 +12,7 @@ CITY = np.array([106.0, 80.0])          # half the width and depth of the city w
 KEEP = np.array([24.0, -20.0])          # where the castle stands
 FOOT, CROWN = 10.0, 48.0                # height of the hill at the walls and under the castle
 LEVEL = -1.3                            # of the water
+TEMPLE = np.array([-40.0, 370.0])       # over which the mountain of the temple stands
 GATE = math.radians(96)                 # where the gate is in the walls, from +X toward +Z
 
 
@@ -149,6 +150,11 @@ def steepness(x, z):
 REGIONS = None
 
 
+def wild(x, z):
+    """How little anybody works the ground: one at the foot of the mountain of the temple, from where one looks straight down on it."""
+    return step(115, 75, np.hypot(x - TEMPLE[0], z - TEMPLE[1]))
+
+
 def farmland(x, z, edge, t):
     """Fields: which one a place is in, how far from its border and across its furrows, and how surely there are fields at all."""
     global REGIONS
@@ -169,7 +175,7 @@ def farmland(x, z, edge, t):
     border = np.minimum(border, (second - first) * 0.5)
     which = np.abs(np.sin(own * 12.9898 + i * 78.233 + j * 37.719) * 43758.5453) % 1
     r = np.hypot(x - MIDDLE[0], z - MIDDLE[1])
-    sure = step(-0.28, -0.1, noise(x, z, 170, 21, 3)) * step(5, 9, edge) * step(1.42, 1.5, t) * step(440, 380, r)
+    sure = step(-0.28, -0.1, noise(x, z, 170, 21, 3)) * step(5, 9, edge) * step(1.42, 1.5, t) * step(440, 380, r) * (1 - wild(x, z))
     return which, border, v, sure
 
 
@@ -182,7 +188,7 @@ def color(*rgb):
 
 
 def paint(x, z, size):
-    """The colors of the ground in peace. Size is that of a point of the picture, for the softness of edges."""
+    """The colors of the ground, before the shader burns it. Size is that of a point of the picture, for the softness of edges."""
     edge = bank(x, z)
     t = rise(x, z)
     y = height(x, z, edge)
@@ -191,6 +197,8 @@ def paint(x, z, size):
     broad, brush, grain = noise(x, z, 90, 31, 4), noise(x, z, 13, 32, 3), noise(x, z, 3.2, 33, 2)
     ground = mix(color(104, 134, 48), color(152, 164, 66), step(-0.5, 0.6, broad + 0.35 * brush))
     ground = mix(ground, color(72, 106, 42), step(0.15, 0.6, noise(x, z, 60, 34, 3)) * 0.8)
+    heath = mix(color(96, 104, 58), color(136, 112, 84), step(-0.3, 0.5, brush + 0.5 * grain))
+    ground = mix(ground, heath, 0.75 * wild(x, z) * step(-0.4, 0.3, noise(x, z, 26, 36, 4)))
 
     which, border, across, sure = farmland(x, z, edge, t)
     crops = [((222, 182, 78), 0.26, 0.10), ((168, 118, 74), 0.18, 0.30), ((92, 134, 54), 0.2, 0.22), ((196, 176, 92), 0.14, 0.1), ((128, 158, 62), 0.14, 0.08), ((206, 156, 62), 0.08, 0.12)]

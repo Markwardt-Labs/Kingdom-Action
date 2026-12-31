@@ -124,9 +124,6 @@ internal sealed partial class World : Node3D
     /// <summary>The part of the temple whose light is shown, or null for the one the hero is in.</summary>
     public VaultArea? Seen { get; set; }
 
-    /// <summary>The air of a place far from the temple that is shown, or null while the temple is.</summary>
-    public Air? Elsewhere { get; set; }
-
     /// <summary>Whether the world stands still.</summary>
     public bool IsStill { get; set; }
 
@@ -581,13 +578,6 @@ internal sealed partial class World : Node3D
 
     private void Enlighten(float seconds)
     {
-        if (Elsewhere is { } air)
-        {
-            area = null;
-            Sky.Become(air, 0);
-            return;
-        }
-
         VaultArea now = Seen ?? Shell.AreaOf(Hero.GlobalPosition);
         bool isAiryNow = Airs.IsAiry(now, Hero.GlobalPosition.Y);
 

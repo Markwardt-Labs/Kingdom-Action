@@ -107,6 +107,10 @@ def valley_wall():
     return [tuple(p) for p in out], list(pts[:, 1])
 
 
+# From here he looks over the fire at the burning capital: the seat on this side of the fire, and the way to the city, from +X toward +Z.
+VIEW = 42.0
+
+
 def camp_rim():
     """Arc of the camp that is open to the valley (from the path around the +Z side to the rock)."""
     pts = []
@@ -150,16 +154,17 @@ def layout(a):
     # The piers of the portal and the old pillars beside the forecourt.
     a.solid("Walls", box(-6.2, -3, -0.2, 8, 0, 0.45), box(3, 6.2, -0.2, 8, 0, 0.45))
     a.solid("Pillars", *[prism(ngon(x, z, 0.8), 6 if top is None else top, -0.2) for x, z, top in PILLARS])
-    # Camp: ring of stones, two logs, the shrine wall at its mountain side.
+    # Camp: ring of stones, three logs, the shrine wall at its mountain side.
     x, y, z = CAMP
     a.solid("Camp", prism(ngon(x, z, 0.75), y + 0.3, y - 0.2))
-    for ang, r in ((35, 2.6), (150, 2.6)):
+    for k, ang in enumerate((35, 150, VIEW + 180)):
+        r = 2.6
         c = math.radians(ang)
         px, pz = x + r * math.cos(c), z + r * math.sin(c)
         tx, tz = -math.sin(c) * 1.1, math.cos(c) * 1.1
         nx, nz = math.cos(c) * 0.27, math.sin(c) * 0.27
         a.solid("Camp", prism([(px + tx + nx, pz + tz + nz), (px + tx - nx, pz + tz - nz), (px - tx - nx, pz - tz - nz), (px - tx + nx, pz - tz + nz)], y + 0.45, y - 0.2))
-        a.marker("Log_%d" % (1 if ang == 35 else 2), (px, y, pz), -math.degrees(math.atan2(tz, tx)))
+        a.marker(f"Log_{k + 1}", (px, y, pz), -math.degrees(math.atan2(tz, tx)))
     a.solid("Camp", prism([(-27.4, 58.2), (-26.4, 57.4), (-24.2, 60.8 - 7.0), (-25.0, 53.2)], y + 3.4, y - 0.5))
     # The opening of the masons above the facade: its crag, the rock around it, and the sill from which one leaps.
     masons_way.solids(a, "outside")
@@ -202,7 +207,7 @@ def grown(x, z):
     up = smooth(1.0, -1.0, (x - ridge_line(z) + 0.75 * beyond) / wide)
     rise = 1.75 * np.minimum(near, 6.0) + 0.06 * np.minimum(near, 6.0) ** 2 + 1.05 * beyond
     fall = -1.9 * near - 0.05 * np.minimum(near, 20.0) ** 2
-    far = base + np.maximum(rise * up + fall * (1 - up), -105.0)
+    far = base + np.maximum(rise * up + fall * (1 - up), -140.0)
     h = h + (far - h) * smooth(3.0, 9.0, near)
     p = np.stack([x, h * 0.6, z], -1).reshape(-1, 3)
     value, d1, d2 = cells(p / 5.5 + fbm(p / 6.0, 2, 3)[:, None] * 0.4, 21)
@@ -500,9 +505,11 @@ def camp(a):
     # Its low wall: built stone, broken in places.
     for i, (p, q) in enumerate(zip(rim[:-1], rim[1:])):
         length = math.dist(p, q)
-        rows = [(-0.6, 0.42, 0.36), (0.42, 0.80, 0.33)] + ([(0.79, 0.99, 0.40)] if i % 5 not in (2, 3) else [])
+        # Toward the city most of it has fallen into the valley, so that one sees over it from the fire.
+        low = abs(-22 + 7.0 * (i + 0.5) - VIEW) < 32
+        rows = [(-0.6, 0.30, 0.36)] if low else [(-0.6, 0.42, 0.36), (0.42, 0.80, 0.33)] + ([(0.79, 0.99, 0.40)] if i % 5 not in (2, 3) else [])
         parts = [("WallBlocks", blocks_along(length + 0.05, y0, y1, -w, w, 0, 0.95, 160 + i * 5 + k, 0.055, 0.03)) for k, (y0, y1, w) in enumerate(rows)]
-        if i % 4 == 0:
+        if i % 4 == 0 and not low:
             parts.append(("WallBlocks", hexas(np.array([corners_of(-0.36, 0.36, -0.6, 1.12, -0.44, 0.44)]), 0.08, 170 + i)))
             parts.append(("Stone", hexas(np.array([corners_of(-0.28, 0.28, 1.12, 1.3, -0.34, 0.34)]), 0.07, 171 + i, uv="plain")))
         a.put(outer(between(parts, p, q, cy)))

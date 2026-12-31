@@ -15,18 +15,15 @@ MATERIALS = {
     "Land": ("CapitalLand", {"land_texture": HOME + "Land.png", "rock_texture": VAULT + "Mountain.jpg", "noise_texture": NOISE, **WAR}),
     "Water": ("CapitalWater", {"ripple_texture": VAULT + "Ripples_n.png", "noise_texture": NOISE, **WAR}),
     "Town": ("CapitalTown", {"noise_texture": NOISE, **WAR}),
-    "Vessel": ("CapitalTown", {"noise_texture": NOISE, "floats": True, **WAR}),
     "Sails": ("CapitalTown", {"noise_texture": NOISE, "turns": True, **WAR}),
     "Growth": ("CapitalGrowth", {"noise_texture": NOISE, **WAR}),
     "Host": ("CapitalHost", {**WAR}),
     "Giant": ("CapitalHost", {"is_giant": True, **WAR}),
     "Flag": ("CapitalFlag", {"noise_texture": NOISE, **WAR}),
-    "Bird": ("CapitalBird", {}),
     "Blaze": ("CapitalBlaze", {"noise_texture": NOISE}),
     "Torch": ("CapitalTorch", {}),
     "Shot": ("CapitalTorch", {"flies": True}),
     "Smoke": ("CapitalSmoke", {"noise_texture": NOISE}),
-    "Heaven": ("CapitalHeaven", {"noise_texture": NOISE}),
 }
 
 

@@ -90,7 +90,11 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public void MakesAHero()
     {
-        CreatorScreen creator = Open(new CreatorScreen(house.Kit, new HallStage(house.Kit)));
+        Veil veil = Open(new Veil());
+        GameScreen camp = Open(new GameScreen(house.Kit, veil, null, house.At(StoryPoint.Fall), isWaiting: true));
+        Vigil vigil = new(house.Kit, camp.Session.World);
+        camp.AddChild(vigil);
+        CreatorScreen creator = Open(new CreatorScreen(house.Kit, vigil));
         Campaign? made = null;
         creator.Made += campaign => made = campaign;
         creator.Write("   ");
@@ -99,6 +103,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         creator.Write(" Maren of Hale ");
         creator.Choose(new HeroLook(4, 6, 2));
         creator.Change();
+        vigil.Body.ShouldBe(CastId.Champion);
         creator.Look.ShouldBe(new HeroLook(4, 6, 2));
         creator.Begin();
         made.ShouldNotBeNull();
@@ -106,6 +111,68 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         made.Look.ShouldBe(new HeroLook(4, 6, 2));
         made.Point.ShouldBe(StoryPoint.Fall);
         creator.Free();
+        TestScene.RemoveChild(camp);
+        camp.QueueFree();
+        veil.QueueFree();
+    }
+
+    /// <summary>Behind the main menu sits the soldier, or stands the champion if the campaign that was played last has gone past his change. Older campaigns do not matter.</summary>
+    [Test]
+    public async Task ShowsTheHeroOfTheLastCampaign()
+    {
+        (await Behind()).ShouldBe(CastId.Soldier);
+        house.Campaigns.Write(0, house.At(StoryPoint.Relic) with { Saved = DateTimeOffset.UnixEpoch.AddDays(1) });
+        (await Behind()).ShouldBe(CastId.Soldier);
+        house.Campaigns.Write(1, house.At(StoryPoint.Reborn) with { Saved = DateTimeOffset.UnixEpoch.AddDays(2) });
+        (await Behind()).ShouldBe(CastId.Champion);
+        house.Campaigns.Write(2, house.At(StoryPoint.Doors) with { Saved = DateTimeOffset.UnixEpoch.AddDays(3) });
+        (await Behind()).ShouldBe(CastId.Soldier);
+    }
+
+    /// <summary>From the main menu over the making of the hero into the first scene it is one and the same world, never behind the black sheet, and the hero the player has made sits in it.</summary>
+    [Test]
+    public async Task BeginsWhereTheMenuIs()
+    {
+        house.Campaigns.Write(0, house.At(StoryPoint.Camp));
+        Screens screens = Open(new Screens(house.Kit));
+        screens.ShowTitle();
+        (await house.Until(TestScene, () => screens.Current is TitleScreen, 60)).ShouldBeTrue();
+        await house.Until(TestScene, () => !screens.Veil.IsClosing && screens.Veil.Openness >= 1, 20);
+        Vigil vigil = screens.FindChildren("*", nameof(Node3D), true, false).OfType<Vigil>().Single();
+        World world = vigil.GetParent<GameScreen>().Session.World;
+        vigil.Body.ShouldBe(CastId.Champion);
+        ((TitleScreen)screens.Current!).Choose("New Campaign");
+        CreatorScreen creator = screens.Current.ShouldBeOfType<CreatorScreen>();
+        vigil.Body.ShouldBe(CastId.Soldier);
+        creator.Write("Maren");
+        creator.Begin();
+        GameScreen game = screens.Current.ShouldBeOfType<GameScreen>();
+        float least = 1;
+        (await house.Until(TestScene, () =>
+        {
+            least = MathF.Min(least, screens.Veil.Openness);
+            return game.Session.Stage.IsScene;
+        }, 20)).ShouldBeTrue();
+        least.ShouldBe(1);
+        game.Session.World.ShouldBe(world);
+        game.Session.Stage.HeroName.ShouldBe("Maren");
+        game.Session.Overlay.Visible.ShouldBeTrue();
+        house.Campaigns.Read(1)!.Name.ShouldBe("Maren");
+        house.Campaigns.Read(1)!.Point.ShouldBe(StoryPoint.Fall);
+        TestScene.RemoveChild(screens);
+        screens.QueueFree();
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+    }
+
+    private async Task<CastId> Behind()
+    {
+        Screens screens = Open(new Screens(house.Kit));
+        screens.ShowTitle();
+        (await house.Until(TestScene, () => screens.Current is TitleScreen, 60)).ShouldBeTrue();
+        CastId body = screens.FindChildren("*", nameof(Node3D), true, false).OfType<Vigil>().Single().Body;
+        TestScene.RemoveChild(screens);
+        screens.QueueFree();
+        return body;
     }
 
     /// <summary>The hall shows everybody, one after the other, and each does whatever they can do.</summary>

@@ -61,10 +61,7 @@ internal sealed class Dressing(World world)
         Darts = [.. marks.Where(mark => mark.Kind == "Dart").Select((mark, index) => Keep(new DartMouth(world, mark.Place, 1 + (index / 2 * 0.85f)), mark.Area))];
         Hang("Chandelier", marks.First(mark => mark.Name == "Chandelier"));
 
-        if (world.Kit.Scenery.Make(TitleScene.VistaPath) is { } vista)
-        {
-            Keep(vista, VaultArea.Outside);
-        }
+        Keep(new Capital(world.Kit.Scenery) { IsMorning = isAfter }, VaultArea.Outside);
 
         Life.IsQuaking = false;
     }

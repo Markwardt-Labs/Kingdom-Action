@@ -6,7 +6,7 @@ Everything here was made for this game by the scripts in `Scripts/Support/`. How
 
 - `Animations/Common.glb`: the movements all bodies share.
 - `Audio/`: music and sounds. `CUES.md` says what each file is for, `SOURCES.md` what it was made from.
-- `Capital/`: Highcrown from far away, in peace and under siege, for the opening.
+- `Capital/`: Highcrown under siege and the valley around it, seen from far away.
 - `Characters/`: a folder per character with the model and its textures, and `Shared/` for the strands of hair and fur.
 - `Interface/`: the logo with its icon and splash, iron frames, and the typefaces with their license texts.
 - `Props/`: whatever moves or breaks in the temple.

@@ -10,7 +10,7 @@ internal sealed partial class ChaseCamera : Camera3D
         this.world = world;
         Name = "Camera";
         Near = 0.08f;
-        Far = 3500;
+        Far = 14000;
         Fov = world.Kit.Settings.FieldOfView;
         TopLevel = true;
         ball.Shape = new SphereShape3D { Radius = 0.32f };
@@ -129,7 +129,7 @@ internal sealed partial class ChaseCamera : Camera3D
         {
             blend = MathF.Min(1, blend + (delta / blendLength));
             float share = blend * blend * (3 - (2 * blend));
-            wanted = cut.InterpolateWith(wanted, share);
+            wanted = Between(cut, wanted, share);
             fov = Mathf.Lerp(cutFov, fov, share);
         }
 
@@ -160,14 +160,34 @@ internal sealed partial class ChaseCamera : Camera3D
         actor.Figure.Thinned = 1 - Mathf.SmoothStep(IsFilming ? 0.05f : 0.35f, IsFilming ? 0.3f : 1, far);
     }
 
+    // It turns and tilts on the way but never rolls, however far around it has to go.
+    private Transform3D Between(Transform3D from, Transform3D to, float share)
+    {
+        Vector3 before = from.Basis.GetEuler();
+        Vector3 after = to.Basis.GetEuler();
+        Vector3 turned = new(Mathf.Lerp(before.X, after.X, share), Mathf.LerpAngle(before.Y, after.Y, share), 0);
+        return new Transform3D(Basis.FromEuler(turned), from.Origin.Lerp(to.Origin, share));
+    }
+
     private (Transform3D Place, float Fov) Picture(Shot picture)
     {
         float share = Math.Clamp(shotTime / picture.Seconds, 0, 1);
         share = Mathf.Lerp(share, share * share * (3 - (2 * share)), 0.75f);
-        Vector3 place = picture.From.Lerp(picture.To ?? picture.From, share);
+        Vector3 to = picture.To ?? picture.From;
+        Vector3 place = picture.Around is { } middle ? Circle(middle, picture.From, to, share) : picture.From.Lerp(to, share);
         Vector3 at = picture.On is { } who ? who.Figure.HeadPlace + new Vector3(0, -0.12f, 0) : picture.At.Lerp(picture.AtEnd ?? picture.At, share);
         Vector3 breath = new Vector3(MathF.Sin(clock * 0.61f), MathF.Sin((clock * 0.83f) + 1), MathF.Sin((clock * 0.47f) + 2)) * 0.03f * picture.Sway;
         return (new Transform3D(Basis.Identity, place + breath).LookingAt(at + (breath * 0.6f), Vector3.Up), picture.Fov);
+    }
+
+    // The shorter way around the middle, nearer or farther and higher or lower as it goes.
+    private Vector3 Circle(Vector3 middle, Vector3 from, Vector3 to, float share)
+    {
+        Vector3 before = (from - middle) with { Y = 0 };
+        Vector3 after = (to - middle) with { Y = 0 };
+        float angle = Mathf.LerpAngle(MathF.Atan2(before.X, before.Z), MathF.Atan2(after.X, after.Z), share);
+        float far = Mathf.Lerp(before.Length(), after.Length(), share);
+        return new Vector3(middle.X + (MathF.Sin(angle) * far), Mathf.Lerp(from.Y, to.Y, share), middle.Z + (MathF.Cos(angle) * far));
     }
 
     private (Transform3D Place, float Fov) Follow(Hero hero, float delta)

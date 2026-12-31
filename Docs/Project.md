@@ -22,7 +22,7 @@ The finished files are in the repository, so this is only needed to change them.
   and imports the result. `--draft` skips the slow baking of the textures. `Scripts/Support/Characters/Data/` holds what all of them are built from.
 - **The temple, its props and the skies**: `Scripts/Support/Vault/build.py`, with the prompts and tools listed in `Assets/Vault/SOURCES.md`
   and the measures of every room in `Assets/Vault/LAYOUT.md`. After any change to a room, the scenario `ways` below bakes the ways through it again.
-- **The capital of the opening**: `python3 Scripts/Support/Capital/build.py` (numpy and Pillow, about three minutes) writes `Assets/Capital/`. `land.py` holds the shape of the land and the city, `shapes.py` the things that stand there. After new files or materials: `godot --headless --import`, `build.py imports`, and import again.
+- **The capital and its valley**: `python3 Scripts/Support/Capital/build.py` (numpy and Pillow, about three minutes) writes `Assets/Capital/`. `land.py` holds the shape of the land and the city, `shapes.py` the things that stand there. After new files or materials: `godot --headless --import`, `build.py imports`, and import again.
 - **Music and sounds**: `Scripts/Support/Audio/`, which has a README of its own.
 - **Frames of the interface**: `Scripts/Support/Interface/frames.py`, a script for Blender.
 - **Logo**: `Scripts/Support/Interface/logo.py`, from the pictures in `Art/` beside it. It writes the logo and its versions into `Docs/Game/Art/logo/`, and the sizes the game shows, with the startup splash, into `Assets/Interface/Logo/`, along with the chibi icon as `Icon.png` for the window, `Icon.ico` for the Windows program and `Head.png` for where it is small.
@@ -38,7 +38,7 @@ xvfb-run -a -s "-screen 0 1600x900x24" godot --audio-driver Dummy --path . -- --
 | Name | What it shows | Options |
 | --- | --- | --- |
 | `title` | Main menu, settings, credits, campaigns | `--only=title` for the first picture alone |
-| `creator` | The maker of the hero | |
+| `creator` | The maker of the hero, and the way from there into the story | `--seconds=<how long to watch the opening>`, `--every=<seconds between pictures>` |
 | `hall` | Everybody in the hall of heroes, from the front, from behind and near | `--only=<files>`, `--seconds=<time per movement>` to show those as well |
 | `film` | Every movement of everybody in six pictures each | `--only=<files>`, `--clips=<names>` |
 | `study` | Somebody without the menus, held still in the middle of a movement, from all sides and close up | `--only=<files>`, `--clips=<names>` (else `Idle`), `--every=<seconds between moments>`, `--views=<front, quarter, other, left, right, back, face, cheek, profile, crown, chest, shoulders, boots, heels, sword, hand>` |

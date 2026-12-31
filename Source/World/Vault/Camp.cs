@@ -1,6 +1,6 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>The camp the pilgrims once slept in: a fire, two logs, and the stones that stand around them in the end.</summary>
+/// <summary>The camp the pilgrims once slept in: a fire, three logs, and the stones that stand around them in the end.</summary>
 internal sealed partial class Camp : Node3D
 {
     /// <summary>Builds the camp.</summary>
@@ -12,13 +12,22 @@ internal sealed partial class Camp : Node3D
         Transform3D hearth = world.Shell.Mark("Campfire");
         Hearth = hearth.Origin;
         Put("Campfire", hearth);
-        Put("Log", world.Shell.Mark("Log_1"));
-        Put("Log", world.Shell.Mark("Log_2"));
+
+        foreach (string log in new[] { "Log_1", "Log_2", "Log_3" })
+        {
+            Put("Log", world.Shell.Mark(log));
+        }
+
         Fire = world.Fires.Light(FireKind.Campfire);
         Fire.HasShadow = true;
         Fire.Position = hearth.Origin + new Vector3(0, 0.12f, 0);
         AddChild(Fire);
         Fire.Strength = isLit ? 1 : 0;
+
+        if (world.Shell.State == VaultState.Before)
+        {
+            AddChild(Embers());
+        }
     }
 
     private readonly World world;
@@ -65,6 +74,34 @@ internal sealed partial class Camp : Node3D
             CastId.Hob => "NameStone_3",
             CastId.Jory => "NameStone_4",
             _ => "NameStone_5"
+        };
+
+    // What the wind carries up from the fires in the valley.
+    private GpuParticles3D Embers()
+        => new()
+        {
+            Amount = 110,
+            Lifetime = 9,
+            Preprocess = 9,
+            Position = Hearth + new Vector3(4, 1.5f, 4),
+            VisibilityAabb = new Aabb(new Vector3(-20, -8, -20), new Vector3(40, 22, 40)),
+            DrawPass1 = world.Fires.Dot(0.04f, 5),
+            ProcessMaterial = new ParticleProcessMaterial
+            {
+                EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box,
+                EmissionBoxExtents = new Vector3(10, 3, 10),
+                Direction = new Vector3(-0.7f, 0.5f, -0.6f),
+                Spread = 18,
+                InitialVelocityMin = 0.4f,
+                InitialVelocityMax = 1.4f,
+                Gravity = new Vector3(0, 0.05f, 0),
+                TurbulenceEnabled = true,
+                TurbulenceNoiseStrength = 1.6f,
+                TurbulenceNoiseScale = 2.4f,
+                ScaleMin = 0.4f,
+                ScaleMax = 1.3f,
+                Color = new Color(1, 0.42f, 0.12f)
+            }
         };
 
     private void Put(string prop, Transform3D place)

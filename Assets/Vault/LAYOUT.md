@@ -15,7 +15,7 @@ collision of a state lies under its node.
 - `Props/Chandelier.glb` has empty nodes `Candle_1` to `Candle_12` where its flames belong. They move with it.
 - Water, mist and leaves are part of the areas and move by themselves.
 - What grows on the ground is not a mesh: `Kind_<plant>` holds a plant once, and every point of a `Sown_<number>_<plant>` is a place for one more of it. `Meadow` in the game draws them.
-- Extra markers that the spec does not have: `Campfire`, `Log_1`, `Log_2` (places of the camp props) `Shaft_*` (openings of the broken vault and
+- Extra markers that the spec does not have: `Campfire`, `Log_1` to `Log_3` (places of the camp props) `Shaft_*` (openings of the broken vault and
   hoisting holes of the masons, for a spot light straight down with volumetric fog) and `Dawn_1` (behind the opening above the great doors, for the light of the morning that falls down the last run).
 - Props that stand in the way (`DoorGreat`, `DoorWood`, `Portcullis`, `RockPile`, `NameStone_*`, `CrumbleSlab`, `Chandelier`, `Grate`, `Log`, `Brazier`, `Rubble_*`) carry a static body named `<Prop>Body`
   with an exact shape. When you move them with an AnimatableBody3D or RigidBody3D, take the shape from it and free it.
@@ -56,8 +56,8 @@ with SSAO (radius 1.6, intensity 2.2), glow (intensity 0.7), contrast 1.05 and s
 
 - `Assets/Sky/storm_night.jpg` (Before) and `Assets/Sky/first_light.jpg` (After) are for a `PanoramaSkyMaterial` without any rotation. The fires of Highcrown and the first light
   stand in the direction (+X, +Z), over the city, as it is seen from the forecourt and the camp.
-- `Assets/Vault/Vista.glb` holds the valley, the burning city, villages, woods and the ranges around it all, 2 km in every direction. It has no collision and no markers. Instance it at the origin and show
-  it whenever one can look outside. The far plane of the camera has to be at least 3000 m there.
+- `Assets/Capital/Highcrown.glb` holds the valley, the burning city, villages, woods and the ranges around it all in their true size. It has no collision and no markers. `Capital` in the
+  game puts it where the camp looks over the valley at the gate of the city, and the far plane of the camera reaches to its end.
 - From the inside it is seen only through the great doors and through the opening of the masons above them.
 
 ## Rooms
@@ -162,6 +162,7 @@ Every platform is flat. `check.py` proves gaps (at most 4.8 m), heights (at most
 | --- | --- | --- | --- | --- | --- |
 | `Log_1` | Always | -15.87 | -8.00 | 63.49 | -125.0 |
 | `Log_2` | Always | -20.25 | -8.00 | 63.30 | 120.0 |
+| `Log_3` | Always | -19.93 | -8.00 | 60.26 | 48.0 |
 | `Campfire` | Always | -18.00 | -8.00 | 62.00 | 0.0 |
 | `Torch_1` | Always | -4.60 | 3.60 | 0.95 | 0.0 |
 | `Torch_2` | Always | 4.60 | 3.60 | 0.95 | 0.0 |
@@ -392,18 +393,13 @@ Every platform is flat. `check.py` proves gaps (at most 4.8 m), heights (at most
 | `Shaft_82` | After | 35.60 | 25.90 | -77.20 | 0.0 |
 | `Dawn_1` | After | 0.00 | 31.00 | -3.00 | 0.0 |
 
-### Vista
-
-| Marker | State | X | Y | Z | Yaw |
-| --- | --- | --- | --- | --- | --- |
-
 ## Triangles
 
 Visible ones, collision not counted. An area is cut into pieces of about 15 m, so only a part is drawn at a time.
 
 | Area | Always | Before | After |
 | --- | --- | --- | --- |
-| `Outside` | 312,738 | 0 | 5,812 |
+| `Outside` | 311,330 | 0 | 5,812 |
 | `Gatehall` | 105,684 | 0 | 0 |
 | `Carvings` | 300,788 | 0 | 0 |
 | `GreatStair` | 176,397 | 0 | 0 |
@@ -412,7 +408,6 @@ Visible ones, collision not counted. An area is cut into pieces of about 15 m, s
 | `RelicChamber` | 189,564 | 616 | 12,306 |
 | `MasonsStair` | 179,233 | 0 | 0 |
 | `MasonsGallery` | 314,906 | 0 | 0 |
-| `Vista` | 116,258 | 0 | 0 |
 
 ## Deviations from the spec
 

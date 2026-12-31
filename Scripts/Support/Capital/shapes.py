@@ -204,32 +204,6 @@ def rocks():
     return out
 
 
-def sheep():
-    body = blob(0.24, 0.17, 0.16, 71, 4, 6, 0.12).move(0, 0.28, 0)
-    body.c = np.tile(np.array([0.97, 0.93, 0.84, 0.0], np.float32), (len(body.v), 1))
-    head = blob(0.08, 0.08, 0.06, 72, 3, 5, 0.05).move(0.26, 0.27, 0)
-    return merge([body, bark([head] + [stick((x, 0, z), (x, 0.2, z), 0.022, 0.03, 3) for x in (-0.13, 0.13) for z in (-0.08, 0.08)], (0.24, 0.20, 0.18))])
-
-
-def boat():
-    """A river barge with one square sail."""
-    hull = [np.array([(-1.5, 0.45, 0), (-1.0, 0.3, 0.42), (0.9, 0.3, 0.42), (1.6, 0.6, 0), (0.9, 0.3, -0.42), (-1.0, 0.3, -0.42)]), np.array([(-1.1, -0.25, 0), (-0.8, -0.25, 0.25), (0.8, -0.25, 0.25), (1.2, -0.25, 0), (0.8, -0.25, -0.25), (-0.8, -0.25, -0.25)])]
-    polys = [[hull[0][i], hull[0][(i + 1) % 6], hull[1][(i + 1) % 6], hull[1][i]][::-1] for i in range(6)] + [list(hull[0])]
-    wood = paint(soup(polys), (0.42, 0.28, 0.17), WOOD)
-    mast = bark([stick((0.1, 0, 0), (0.1, 2.9, 0), 0.05, 0.03, 4)])
-    mast.c[:, 3] = WOOD
-    v, f = [], []
-    for i in range(5):
-        for j in range(5):
-            u, w = i / 4 * 2 - 1, j / 4
-            v.append((0.12 + 0.42 * (1 - u * u) * math.sin(math.pi * min(1, w + 0.12)), 0.85 + 1.85 * w, u * (0.98 - 0.12 * w)))
-    f = [g for i in range(4) for j in range(4) for q in [i * 5 + j] for g in ((q, q + 1, q + 6), (q, q + 6, q + 5))]
-    sail = Mesh(np.array(v), np.array(f))
-    sail.c = np.array([(*((0.22, 0.36, 0.62) if i in (1, 3) else (0.95, 0.90, 0.80)), PLAIN) for i in range(5) for _ in range(5)], np.float32)
-    back = Mesh(sail.v, sail.f[:, ::-1], -sail.n, None, sail.c)
-    return merge([wood, mast, sail, back])
-
-
 def mill():
     """The tower of a windmill; its sails are a thing of their own."""
     return merge(drum(1.15, -1.5, 3.4, 10, PALE, HOUSE, False, 0.72) + [cone(1.0, 3.3, 1.2, 10, TILE, ROOF, 0.05), paint(stick((0, 3.6, 0.5), (0, 3.6, 1.25), 0.09, 0.07), TIMBER, WOOD)])
@@ -344,14 +318,6 @@ def card(rows=2):
     f = [g for i in range(rows - 1) for q in [2 * i] for g in ((q, q + 1, q + 3), (q, q + 3, q + 2))]
     return Mesh(np.array(v), np.array(f), np.tile([0, 0, 1.0], (len(v), 1)), np.array(uv))
 
-
-def bird():
-    m = Mesh(np.array([(0, 0, 0.22), (0, 0, -0.2), (-0.55, 0, -0.05), (0.55, 0, -0.05)]), np.array([(0, 1, 2), (0, 3, 1)]))
-    m.c = np.array([(1, 1, 1, 0), (1, 1, 1, 0), (1, 1, 1, 1), (1, 1, 1, 1)], np.float32)
-    return m
-
-
-# -------------------------------------------------------------------------------------------------------------- giants
 
 def carve(solid, low, high, count):
     """The skin of a solid that is given as a function of places, below zero inside (naive surface nets)."""

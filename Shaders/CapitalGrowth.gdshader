@@ -1,4 +1,4 @@
-// Trees, bushes, rocks and sheep around the capital. Vertex color: paint. Custom data: two shades, nothing, chance.
+// Trees, bushes and rocks around the capital. Vertex color: paint. Custom data: two shades, nothing, chance.
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 
@@ -17,11 +17,11 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 at = world - home;
+	vec3 at = landed(world);
 	vec3 color = paint(COLOR.rgb) * mix(vec3(0.72, 0.84, 0.80), vec3(1.34, 1.18, 0.86), own.x) * mix(0.85, 1.12, own.y);
 	color *= 0.72 + 0.56 * texture(noise_texture, at.xz * 0.19 + at.y * 0.13).r;
 	float gray = dot(color, vec3(0.3, 0.59, 0.11));
-	color = mix(color, mix(color, gray * vec3(1.0, 0.74, 0.55), 0.65) * 0.50, war);
+	color = mix(color, gray * vec3(1.0, 0.74, 0.55), 0.65) * 0.50;
 	float fire = texture(war_map, on_map(world)).g;
 	ALBEDO = color;
 	ROUGHNESS = 1.0;

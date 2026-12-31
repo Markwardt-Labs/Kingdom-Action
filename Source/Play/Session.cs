@@ -9,11 +9,13 @@ internal sealed partial class Session : Node
     /// <param name="campaign">The campaign.</param>
     /// <param name="seen">The scenes that have been seen already.</param>
     /// <param name="veil">The black sheet.</param>
-    public Session(GameKit kit, IPilot pilot, Campaign campaign, HashSet<string> seen, Veil veil)
+    /// <param name="isWaiting">Whether the world only gets ready for its first scene and waits there to be begun.</param>
+    public Session(GameKit kit, IPilot pilot, Campaign campaign, HashSet<string> seen, Veil veil, bool isWaiting = false)
     {
         Name = "Session";
         this.kit = kit;
         this.veil = veil;
+        this.isWaiting = isWaiting;
         beats = [.. new StoryBook().From(campaign.Point)];
         Setting setting = beats[0].Setting;
         World = new World(kit, pilot, campaign.Look, setting.IsChampion, setting.State, kit.Levels[campaign.Difficulty], Enum.GetValues<VaultArea>());
@@ -27,6 +29,7 @@ internal sealed partial class Session : Node
     private readonly GameKit kit;
     private readonly Veil veil;
     private readonly IReadOnlyList<IBeat> beats;
+    private readonly bool isWaiting;
     private bool isLost;
     private bool isOver;
 
@@ -64,7 +67,17 @@ internal sealed partial class Session : Node
         }
 
         World.Refresh();
-        _ = Tell();
+        beats[0].Prepare(Stage);
+
+        if (isWaiting)
+        {
+            World.Hero.Act(true);
+            Overlay.Visible = false;
+        }
+        else
+        {
+            _ = Tell();
+        }
     }
 
     /// <inheritdoc />
@@ -84,6 +97,18 @@ internal sealed partial class Session : Node
         }
     }
 
+    /// <summary>Lets the story begin that has been waiting, in the world as it stands there.</summary>
+    /// <param name="campaign">The campaign, which begins where this one waits.</param>
+    public void Begin(Campaign campaign)
+    {
+        Stage.HeroName = campaign.Name;
+        Overlay.Bubbles.HeroName = campaign.Name;
+        World.Rules = kit.Levels[campaign.Difficulty];
+        World.Hero.Figure.Tint(campaign.Look);
+        Overlay.Visible = true;
+        _ = Tell();
+    }
+
     /// <summary>Ends the story for good, before the world is taken away.</summary>
     public void Close()
         => World.Clock.Stop();
@@ -95,7 +120,13 @@ internal sealed partial class Session : Node
             foreach (IBeat beat in beats)
             {
                 Beat = beat;
-                beat.Prepare(Stage);
+
+                // The first one is prepared already.
+                if (beat != beats[0])
+                {
+                    beat.Prepare(Stage);
+                }
+
                 Stage.Save(beat.Point);
                 await beat.Play(Stage);
             }

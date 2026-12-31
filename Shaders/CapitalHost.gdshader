@@ -38,7 +38,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 at = world - home;
+	vec3 at = landed(world);
 	vec3 color = paint(COLOR.rgb) * mix(0.65, 1.25, own.x);
 	float fire = max(texture(war_map, on_map(world)).g, is_giant ? 0.5 : 0.55);
 	ALBEDO = color;

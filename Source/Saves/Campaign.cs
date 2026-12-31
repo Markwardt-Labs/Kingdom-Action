@@ -24,3 +24,13 @@ internal sealed record Campaign
     /// <summary>When it was last written down.</summary>
     public DateTimeOffset Saved { get; init; }
 }
+
+/// <summary>What a campaign tells beyond what is kept of it.</summary>
+internal static class CampaignExtensions
+{
+    extension(Campaign campaign)
+    {
+        /// <summary>Whether the relic has already changed the hero.</summary>
+        public bool IsReborn => campaign.Point >= StoryPoint.Reborn;
+    }
+}

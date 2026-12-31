@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import vault_core as core
 
-AREAS = ["outside", "gatehall", "carvings", "greatstair", "causeway", "undercroft", "relic", "masonsstair", "masonsgallery", "vista"]
+AREAS = ["outside", "gatehall", "carvings", "greatstair", "causeway", "undercroft", "relic", "masonsstair", "masonsgallery"]
 
 
 def main(args):
@@ -25,7 +25,7 @@ def main(args):
         else:
             module.build(area)
             area.rename(getattr(module, "MATERIALS", {}))
-            if not draft and name != "vista":
+            if not draft:
                 import vault_bake
                 vault_bake.bake(area, distance=getattr(module, "SHADE", 7.0))
                 least = getattr(module, "LEAST", 0.0)

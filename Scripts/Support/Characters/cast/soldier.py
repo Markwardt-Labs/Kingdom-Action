@@ -24,8 +24,8 @@ def body(source, aim, name="soldier", shape=None, look=None, **more):
     return Person(name, source, aim, shape, look, **{**dict(even_chest=True, eyes="#7a5230", head=1.1, hands=1.1, sole=0.018, tall=1.78), **more})
 
 
-def trousers(p, color="#6d4c30", bag=0.024, top="hip+0.09", end=0.56, cloth="linen", wrinkle=0.015, hem=None, **looks):
-    """Baggy trousers from the belt down into the boots, in one piece."""
+def trousers(p, color="#6d4c30", bag=0.024, top="hip+0.09", end=0.56, cloth="linen", wrinkle=0.015, hem=None, seat=False, **looks):
+    """Baggy trousers from the belt down into the boots, in one piece. With a seat the cloth hangs straight across behind instead of clinging to what is under it."""
     fold = g.creases(p, 1.0, 9)
     high = p.y(top)
     lower = np.minimum(p.limb("LeftLowerLeg", -0.6, end), p.limb("RightLowerLeg", -0.6, end))
@@ -47,7 +47,25 @@ def trousers(p, color="#6d4c30", bag=0.024, top="hip+0.09", end=0.56, cloth="lin
         deep = np.interp(y, [low, low + 0.05, knee, lerp(knee, hip, 0.5), hip, high], [0.8, 1.5, 1.2, 0.8, 0.7, 0.4])
         return 0.007 + bag * loose * room + folds * wrinkle * deep * room
 
-    return p.shell(field, offset=offset, smooth=5, least=0.004, material=cloth, color=color, **looks)
+    def across(v, n, skin):
+        x, y, z = np.abs(v[:, 0]), v[:, 1], v[:, 2]
+        back = p.joint["LeftUpperLeg"][2]
+        behind = (z < back) & (x < 0.2)
+        rows = np.arange(hip - 0.16, high - 0.004, 0.01)
+        rear, wide = np.zeros(len(rows)), np.zeros(len(rows))
+        for k, row in enumerate(rows):
+            near = np.flatnonzero(behind & (np.abs(y - row) < 0.016))
+            k_rear = near[np.argmin(z[near])]
+            rear[k], wide[k] = z[k_rear], x[k_rear]
+        soft = np.ones(5) / 5
+        rear, wide = (np.convolve(np.pad(a, 2, mode="edge"), soft, "valid") for a in (rear, wide))
+        # Below the seat it goes over into the two legs again.
+        share = smoothstep(hip - 0.125, hip - 0.055, y) * smoothstep(high + 0.01, high - 0.02, y) * behind * smoothstep(1.25, 0.85, x / np.interp(y, rows, wide))
+        flat = np.interp(y, rows, rear) + 0.45 * fold(skin, (0.6, 1.5, 0.6), 8.5) * wrinkle
+        v[:, 2] = np.where(z > flat, lerp(z, flat, share), z)
+        return v
+
+    return p.shell(field, offset=offset, smooth=5, least=0.004, shape=across if seat else None, material=cloth, color=color, **looks)
 
 
 def shirt(p, color="#cdbb98", bag=0.026, neck=None, sleeve=0.86, tuck="hip+0.085", wrinkle=0.013, slit=True, hem=None, cloth="linen", chest=1.0, hanging=False, **looks):
@@ -137,7 +155,7 @@ def untidy(p, colors, seed=4, length=1.0, volume=0.015, tousled=0.22, fringe=11,
 
 def dress(p, shirt_color="#cdbb98", trouser_color="#6d4c30", boot_color="#6a4022"):
     """The clothes of the hero before the relic."""
-    trousers(p, trouser_color)
+    trousers(p, trouser_color, seat=True)
     s = shirt(p, shirt_color, bag=0.017, chest=1.3)
     # The hem around neck and slit, and the wrists.
     wrist = p.y("pit")

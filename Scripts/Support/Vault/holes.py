@@ -20,7 +20,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from vault_core import VAULT
 
-SKIP = {"Mist", "SkyGlow", "VistaBlaze", "VistaSmoke", "VistaMist", "Leaves", "Banner"}
+SKIP = {"Mist", "SkyGlow", "Leaves", "Banner"}
 BOTH = {"Water", "DeepWater"}
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 RAYS = int(args[1]) if len(args) > 1 else 1500
@@ -62,7 +62,7 @@ def art(path, state):
 
 def scene(state):
     vs, fs, names, o = [], [], [], 0
-    for file in check.FILES + ["Vista"]:
+    for file in check.FILES:
         for name, v, f in art(os.path.join(VAULT, file + ".glb"), state):
             vs.append(v)
             fs.append(f + o)

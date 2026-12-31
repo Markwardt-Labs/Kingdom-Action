@@ -1,18 +1,17 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>Lets the player name the hero, choose the colors of his skin, hair and eyes, and how hard the game is.</summary>
+/// <summary>Lets the player name the hero who sits at the campfire, choose the colors of his skin, hair and eyes, and how hard the game is.</summary>
 internal sealed partial class CreatorScreen : Control
 {
     /// <summary>Builds the screen.</summary>
     /// <param name="kit">Everything the screens share.</param>
-    /// <param name="stage">The place he stands in.</param>
-    public CreatorScreen(GameKit kit, HallStage stage)
+    /// <param name="vigil">Shows him.</param>
+    public CreatorScreen(GameKit kit, Vigil vigil)
     {
         this.kit = kit;
-        this.stage = stage;
+        this.vigil = vigil;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Theme = kit.Ui.Theme;
-        AddChild(stage);
         Shade shade = new(false);
         AddChild(shade);
         shade.SetAnchorsAndOffsetsPreset(LayoutPreset.LeftWide);
@@ -75,12 +74,13 @@ internal sealed partial class CreatorScreen : Control
         other.OffsetTop = -84;
         other.OffsetBottom = -34;
         Set(Difficulty.Knight);
-        Show(CastId.Soldier);
+        vigil.Show(CastId.Soldier, look);
+        vigil.Study();
         Check();
     }
 
     private readonly GameKit kit;
-    private readonly HallStage stage;
+    private readonly Vigil vigil;
     private readonly CampaignRules rules = new();
     private readonly NameBook names = new();
     private readonly VBoxContainer front;
@@ -126,7 +126,7 @@ internal sealed partial class CreatorScreen : Control
 
     /// <summary>Shows the other of the two bodies the hero has in the game.</summary>
     public void Change()
-        => Show(stage.Shown?.Member.Id == CastId.Soldier ? CastId.Champion : CastId.Soldier);
+        => vigil.Show(vigil.Body == CastId.Soldier ? CastId.Champion : CastId.Soldier, look);
 
     /// <summary>Begins the campaign, if there is a name.</summary>
     public void Begin()
@@ -150,7 +150,7 @@ internal sealed partial class CreatorScreen : Control
 
     /// <inheritdoc />
     public override void _Process(double delta)
-        => stage.Turn(Input.GetAxis(kit.Keys.LookLeft, kit.Keys.LookRight) * (float)delta * 3);
+        => vigil.Turn(Input.GetAxis(kit.Keys.LookLeft, kit.Keys.LookRight) * (float)delta * 3);
 
     /// <inheritdoc />
     public override void _GuiInput(InputEvent @event)
@@ -158,15 +158,15 @@ internal sealed partial class CreatorScreen : Control
         switch (@event)
         {
             case InputEventMouseMotion motion when motion.ButtonMask != 0:
-                stage.Turn(motion.ScreenRelative.X * 0.0085f);
+                vigil.Turn(motion.ScreenRelative.X * -0.0085f);
                 break;
 
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp }:
-                stage.Approach(0.14f);
+                vigil.Approach(0.14f);
                 break;
 
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }:
-                stage.Approach(-0.14f);
+                vigil.Approach(-0.14f);
                 break;
         }
     }
@@ -203,17 +203,10 @@ internal sealed partial class CreatorScreen : Control
         name.GrabFocus();
     }
 
-    private void Show(CastId who)
-    {
-        stage.Show(who, look, kit.Cast[who].Accent);
-        stage.Shown!.Motion.Repeat("Idle", 0);
-        stage.Shift = 0.2f;
-    }
-
     private void Wear(HeroLook next)
     {
         look = next;
-        stage.Shown?.Tint(look);
+        vigil.Tint(look);
     }
 
     private void Set(Difficulty level)

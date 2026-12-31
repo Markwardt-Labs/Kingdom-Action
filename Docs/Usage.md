@@ -4,6 +4,8 @@ How to play the game, and how to start it for other purposes than playing.
 
 ## The main menu
 
+Behind it the soldier sits at the campfire above the burning capital. Once the campaign played last is past his change, the champion stands there in his place.
+
 - **Continue** goes on with the campaign that was played last, **Load Campaign** with any other. Both appear once there is a campaign.
 - **New Campaign** leads to the maker of the hero. It takes a free place. There are four, and when all are taken the game asks which campaign is given up.
 - **Hall of Heroes** shows every character of the game.
@@ -11,7 +13,7 @@ How to play the game, and how to start it for other purposes than playing.
 
 ## Making a hero
 
-Skin, hair and eyes are picked from swatches, the name is typed or rolled. With a gamepad, the name field opens a board of letters. The plate below the figure shows what the hero becomes later: the colors carry over. The difficulty can be changed at any time from the pause menu.
+It happens at the same fire, and the story begins right from there. Skin, hair and eyes are picked from swatches, the name is typed or rolled. With a gamepad, the name field opens a board of letters. The button below him shows what the hero becomes later: the colors carry over. The difficulty can be changed at any time from the pause menu.
 
 | Difficulty | What it changes |
 | --- | --- |

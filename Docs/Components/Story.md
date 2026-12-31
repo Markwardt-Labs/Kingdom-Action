@@ -16,7 +16,11 @@ Scenes are named. One that has been seen in this sitting is skipped by itself, w
 
 ## Narration
 
-What the soldier tells stands outside the world, in the lower bar of a scene (`Stage.Narrate`). The opening is such a scene too: it is played at the `Capital`, while the squad already sits around its fire in the same world. Its siege begins exactly where the eye has come to in peace, so that the cut shows the same place.
+What the soldier tells stands outside the world, in the lower bar of a scene (`Stage.Narrate`). The opening is such a scene too, and one without a cut: from behind the soldier at the campfire the eye flies out over the valley to the burning `Capital`, along its walls, back the way it came, and around him to his face as he comes to speak of himself. The squad is out of sight until the eye is far away, because the menu shows him alone.
+
+## Waiting to begin
+
+The world of a new campaign is already there behind the main menu. `Session` then has its first beat prepared but not begun, and `Begin` hands it the campaign the player has made meanwhile. So the first scene has to go on from whatever picture the camera shows, which `FallBeat` does.
 
 ## Walking with the squad
 

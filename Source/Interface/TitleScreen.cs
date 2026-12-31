@@ -1,6 +1,6 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>The main menu.</summary>
+/// <summary>The main menu, which lies over the hero at his campfire.</summary>
 internal sealed partial class TitleScreen : Control
 {
     /// <summary>Builds the menu.</summary>
@@ -11,7 +11,6 @@ internal sealed partial class TitleScreen : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Theme = kit.Ui.Theme;
         int? latest = kit.Campaigns.Latest;
-        AddChild(new TitleScene(kit, latest is { } slot ? kit.Campaigns.Read(slot)!.Look : new HeroLook()));
         Shade shade = new(false);
         AddChild(shade);
         shade.SetAnchorsAndOffsetsPreset(LayoutPreset.LeftWide);

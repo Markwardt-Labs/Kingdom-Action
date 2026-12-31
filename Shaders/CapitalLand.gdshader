@@ -1,4 +1,4 @@
-// The land around the capital: a picture near the city, vertex paint beyond it (A how much of it is rock). War burns and tramples it.
+// The land around the capital: a picture near the city, vertex paint beyond it (A how much of it is rock). The war has burnt and trampled it.
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 
@@ -18,7 +18,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 at = world - home;
+	vec3 at = landed(world);
 	vec2 uv = on_map(world);
 	vec2 rim = smoothstep(vec2(0.0), vec2(0.09), uv) * smoothstep(vec2(0.0), vec2(0.09), 1.0 - uv);
 	float inside = rim.x * rim.y;
@@ -38,7 +38,7 @@ void fragment() {
 	vec3 dead = mix(vec3(gray) * vec3(0.72, 0.52, 0.40), color * vec3(0.55, 0.42, 0.34), 0.35);
 	vec3 burnt = mix(dead, vec3(0.020, 0.016, 0.015) + gray * 0.10, smoothstep(0.55, 0.95, state.r * (0.55 + 0.9 * cloud.r)));
 	burnt = mix(burnt, vec3(0.058, 0.038, 0.027) * (0.6 + 0.8 * fine.b), state.b * 0.75);
-	ALBEDO = mix(color, mix(dead, burnt, inside), war);
+	ALBEDO = mix(dead, burnt, inside);
 	ROUGHNESS = 1.0;
 	EMISSION = (ALBEDO * 1.6 + 0.012) * firelight(state.g, 0.0, at.x * 0.13 + at.z * 0.09);
 	FOG = haze(world, CAMERA_POSITION_WORLD);

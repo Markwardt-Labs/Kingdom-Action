@@ -55,7 +55,7 @@ internal sealed class Stage
     public Dressing Dressing { get; }
 
     /// <summary>What the hero is called.</summary>
-    public string HeroName { get; }
+    public string HeroName { get; set; }
 
     /// <summary>Who stands in wait, and where.</summary>
     public AmbushBook Ambushes { get; } = new();

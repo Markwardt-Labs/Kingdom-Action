@@ -1,9 +1,9 @@
-"""Builds Highcrown as it is seen from far away, in peace and under siege: python3 build.py [model | imports]     needs numpy and pillow
+"""Builds burning Highcrown as it is seen from far away, besieged by the armies of the Overlords: python3 build.py [model | imports]     needs numpy and pillow
 
 Writes Assets/Capital/: the model, the pictures its ground is painted with, and the materials. "model" leaves out the
 pictures, which take longest. "imports" sets the import options once Godot has seen the files. The model has these nodes:
-  Always, Peace, Siege   what stands there in both states or in one of them
-  .../Set_<state>_<thing>  points, each of them a place for one more of a thing: UV is (turn in radians, size), the color is four
+  City                   what stands there once
+  City/Set_<thing>       points, each of them a place for one more of a thing: UV is (turn in radians, size), the color is four
                          numbers for the shader of the thing. Source/World/Capital.cs makes one MultiMesh of each
   Kit/<thing>            the things"""
 import math
@@ -23,36 +23,35 @@ from land import BRIDGE, CITY, GATE, GATEWAY, KEEP, LEVEL, MIDDLE, RIVER, ROADS,
 from vault_core import Glb, Mesh, ROOT, merge, soup
 
 OUT = os.path.join(ROOT, "Assets", "Capital")
-STATES = ("Always", "Peace", "Siege", "Kit")
 
 
 class Scene:
     def __init__(self):
-        self.pieces = {}    # (state, name) -> [(material, mesh)]
-        self.sets = {}      # (state, thing) -> [(x, y, z, turn, size, a, b, c, d)]
+        self.pieces = {}    # name -> [(material, mesh)]
+        self.sets = {}      # thing -> [(x, y, z, turn, size, a, b, c, d)]
         self.kit = {}       # thing -> (material, mesh)
 
-    def add(self, state, name, material, *meshes):
-        self.pieces.setdefault((state, name), []).append((material, merge(list(meshes))))
+    def add(self, name, material, *meshes):
+        self.pieces.setdefault(name, []).append((material, merge(list(meshes))))
 
-    def put(self, state, thing, place, turn=0.0, size=1.0, more=(0, 0, 0, 0)):
-        self.sets.setdefault((state, thing), []).append((*place, turn, size, *more))
+    def put(self, thing, place, turn=0.0, size=1.0, more=(0, 0, 0, 0)):
+        self.sets.setdefault(thing, []).append((*place, turn, size, *more))
 
     def write(self, path):
         out = Glb()
-        tops = {state: out.node(state) for state in STATES}
-        for (state, name), parts in sorted(self.pieces.items()):
+        city, kit = out.node("City"), out.node("Kit")
+        for name, parts in sorted(self.pieces.items()):
             names = sorted({m for m, _ in parts})
-            out.mesh_node(name, [(m, merge([mesh for n, mesh in parts if n == m])) for m in names], parent=tops[state])
+            out.mesh_node(name, [(m, merge([mesh for n, mesh in parts if n == m])) for m in names], parent=city)
         for thing, (material, mesh) in sorted(self.kit.items()):
-            out.mesh_node(thing, [(material, mesh)], parent=tops["Kit"])
-        for (state, thing), rows in sorted(self.sets.items()):
+            out.mesh_node(thing, [(material, mesh)], parent=kit)
+        for thing, rows in sorted(self.sets.items()):
             assert thing in self.kit, thing
             a = np.array(rows, float)
             attributes = {"POSITION": out._data(a[:, :3].astype("<f4"), 34962, "VEC3", 5126, limits=True), "TEXCOORD_0": out._data(a[:, 3:5].astype("<f4"), 34962, "VEC2", 5126),
                           "COLOR_0": out._data(np.round(np.clip(a[:, 5:9], 0, 1) * 255).astype(np.uint8), 34962, "VEC4", 5121, normalized=True)}
-            out.meshes.append({"name": f"{state}_{thing}", "primitives": [{"attributes": attributes, "mode": 0}]})
-            out.node(f"Set_{state}_{thing}", tops[state], mesh=len(out.meshes) - 1)
+            out.meshes.append({"name": thing, "primitives": [{"attributes": attributes, "mode": 0}]})
+            out.node(f"Set_{thing}", city, mesh=len(out.meshes) - 1)
         return out.write(path)
 
 
@@ -102,7 +101,7 @@ def terrain(scene):
             f = m.f[seen & (part == k) & use]
             if len(f):
                 used, back = np.unique(f, return_inverse=True)
-                scene.add("Always", f"{name}_{k + 4}", "Land", Mesh(m.v[used], back.reshape(-1, 3), m.n[used], None, m.c[used]))
+                scene.add(f"{name}_{k + 4}", "Land", Mesh(m.v[used], back.reshape(-1, 3), m.n[used], None, m.c[used]))
 
 
 def water(scene):
@@ -118,7 +117,7 @@ def water(scene):
     if m.n[:, 1].mean() < 0:
         m = Mesh(v, np.array(f)[:, ::-1])
     m.uv = np.array([(i * 4.0, w) for i in range(len(line)) for w in across], np.float32)
-    scene.add("Always", "River", "Water", m)
+    scene.add("River", "Water", m)
 
 
 # ----------------------------------------------------------------------------------------------------------------- city
@@ -155,28 +154,29 @@ def walls(scene):
         a, b = corners[k - 1], corners[k]
         if k == 0:
             continue                             # here is the gate
-        state = "Peace" if k in broken else "Always"
-        scene.add(state, "Walls", "Town", *segment(a, b))
-        if k in broken:
+        if k not in broken:
+            scene.add("Walls", "Town", *segment(a, b))
+        else:
             r = rng(300 + k)
             for i in range(34):
                 p = a + (b - a) * r.random() + r.normal(0, 1.9, 2)
-                scene.put("Siege", f"Rock{r.integers(1, 4)}", (p[0], ground(*p) + 0.2, p[1]), r.uniform(0, 6), r.uniform(0.5, 1.5), (0.6, 0, 0, r.random()))
+                scene.put(f"Rock{r.integers(1, 4)}", (p[0], ground(*p) + 0.2, p[1]), r.uniform(0, 6), r.uniform(0.5, 1.5), (0.6, 0, 0, r.random()))
             stub = a + (b - a) * (0.22 if k == 28 else 0.75)
-            scene.add("Siege", "Walls", "Town", *(segment(a, stub) if k == 28 else segment(stub, b)))
+            scene.add("Walls", "Town", *(segment(a, stub) if k == 28 else segment(stub, b)))
     for k, p in enumerate(corners):
         y = ground(*(KEEP + (p - KEEP) * 0.985))
         r, h = 2.15, 9.6
-        shaft = s.turned(s.drum(r, -9, h, 12, s.STONE, s.HOUSE, False), 0, p[0], y, p[1])
-        if k == 28:
-            scene.add("Siege", "Walls", "Town", *s.turned(s.drum(r, -9, 4.5, 12, s.STONE, s.HOUSE), 0, p[0], y, p[1]))
-        state = "Peace" if k == 28 else "Always"
-        scene.add(state, "Walls", "Town", *shaft, *s.turned(s.crowned(r, h, 12), 0, p[0], y, p[1]))
-        if k % 3 != 1:
-            scene.add("Peace" if k % 4 == 0 or k == 28 else "Always", "Walls", "Town", s.cone(r * 0.98, h + 0.5, 4.2, 12, s.TILE, s.ROOF, 0.06).move(p[0], y, p[1]))
-        state = "Peace" if k == 28 or (k % 4 == 0 and k % 3 != 1) else "Always"
-        scene.put(state, "Flag", (p[0], y + h + (6.4 if k % 3 != 1 else 3.2), p[1]), 0.0, 1.0 if k % 2 else 0.8, (0.0, 0.5, 0, (k * 0.37) % 1))
-        scene.add(state, "Walls", "Town", *s.turned(s.drum(0.05, h, h + (6.5 if k % 3 != 1 else 3.3), 4, s.IRON, s.WOOD, False), 0, p[0], y, p[1]))
+        if k == 28:                              # shot down to a stump
+            scene.add("Walls", "Town", *s.turned(s.drum(r, -9, 4.5, 12, s.STONE, s.HOUSE), 0, p[0], y, p[1]))
+            continue
+        scene.add("Walls", "Town", *s.turned(s.drum(r, -9, h, 12, s.STONE, s.HOUSE, False), 0, p[0], y, p[1]), *s.turned(s.crowned(r, h, 12), 0, p[0], y, p[1]))
+        roofed = k % 3 != 1
+        if roofed and k % 4 == 0:
+            continue                             # its roof has burnt, and the flag with it
+        if roofed:
+            scene.add("Walls", "Town", s.cone(r * 0.98, h + 0.5, 4.2, 12, s.TILE, s.ROOF, 0.06).move(p[0], y, p[1]))
+        scene.put("Flag", (p[0], y + h + (6.4 if roofed else 3.2), p[1]), 0.0, 1.0 if k % 2 else 0.8, (0.0, 0.5, 0, (k * 0.37) % 1))
+        scene.add("Walls", "Town", *s.turned(s.drum(0.05, h, h + (6.5 if roofed else 3.3), 4, s.IRON, s.WOOD, False), 0, p[0], y, p[1]))
 
     # The gate: two great towers, and between them the arch with its dark passage.
     a, b = corners[-1], corners[0]
@@ -198,12 +198,12 @@ def walls(scene):
     for (x0, y0), (x1, y1) in zip(arch[:-1], arch[1:]):
         gate.append(s.paint(soup([[(x1, y1, 1.7), (x0, y0, 1.7), (x0, 5.7, 1.7), (x1, 5.7, 1.7)]]), s.STONE))
     gate.append(s.paint(soup([[(-1.9, -2, -0.6), (1.9, -2, -0.6), (1.9, 5.7, -0.6), (-1.9, 5.7, -0.6)]]), (0.10, 0.07, 0.06)))
-    scene.add("Always", "Walls", "Town", *s.turned(gate, yaw, middle[0], y, middle[1]))
+    scene.add("Walls", "Town", *s.turned(gate, yaw, middle[0], y, middle[1]))
     for side in (-1, 1):
         q = Mesh(np.array([[side * 4.6, 11.4, 3.25]]), np.zeros((0, 3))).rot(yaw).move(middle[0], y, middle[1]).v[0]
-        scene.put("Always", "Banner", q, math.radians(yaw), 1.0, (0, 0.2, 0, side * 0.3 + 0.5))
+        scene.put("Banner", q, math.radians(yaw), 1.0, (0, 0.2, 0, side * 0.3 + 0.5))
         q = Mesh(np.array([[side * 4.6, 20.6, 0.4]]), np.zeros((0, 3))).rot(yaw).move(middle[0], y, middle[1]).v[0]
-        scene.put("Always", "Flag", q, 0.0, 1.3, (0, 0.5, 0, side * 0.2 + 0.5))
+        scene.put("Flag", q, 0.0, 1.3, (0, 0.5, 0, side * 0.2 + 0.5))
 
 
 def castle(scene):
@@ -223,18 +223,18 @@ def castle(scene):
     high += [(cx + x, cz + z, w, h, p) for x, z, w, h, p in ((0.5, -1.0, 3.1, 33, 13.5), (-7.5, 1.5, 1.9, 24, 10), (7.8, -2.5, 2.0, 25, 10.5), (4.2, 5.6, 1.5, 19, 8.5), (-3.6, 5.4, 1.4, 17, 8), (-9.8, -5.0, 1.6, 17, 8), (10.5, 3.6, 1.5, 15, 7.5), (2.5, -8.0, 1.7, 22, 9))]
     for i, (x, z, w, h, p) in enumerate(high):
         out += s.turned(s.spire(w, 0, h, p, 12, s.PALE), 0, x, y, z)
-        scene.put("Always", "Flag", (x, y + h + w * 0.9 + p + 1.5, z), 0.0, 1.0 + (0.9 if h > 30 else 0.3 if h > 20 else 0), (0, 0.5, 0, r.random()))
+        scene.put("Flag", (x, y + h + w * 0.9 + p + 1.5, z), 0.0, 1.0 + (0.9 if h > 30 else 0.3 if h > 20 else 0), (0, 0.5, 0, r.random()))
     out += s.turned(s.house(17, 6.5, 13, 0.75, s.PALE, s.SLATE, 0), 8, cx - 1, y, cz + 3.4) + s.turned(s.house(11, 6.0, 16.5, 0.8, s.PALE, s.SLATE, 0), 98, cx + 1.0, y, cz - 3.2)
     out += s.turned(s.house(9, 5, 9, 0.7, s.PALE, s.SLATE, 0.3), -30, cx + 9.5, y, cz + 1) + s.turned(s.house(8, 5, 9, 0.7, s.PALE, s.SLATE, 0.3), 35, cx - 9.5, y, cz - 1)
     for x in (-6.2, 6.2):
         out.append(s.block(cx + x - 0.5, cx + x + 0.5, y, y + 11.5, cz + 6.4, cz + 7.6, s.PALE))
-    scene.add("Always", "Castle", "Town", *out)
+    scene.add("Castle", "Town", *out)
     front = [p for p in outer if p[1] > cz + 8]
     for a, b in zip(front[:-1], front[1:]):
         p = ((a[0] + b[0]) / 2, y + 6.4, (a[1] + b[1]) / 2)
         way = np.array([p[0] - cx, (p[2] - cz) * 1.5])
         way /= np.linalg.norm(way)
-        scene.put("Always", "Banner", (p[0] + way[0] * 1.0, p[1], p[2] + way[1] * 1.0), math.atan2(way[0], way[1]), 0.85, (0, 0.2, 0, r.random()))
+        scene.put("Banner", (p[0] + way[0] * 1.0, p[1], p[2] + way[1] * 1.0), math.atan2(way[0], way[1]), 0.85, (0, 0.2, 0, r.random()))
 
 
 HOUSES = ((2.7, 2.0, 1.9), (3.5, 2.1, 2.7), (2.1, 2.3, 3.3), (4.3, 2.2, 2.3))
@@ -260,7 +260,7 @@ def town(scene):
             parts = s.spire(1.15, 0, 8.5 + i % 3, 5.0, 8, s.STONE, s.TILE)
         else:
             parts = s.house(8.0, 4.2, 4.6, 0.7, s.PALE, s.TILE, 0.3) + s.turned(s.house(3.4, 3.0, 5.6, 0.8, s.PALE, s.TILE, 0), 90)
-        scene.add("Always", "Castle", "Town", *s.turned(parts, turn, x, y, z))
+        scene.add("Castle", "Town", *s.turned(parts, turn, x, y, z))
         marks.append((x, z, 5.5 if what != "tower" else 2.6))
     marks = np.array(marks)
     t = 0.265
@@ -318,17 +318,17 @@ def bridge(scene):
         for side in (-1, 1):
             q = v(k, 0, side * (half + 0.1))
             out += s.turned(s.drum(0.85, -6, top[k] + 0.6, 8, s.PALE), 0, q[0], 0, q[2]) + s.turned(s.drum(0.4, top[k] + 0.5, top[k] + 2.1, 6, s.PALE, taper=0.7), 0, q[0], 0, q[2])
-    scene.add("Always", "Castle", "Town", *out)
+    scene.add("Castle", "Town", *out)
     return a, way, long, u, top
 
 
 # ------------------------------------------------------------------------------------------------------------- country
 
 def country(scene):
-    """Farms, mills, woods, hedges, sheep, boats and birds."""
+    """Farms, mills, woods and hedges, half of them burnt."""
     r = rng(700)
     farms = []
-    for x, z in ((-104, 84), (-168, 108), (-235, 60), (-60, 236), (-150, 262), (118, 208), (190, 196), (96, 268), (258, 120), (236, 10), (-250, -70), (-60, 318), (160, 300), (300, 210), (-270, 200)):
+    for x, z in ((-104, 84), (-168, 108), (-235, 60), (-60, 236), (-150, 262), (118, 208), (190, 196), (96, 268), (258, 120), (236, 10), (-250, -70), (-150, 340), (160, 300), (300, 210), (-270, 200)):
         near = min(land.near(np.array([float(x)]), np.array([float(z)]), line)[0][0] for line, _ in ROADS)
         if land.bank(np.array([float(x)]), np.array([float(z)]))[0] < 8 or near < 5:
             x += 9
@@ -337,19 +337,19 @@ def country(scene):
         for k in range(r.integers(3, 6)):
             q = turn + k * 1.35 + r.normal(0, 0.15)
             px, pz = x + 4.6 * math.cos(q), z + 4.6 * math.sin(q)
-            scene.put("Always", f"House{(1, 4, 2, 1, 4)[k]}", (px, ground(px, pz), pz), -q + np.pi / 2, r.uniform(0.95, 1.2), (r.random(), 0, 1.0 if r.random() < 0.7 else 0, r.random()))
+            scene.put(f"House{(1, 4, 2, 1, 4)[k]}", (px, ground(px, pz), pz), -q + np.pi / 2, r.uniform(0.95, 1.2), (r.random(), 0, 1.0 if r.random() < 0.7 else 0, r.random()))
     for i, (x, z, turn) in enumerate(((-122, 206, 0.5), (150, 236, -0.35), (-205, 128, 0.7))):
         y = ground(x, z)
-        scene.put("Always", "Mill", (x, y, z), turn, 1.5, (r.random(), 0, 0.8, r.random()))
+        scene.put("Mill", (x, y, z), turn, 1.5, (r.random(), 0, 0.8, r.random()))
         q = np.array([math.sin(turn), math.cos(turn)]) * 1.25 * 1.5
-        scene.put("Always", "Sails", (x + q[0], y + 3.6 * 1.5, z + q[1]), turn, 1.5, (0.3 + 0.2 * i, 0, 0.8, r.random()))
+        scene.put("Sails", (x + q[0], y + 3.6 * 1.5, z + q[1]), turn, 1.5, (0.3 + 0.2 * i, 0, 0.8, r.random()))
 
     n = 60000
     x, z = r.uniform(-470, 470, n) + MIDDLE[0], r.uniform(-470, 465, n) + MIDDLE[1]
     edge, t, y = land.bank(x, z), rise(x, z), grounds(x, z)
     _, border, _, sure = land.farmland(x, z, edge, t)
     road = np.min([land.near(x, z, line)[0] - width for line, width in ROADS], 0)
-    wood = land.noise(x, z, 60, 34, 3) + 0.25 * land.noise(x, z, 150, 61, 2)
+    wood = land.noise(x, z, 60, 34, 3) + 0.25 * land.noise(x, z, 150, 61, 2) + 0.12 * land.wild(x, z)
     farm = np.min([np.hypot(x - a, z - b) for a, b in farms], 0)
     free = (edge > 2.2) & (road > 1.4) & (t > 1.10) & (farm > 7.5) & (y < 90)
     chance = r.random(n)
@@ -364,9 +364,10 @@ def country(scene):
             kind = "Fir" if (y[i] > 26 or kinds[i] < 0.12) and t[i] > 1.6 else "Oak" if kinds[i] < 0.5 else "Elm" if kinds[i] < 0.82 else "Bush" if kinds[i] < 0.93 else "Poplar"
         size = r.uniform(1.35, 2.35) * (0.72 if kind == "Bush" else 1.2 if kind == "Fir" else 1)
         burnt = r.random() < 0.55 and kind in ("Oak", "Elm") and far < 330
-        scene.put("Peace" if burnt else "Always", kind, (x[i], y[i] - 0.1, z[i]), r.uniform(0, 6.28), size, (r.random(), r.random(), 0.0, r.random()))
-        if burnt:
-            scene.put("Siege", "Snag", (x[i], y[i] - 0.1, z[i]), r.uniform(0, 6.28), size * 1.05, (r.random(), 0, 0, r.random()))
+        if not burnt:
+            scene.put(kind, (x[i], y[i] - 0.1, z[i]), r.uniform(0, 6.28), size, (r.random(), r.random(), 0.0, r.random()))
+        else:
+            scene.put("Snag", (x[i], y[i] - 0.1, z[i]), r.uniform(0, 6.28), size * 1.05, (r.random(), 0, 0, r.random()))
     # Rows of poplars along the ways.
     for (line, width), (low, high) in zip(ROADS[1:], ((0.20, 0.62), (0.18, 0.9), (0.2, 0.85), (0.2, 0.9))):
         for k in range(int(low * len(line)), int(high * len(line)), 2):
@@ -374,32 +375,16 @@ def country(scene):
             d /= np.linalg.norm(d)
             for side in (-1, 1):
                 p = line[k] + np.array([-d[1], d[0]]) * side * (width + 1.5)
-                if land.bank(p[:1], p[1:])[0] > 3 and r.random() < 0.6:
-                    scene.put("Peace" if k % 3 else "Always", "Poplar", (p[0], ground(*p) - 0.1, p[1]), r.uniform(0, 6), r.uniform(1.1, 1.6), (r.random(), r.random(), 0, r.random()))
+                if land.bank(p[:1], p[1:])[0] > 3 and r.random() < 0.2:
+                    scene.put("Poplar", (p[0], ground(*p) - 0.1, p[1]), r.uniform(0, 6), r.uniform(1.1, 1.6), (r.random(), r.random(), 0, r.random()))
     # Gardens within the walls.
     for _ in range(420):
         q, w = r.uniform(0, 2 * np.pi), r.uniform(0.17, 0.97)
         p = ring(w, q)
-        scene.put("Always", ("Oak", "Poplar", "Elm", "Bush")[r.integers(0, 4)], (p[0], ground(*p) - 0.1, p[1]), r.uniform(0, 6), r.uniform(0.8, 1.35), (r.random(), r.random(), 0.0, r.random()))
+        scene.put(("Oak", "Poplar", "Elm", "Bush")[r.integers(0, 4)], (p[0], ground(*p) - 0.1, p[1]), r.uniform(0, 6), r.uniform(0.8, 1.35), (r.random(), r.random(), 0.0, r.random()))
     i = np.flatnonzero((land.steepness(x, z) > 0.5) & (t > 1.03) & (t < 1.5) & (edge > 2))[:420]
     for k in i:
-        scene.put("Always", f"Rock{r.integers(1, 4)}", (x[k], y[k] - 0.2, z[k]), r.uniform(0, 6), r.uniform(0.7, 2.6), (0.3, 0, 0, r.random()))
-    for cx, cz, many in ((34, 232, 16), (70, 214, 14), (-22, 258, 18), (-20, 200, 12), (-100, 215, 12), (52, 262, 16)):
-        for _ in range(many):
-            p = np.array([cx, cz]) + r.normal(0, 6.5, 2)
-            if min(land.near(p[:1], p[1:], line)[0][0] for line, _ in ROADS) > 2.5:
-                scene.put("Peace", "Sheep", (p[0], ground(*p), p[1]), r.uniform(0, 6.28), r.uniform(1.5, 1.9), (r.random(), 0, 0, r.random()))
-    for k, (at, turn, back) in enumerate(((0.62, 0, 1.5), (0.70, 0, -3.0), (0.77, 1, 4.0), (0.47, 0, 0.5), (0.86, 1, -2.0))):
-        i = int(at * len(RIVER))
-        d = RIVER[i + 1, :2] - RIVER[i - 1, :2]
-        d /= np.linalg.norm(d)
-        p = RIVER[i, :2] + np.array([-d[1], d[0]]) * back * 1.5
-        d = -d if turn else d
-        scene.put("Peace", "Boat", (p[0], LEVEL + 0.05, p[1]), math.atan2(-d[1], d[0]), 1.25, (0.5, 0, 0, k * 0.21))
-    for k in range(60):
-        # Birds circle around a middle: the size is how far out, the numbers how high they go and how fast.
-        c = ((-30, 40, 70), (60, 62, 20), (-90, 34, 150))[k % 3]
-        scene.put("Peace", "Bird", (c[0] + r.normal(0, 4), c[1] + r.normal(0, 4), c[2] + r.normal(0, 4)), r.uniform(0, 6.28), r.uniform(9, 26), (r.random(), r.random(), 0.0, r.random()))
+        scene.put(f"Rock{r.integers(1, 4)}", (x[k], y[k] - 0.2, z[k]), r.uniform(0, 6), r.uniform(0.7, 2.6), (0.3, 0, 0, r.random()))
 
 
 # -------------------------------------------------------------------------------------------------------------- the war
@@ -423,7 +408,7 @@ def war(scene, homes, over):
     for h, b, hot in zip(homes, burnt, heat):
         x, y, z, turn, size, kind, t, q = h
         light = 1.0 if r.random() < 0.55 else 0.0
-        scene.put("Always", f"House{kind + 1}", (x, y, z), turn, size, (r.random(), b, light, r.random()))
+        scene.put(f"House{kind + 1}", (x, y, z), turn, size, (r.random(), b, light, r.random()))
         if r.random() < 0.07 + 0.42 * hot:
             blaze(x, y + HOUSES[kind][2] * size * 0.75, z, r.uniform(3.4, 6.0) * (0.7 + 0.6 * hot), 2)
     y = land.CROWN + 1
@@ -446,16 +431,13 @@ def war(scene, homes, over):
         if land.bank(np.array([a]), np.array([b]))[0] > 3:
             blaze(a, ground(a, b) - 0.1, b, r.uniform(0.9, 1.9), 1)
     for x, y, z, size in flames:
-        scene.put("Siege", "Blaze", (x, y - size * 0.06, z), 0.0, size, (r.random(), 0.0, 0.0, r.random()))
+        scene.put("Blaze", (x, y - size * 0.06, z), 0.0, size, (r.random(), 0.0, 0.0, r.random()))
 
     # x, z, size, height
     columns = [(*hearts[0], 18, 200), (*hearts[1], 10, 75), (*hearts[2], 17, 180), (*hearts[3], 9, 80), (*hearts[4], 16, 170), (KEEP[0] + 7, KEEP[1] - 15, 13, 170), (-168, 108, 11, 110), (258, 120, 13, 120), (-235, 60, 13, 130)]
     for i, (x, z, size, tall) in enumerate(columns):
         base = ground(x, z) + (9 if math.hypot(x - KEEP[0], z - KEEP[1]) < 20 else 2)
-        scene.put("Siege", "Smoke", (x, base, z), tall / size / 20, size, (1.0, 0.9, min(1, size / 20), r.random()))
-    lit = [h for h in homes if r.random() < 0.05]
-    for h in lit[:70]:
-        scene.put("Peace", "Smoke", (h[0], h[1] + HOUSES[h[5]][2] * h[4] + 1.0, h[2]), r.uniform(0.35, 0.6), r.uniform(0.9, 1.4), (0.0, 0.0, 0.42, r.random()))
+        scene.put("Smoke", (x, base, z), tall / size / 20, size, (1.0, 0.9, min(1, size / 20), r.random()))
 
     # The host. It stands thick before the walls, in blocks, and comes over the bridge in columns.
     n = 110000
@@ -477,11 +459,11 @@ def war(scene, homes, over):
         turn = math.atan2(way[0], way[1]) + r.normal(0, 0.22)
         kind = r.choice(3, p=(0.5, 0.2, 0.3))
         near = math.hypot(x[i] - eye[0], z[i] - eye[1]) < 150
-        scene.put("Siege", f"Minion{kind + 1}" if near else f"Far{kind + 1}", (x[i], y[i], z[i]), turn, r.uniform(1.45, 1.95), (r.random(), 0.0, 0.5, r.random()))
+        scene.put(f"Minion{kind + 1}" if near else f"Far{kind + 1}", (x[i], y[i], z[i]), turn, r.uniform(1.45, 1.95), (r.random(), 0.0, 0.5, r.random()))
         if r.random() < 0.15:
-            scene.put("Siege", "Torch", (x[i] + 0.2, y[i] + 1.9, z[i]), 0.0, r.uniform(0.9, 1.4), (r.random(), 1.0, 0, r.random()))
+            scene.put("Torch", (x[i] + 0.2, y[i] + 1.9, z[i]), 0.0, r.uniform(0.9, 1.4), (r.random(), 1.0, 0, r.random()))
         if r.random() < 0.012:
-            scene.put("Siege", "Standard", (x[i], y[i], z[i]), r.normal(0, 0.4), r.uniform(1.3, 1.9), (1.0, 0.5, 0, r.random()))
+            scene.put("Standard", (x[i], y[i], z[i]), r.normal(0, 0.4), r.uniform(1.3, 1.9), (1.0, 0.5, 0, r.random()))
 
     # Marching: everybody walks on by one gap and starts again, which nobody can tell from walking on for good.
     gap = 1.5
@@ -500,16 +482,16 @@ def war(scene, homes, over):
                 a = p + np.array([-e[1], e[0]]) * lane
                 h = deck if deck is not None else ground(*a)
                 kind = r.integers(0, 3)
-                scene.put("Siege", f"Minion{kind + 1}", (a[0], h, a[1]), math.atan2(e[0], e[1]), 1.55, (r.random(), 1.0, 0.5, r.random()))
+                scene.put(f"Minion{kind + 1}", (a[0], h, a[1]), math.atan2(e[0], e[1]), 1.55, (r.random(), 1.0, 0.5, r.random()))
                 if r.random() < 0.10:
-                    scene.put("Siege", "Torch", (a[0], h + 1.8, a[1]), 0.0, 1.1, (r.random(), 1.0, 0, r.random()))
+                    scene.put("Torch", (a[0], h + 1.8, a[1]), 0.0, 1.1, (r.random(), 1.0, 0, r.random()))
 
     # Towers at the walls, engines behind them, tents behind those.
     for k, w in ((2, 1.13), (4, 1.15), (6, 1.17), (30, 1.12), (26, 1.13), (24, 1.16), (8, 1.18), (22, 1.2)):
         q = GATE + 2 * np.pi / 32 * k + r.normal(0, 0.03)
         c = ring(w, q)
         d = ring(1.0, q) - c
-        scene.put("Siege", "Tower", (c[0], ground(*c) - 0.2, c[1]), math.atan2(d[0], d[1]), r.uniform(0.95, 1.1), (r.random(), 0, 0, r.random()))
+        scene.put("Tower", (c[0], ground(*c) - 0.2, c[1]), math.atan2(d[0], d[1]), r.uniform(0.95, 1.1), (r.random(), 0, 0, r.random()))
     for k in range(11):
         q = GATE + (k - 5) * 0.25 + r.normal(0, 0.04)
         c = ring(r.uniform(1.52, 1.68), q)
@@ -518,19 +500,19 @@ def war(scene, homes, over):
         goal = ring(r.uniform(0.35, 0.9), q + r.normal(0, 0.2))
         d = goal - c
         y0, y1 = ground(*c), ground(*goal)
-        scene.put("Siege", "Engine", (c[0], y0, c[1]), math.atan2(d[0], d[1]), 1.0, (r.random(), 0, 0, r.random()))
+        scene.put("Engine", (c[0], y0, c[1]), math.atan2(d[0], d[1]), 1.0, (r.random(), 0, 0, r.random()))
         phase = r.random()
         for lag in range(16):
             # A burning stone and its tail: the size is how far it flies, the numbers how much higher it lands, how far behind it is, and when it starts.
-            scene.put("Siege", "Shot", (c[0], y0 + 4.5, c[1]), math.atan2(d[0], d[1]), np.linalg.norm(d), ((y1 - y0) / 60, lag / 16, 0, phase))
+            scene.put("Shot", (c[0], y0 + 4.5, c[1]), math.atan2(d[0], d[1]), np.linalg.norm(d), ((y1 - y0) / 60, lag / 16, 0, phase))
     for _ in range(64):
         a = np.array([r.uniform(-210, 215), r.uniform(150, 300)])
         if land.bank(a[:1], a[1:])[0] > 6 and min(land.near(a[:1], a[1:], line)[0][0] for line, _ in ROADS) > 4:
-            scene.put("Siege", "Tent", (a[0], ground(*a), a[1]), r.uniform(0, 6), r.uniform(1.0, 1.7), (r.random(), 0, 0, r.random()))
+            scene.put("Tent", (a[0], ground(*a), a[1]), r.uniform(0, 6), r.uniform(1.0, 1.7), (r.random(), 0, 0, r.random()))
     # x, z, size, which one
     for x, z, size, kind in ((-128, 58, 27, 1), (146, 34, 30, 2), (-62, 112, 17, 1), (92, 88, 19, 2), (-215, 10, 34, 2), (-20, -118, 30, 1)):
         way = KEEP - np.array([x, z])
-        scene.put("Siege", f"Giant{kind}", (x, ground(x, z) - 0.4, z), math.atan2(way[0], way[1]) + (0.35 if x < 0 else -0.35), size, (0.0, 0, 0, r.random()))
+        scene.put(f"Giant{kind}", (x, ground(x, z) - 0.4, z), math.atan2(way[0], way[1]) + (0.35 if x < 0 else -0.35), size, (0.0, 0, 0, r.random()))
     return np.array(flames), columns
 
 
@@ -569,10 +551,7 @@ def things(scene):
         kit[name] = ("Growth", m)
     for name, m in s.rocks().items():
         kit[name] = ("Growth", m)
-    kit["Sheep"] = ("Growth", s.sheep())
-    kit["Boat"] = ("Vessel", s.boat())
     kit["Mill"], kit["Sails"] = ("Town", s.mill()), ("Sails", s.sails())
-    kit["Bird"] = ("Bird", s.bird())
     kit["Flag"], kit["Banner"] = ("Flag", s.cloth(2.4, 1.0)), ("Flag", s.cloth(2.6, 6.2, 8, 4, False))
     kit["Standard"] = ("Flag", s.cloth(1.0, 1.5, 6, 4).move(0, 2.7, 0))
     for k in range(3):
@@ -596,17 +575,15 @@ def main():
     over = bridge(scene)
     country(scene)
     flames, _ = war(scene, homes, over)
-    dome = s.blob(1, 1, 1, 1, 20, 40, 0).scale(2850)
-    scene.add("Always", "Heaven", "Heaven", dome)
     size = scene.write(os.path.join(OUT, "Highcrown.glb"))
     if "model" not in sys.argv:
         picture("Land.png", land.paint(*points(2048)))
         picture("War.png", war_map(flames, *points(1024)))
     count = sum(len(rows) for rows in scene.sets.values())
-    tris = {state: sum(m.tris for (at, _), parts in scene.pieces.items() if at == state for _, m in parts) + sum(len(rows) * scene.kit[thing][1].tris for (at, thing), rows in scene.sets.items() if at == state) for state in STATES[:3]}
-    print(f"{len(homes)} houses, {count} things, {size / 1e6:.1f} MB, triangles {tris}")
-    for (state, thing), rows in sorted(scene.sets.items()):
-        print(" ", state, thing, len(rows))
+    tris = sum(m.tris for parts in scene.pieces.values() for _, m in parts) + sum(len(rows) * scene.kit[thing][1].tris for thing, rows in scene.sets.items())
+    print(f"{len(homes)} houses, {count} things, {size / 1e6:.1f} MB, {tris} triangles")
+    for thing, rows in sorted(scene.sets.items()):
+        print(" ", thing, len(rows))
 
 
 if __name__ == "__main__":

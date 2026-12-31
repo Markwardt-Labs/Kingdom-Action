@@ -9,12 +9,14 @@ internal sealed partial class GameScreen : Node
     /// <param name="slot">The place the campaign is kept in, or null to keep nothing.</param>
     /// <param name="campaign">The campaign.</param>
     /// <param name="pilot">Whoever decides what the hero does, or null for the player.</param>
-    public GameScreen(GameKit kit, Veil veil, int? slot, Campaign campaign, IPilot? pilot = null)
+    /// <param name="isWaiting">Whether the world only gets ready and waits for <see cref="Start"/>, while a menu lies over it.</param>
+    public GameScreen(GameKit kit, Veil veil, int? slot, Campaign campaign, IPilot? pilot = null, bool isWaiting = false)
     {
         Name = "Game";
         this.kit = kit;
         this.veil = veil;
         this.slot = slot;
+        this.isWaiting = isWaiting;
         Campaign = campaign;
         player = new PlayerPilot(kit.Keys, kit.Settings);
         this.pilot = pilot ?? player;
@@ -31,6 +33,7 @@ internal sealed partial class GameScreen : Node
     private readonly CanvasLayer menus = new() { Layer = 20 };
     private Control? menu;
     private double deadFor = -1;
+    private bool isWaiting;
 
     /// <summary>The player wants to go back to the main menu.</summary>
     public event Action? Left;
@@ -44,10 +47,23 @@ internal sealed partial class GameScreen : Node
     /// <summary>The menu that is open over the game, or null.</summary>
     public Control? Menu => menu;
 
+    /// <summary>Lets the story begin that has been waiting. Nothing of the world is built anew.</summary>
+    /// <param name="slot">The place the campaign is kept in.</param>
+    /// <param name="campaign">The campaign.</param>
+    public void Start(int slot, Campaign campaign)
+    {
+        this.slot = slot;
+        Campaign = campaign;
+        isWaiting = false;
+        player.Clear();
+        Input.MouseMode = Input.MouseModeEnum.Captured;
+        Session.Begin(campaign);
+    }
+
     /// <summary>Stops the game and shows what can be done then.</summary>
     public void Pause()
     {
-        if (menu is null && !veil.IsClosing && deadFor < 0)
+        if (menu is null && !isWaiting && !veil.IsClosing && deadFor < 0)
         {
             kit.Sounds.Play(Noise.UiOpen);
             GetTree().Paused = true;
@@ -101,7 +117,7 @@ internal sealed partial class GameScreen : Node
     /// <inheritdoc />
     public override void _EnterTree()
     {
-        if (menu is null)
+        if (menu is null && !isWaiting)
         {
             Input.MouseMode = Input.MouseModeEnum.Captured;
         }
@@ -117,7 +133,7 @@ internal sealed partial class GameScreen : Node
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        if (menu is null)
+        if (menu is null && !isWaiting)
         {
             Campaign = Campaign with { Seconds = Campaign.Seconds + Math.Min(delta, 0.25) };
         }
@@ -136,6 +152,11 @@ internal sealed partial class GameScreen : Node
     /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (isWaiting)
+        {
+            return;
+        }
+
         if (@event.IsActionPressed(kit.Keys.Pause) && menu is null)
         {
             GetViewport().SetInputAsHandled();
@@ -160,7 +181,7 @@ internal sealed partial class GameScreen : Node
 
     private void Begin()
     {
-        Session = new Session(kit, pilot, Campaign, seen, veil);
+        Session = new Session(kit, pilot, Campaign, seen, veil, isWaiting);
         Session.Stage.Saved += Save;
         Session.Stage.Ended += End;
         Session.Died += Die;

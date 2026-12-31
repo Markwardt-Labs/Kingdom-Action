@@ -54,11 +54,6 @@ MATERIALS = {
     "Bark": painted("Bark", "LevelNear", near_fade=3.6, **BARK),
     "Meadow": ("LevelMeadow", {"near_fade": 1.1, "plants": "Plants.png", "noise_texture": "Noise.png"}),
     "Leaves": ("LevelFoliage", {"albedo_texture": "Leaves.png", "noise_texture": "Noise.png", "wind": 0.10, "cut": 0.35, "tint": Color(1.05, 0.9, 0.8), "other_tint": Color(0.85, 0.62, 0.55), "glow": 0.5}),
-    "Vista": ("LevelVista", {"rock_texture": "Mountain.jpg", "green_texture": "Moss.jpg", "noise_texture": "Noise.png"}),
-    "VistaCity": ("LevelVista", {"rock_texture": "Mountain.jpg", "green_texture": "Moss.jpg", "noise_texture": "Noise.png", "painted": 0.0}),
-    "VistaBlaze": ("LevelBlaze", {"noise_texture": "Noise.png"}),
-    "VistaSmoke": ("LevelHaze", {"noise_texture": "Noise.png"}),
-    "VistaMist": ("LevelHaze", {"noise_texture": "Noise.png", "color": Color(0.62, 0.60, 0.72), "drift": (0.002, 0.0), "scale": (0.35, 0.5), "density": 0.55}),
     "Bones": painted("Bones", normal_depth=1.4, tint=Color(0.80, 1.05, 1.55), tone_range=0.15),
 }
 

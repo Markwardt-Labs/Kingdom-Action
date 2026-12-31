@@ -14,6 +14,9 @@ internal sealed partial class BubblePanel(GameKit kit, World world, string heroN
     /// <summary>How much of the picture is taken above and below by the bars of a scene.</summary>
     public float Bars { get; set; }
 
+    /// <summary>What the hero is called.</summary>
+    public string HeroName { get; set; } = heroName;
+
     /// <summary>What is said now.</summary>
     public IReadOnlyList<Bubble> Bubbles => bubbles;
 
@@ -33,7 +36,7 @@ internal sealed partial class BubblePanel(GameKit kit, World world, string heroN
             TextPace.Quick => 96,
             _ => 100000
         };
-        Bubble next = new(who, who == world.Hero ? heroName : who.Member.Name, text, shape, letters, kit.Ui);
+        Bubble next = new(who, who == world.Hero ? HeroName : who.Member.Name, text, shape, letters, kit.Ui);
         bubbles.Add(next);
         return next;
     }

@@ -103,7 +103,10 @@ internal sealed class CampBeat : IBeat
 
         // Rock that three men could not have moved, carried like a loaf of bread.
         Node3D? load = stage.Kit.Scenery.Make(stage.Kit.Scenery.PathOf(camp.StoneOf(who)));
-        stage.Put(hero, stand + (inward * 1.9f), yaw);
+
+        // A log lies between the fire and the first two places, so to these he comes from beside them.
+        Vector3 approach = index < 2 ? (inward * 0.35f) - (aside * 1.9f) : inward * 1.9f;
+        stage.Put(hero, stand + approach, MathF.Atan2(-approach.X, -approach.Z));
         hero.Stance = "CarryStone";
         hero.Figure.Arm(false);
 

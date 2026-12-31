@@ -24,14 +24,14 @@ void fragment() {
 	float link = abs(length((fract(UV * vec2(1.0, 2.5)) - 0.5) * vec2(1.3, 1.0)) - 0.27);
 	vec3 red = mix(vec3(0.36, 0.022, 0.018), vec3(0.012), 1.0 - smoothstep(0.06, 0.10, link));
 	vec3 color = mix(blue, red, own.x);
-	float torn = texture(noise_texture, UV * 0.4 + own.a).r * 0.5 + UV.y * 0.62 * step(0.5, own.x) + war * 0.10 * UV.x;
+	float torn = texture(noise_texture, UV * 0.4 + own.a).r * 0.5 + UV.y * 0.62 * step(0.5, own.x) + 0.10 * UV.x;
 
 	if (torn > 0.88) {
 		discard;
 	}
 
 	float fire = max(texture(war_map, on_map(world)).g, 0.35 * own.x);
-	ALBEDO = color * mix(1.0, 0.7, war);
+	ALBEDO = color * 0.7;
 	BACKLIGHT = color * 0.35;
 	ROUGHNESS = 1.0;
 	EMISSION = color * 0.8 * firelight(fire, 0.0, own.a * 30.0);
