@@ -103,10 +103,7 @@ internal sealed class CampBeat : IBeat
 
         // Rock that three men could not have moved, carried like a loaf of bread.
         Node3D? load = stage.Kit.Scenery.Make(stage.Kit.Scenery.PathOf(camp.StoneOf(who)));
-
-        // A log lies between the fire and the first two places, so to these he comes from beside them.
-        Vector3 approach = index < 2 ? (inward * 0.35f) - (aside * 1.9f) : inward * 1.9f;
-        stage.Put(hero, stand + approach, MathF.Atan2(-approach.X, -approach.Z));
+        stage.Put(hero, stand + (inward * 1.9f), yaw);
         hero.Stance = "CarryStone";
         hero.Figure.Arm(false);
 
@@ -172,14 +169,13 @@ internal sealed class CampBeat : IBeat
         World world = stage.World;
         stage.Open($"rest {world.Clock.Now}");
         await stage.Darken(0.5f);
-        Transform3D log = world.Shell.Mark("Log_1");
-        Vector3 toFire = ((camp.Hearth - log.Origin) with { Y = 0 }).Normalized();
-        stage.Put(hero, log.Origin + (toFire * 0.7f), MathF.Atan2(toFire.X, toFire.Z));
+        Vector3 front = camp.Front("Log_1");
+        stage.Put(hero, world.Shell.Mark("Log_1").Origin + (front * 0.7f), MathF.Atan2(front.X, front.Z));
         hero.Stance = "Rest";
         hero.Figure.Arm(false);
 
         // He would never get so near to the log on his feet.
-        hero.Figure.Position = toFire * -0.4f;
+        hero.Figure.Position = front * -0.4f;
         hero.Mend(100);
         stage.Film(new Shot(camp.Hearth + new Vector3(-3.6f, 1.2f, 3.4f), camp.Hearth + new Vector3(0.5f, 0.6f, -0.6f)) { To = camp.Hearth + new Vector3(-5.4f, 2.6f, 5.6f), AtEnd = camp.Hearth + new Vector3(0, 1.1f, -2), Seconds = 16, Fov = 46 });
         stage.Lighten(1.2f);

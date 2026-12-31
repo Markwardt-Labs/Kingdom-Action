@@ -12,9 +12,9 @@ Every screen can be used with any of the three. One control always has the focus
 
 ## The fire behind the menus
 
-Main menu, maker of the hero and first scene all happen in one world: that of a new campaign, waiting to begin. `Vigil` films its hero there. The main menu shows him from behind, looking over the campfire at the burning capital, and the maker goes around him to his face. `Screens` only fades one set of controls into the other, and when the player begins, the camera goes back behind him and the story takes over from that picture without a veil.
+Main menu, maker of the hero and first scene all happen in one world: that of a new campaign, waiting to begin. `Vigil` films its hero there. The main menu and the maker show the same `Portrait` of him, from the front with the burning capital behind him, taken by a camera that never moves, so choosing a new campaign changes only the controls, which `Screens` fades in and out, and the story can start from exactly that picture. When the player begins, the vigil lets go of the camera and fades its lamps out, and the story takes over from that picture without a veil.
 
-If the campaign played last is past the change, its champion stands in the soldier's place with the colors of that campaign. He belongs to the vigil and not to the world, so a new campaign still finds its soldier on the log. The maker fades between the same two bodies when it shows what he will become.
+If the campaign played last is past the change, its champion stands in the soldier's place with the colors of that campaign. He belongs to the vigil and not to the world, so a new campaign still finds its soldier on the log.
 
 ## Bubbles
 

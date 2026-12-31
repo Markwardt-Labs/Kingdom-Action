@@ -37,7 +37,6 @@ internal sealed partial class Screens : Node
         {
             Campaign? last = Kit.Campaigns.Latest is { } latest ? Kit.Campaigns.Read(latest) : null;
             vigil!.Show(last is { IsReborn: true } ? CastId.Champion : CastId.Soldier, last?.Look ?? new HeroLook());
-            vigil.Rest();
             Kit.Sounds.Play(Tune.Title);
             TitleScreen title = new(Kit);
             title.Continued += slot => Play(slot, Kit.Campaigns.Read(slot)!);
@@ -132,7 +131,7 @@ internal sealed partial class Screens : Node
         watcher.Show(CastId.Soldier, campaign.Look);
         watcher.Rest(() =>
         {
-            watcher.QueueFree();
+            watcher.Leave();
             game.Left += ShowTitle;
             game.Start(slot, campaign);
         });

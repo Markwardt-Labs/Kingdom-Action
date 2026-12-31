@@ -10,7 +10,7 @@ The scripts in `Scripts/Support/Characters/` write one `.glb` per character, and
 - **Meshes** `Face` with the expressions as morphs, `Shoulders` with those for spread and raised arms if the body needs them, `Weapon...` for whatever is held, and materials named after the kind of surface (`Skin`, `Outfit`, `Hair`, `Fur`, `Eyes`, `Glow`), which `FigureShaders` replaces with its own.
 - **Clips** `Idle`, `Walk` and `Run` for everybody. Companions also have `Ready`, `Talk`, `Greet`, `Charm`, `Strike` and `Cheer` of their own.
 
-A clip that a model lacks is taken from `Assets/Animations/Common.glb`. `CastMember.Shared` lists those of them that are worth showing in the hall. The moments at which blows land are written beside the clips in the scripts (`beats`) and have to be repeated in `BlowBook`, `FoeBook` and `NoiseCues`.
+A clip that a model lacks is taken from `Assets/Animations/Common.glb`. `CastMember.Shared` lists those of them that are worth showing in the hall. The shared `Sit` is for a chair, and hands laid for one body sink into another's legs, so whoever sits on a log has their own (`squad.on_a_log`): fitted to the height of the log, soles on the ground and hands rested on their own thighs, with the hips far enough back that the 0.45 m the game moves a sitter puts them over the middle of the log. The moments at which blows land are written beside the clips in the scripts (`beats`) and have to be repeated in `BlowBook`, `FoeBook` and `NoiseCues`.
 
 ## How movements are mixed
 

@@ -86,7 +86,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         title.Free();
     }
 
-    /// <summary>A hero needs a name, and gets the colors that were chosen, in both of his bodies.</summary>
+    /// <summary>A hero needs a name, and gets the colors that were chosen.</summary>
     [Test]
     public void MakesAHero()
     {
@@ -102,8 +102,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         made.ShouldBeNull();
         creator.Write(" Maren of Hale ");
         creator.Choose(new HeroLook(4, 6, 2));
-        creator.Change();
-        vigil.Body.ShouldBe(CastId.Champion);
+        vigil.Body.ShouldBe(CastId.Soldier);
         creator.Look.ShouldBe(new HeroLook(4, 6, 2));
         creator.Begin();
         made.ShouldNotBeNull();
@@ -162,6 +161,28 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         TestScene.RemoveChild(screens);
         screens.QueueFree();
         Input.MouseMode = Input.MouseModeEnum.Visible;
+    }
+
+    /// <summary>Choosing a new campaign leaves the picture as it is, and nothing the player does there moves it.</summary>
+    [Test]
+    public async Task NeverMovesThePicture()
+    {
+        Screens screens = Open(new Screens(house.Kit));
+        screens.ShowTitle();
+        (await house.Until(TestScene, () => screens.Current is TitleScreen, 60)).ShouldBeTrue();
+        World world = screens.FindChildren("*", nameof(Node3D), true, false).OfType<Vigil>().Single().GetParent<GameScreen>().Session.World;
+        await house.Until(TestScene, () => false, 0.5f);
+        Vector3 before = world.Camera.GlobalPosition;
+        ((TitleScreen)screens.Current!).Choose("New Campaign");
+        CreatorScreen creator = screens.Current.ShouldBeOfType<CreatorScreen>();
+        Input.ActionPress(house.Kit.Keys.LookLeft);
+        creator._GuiInput(new InputEventMouseMotion { ScreenRelative = new Vector2(400, 0), ButtonMask = MouseButtonMask.Left });
+        creator._GuiInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.WheelUp });
+        await house.Until(TestScene, () => false, 1);
+        Input.ActionRelease(house.Kit.Keys.LookLeft);
+        world.Camera.GlobalPosition.ShouldBe(before);
+        TestScene.RemoveChild(screens);
+        screens.QueueFree();
     }
 
     private async Task<CastId> Behind()

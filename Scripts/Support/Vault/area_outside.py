@@ -107,10 +107,6 @@ def valley_wall():
     return [tuple(p) for p in out], list(pts[:, 1])
 
 
-# From here he looks over the fire at the burning capital: the seat on this side of the fire, and the way to the city, from +X toward +Z.
-VIEW = 42.0
-
-
 def camp_rim():
     """Arc of the camp that is open to the valley (from the path around the +Z side to the rock)."""
     pts = []
@@ -141,7 +137,7 @@ def layout(a):
     i = (np.arange(h - 1)[:, None] * w + np.arange(w - 1)[None]).reshape(-1)
     f = np.concatenate([np.stack([i, i + w, i + w + 1], 1), np.stack([i, i + w + 1, i + 1], 1)])
     a.solid("Ground", Mesh(v, f))
-    # Low walls where the ground falls away: beside the path, at the forecourt and around the camp.
+    # Where the ground falls away: low walls beside the path and at the forecourt, and at the camp only an unseen one, so that nothing stands before the view.
     line, ys = valley_wall()
     a.solid("Parapets", *strip(line[:-1], ys[:-1], 0.5, 1.0))
     rim = camp_rim()
@@ -154,15 +150,14 @@ def layout(a):
     # The piers of the portal and the old pillars beside the forecourt.
     a.solid("Walls", box(-6.2, -3, -0.2, 8, 0, 0.45), box(3, 6.2, -0.2, 8, 0, 0.45))
     a.solid("Pillars", *[prism(ngon(x, z, 0.8), 6 if top is None else top, -0.2) for x, z, top in PILLARS])
-    # Camp: ring of stones, three logs, the shrine wall at its mountain side.
+    # Camp: ring of stones, two logs, the shrine wall at its mountain side. The first log is turned so that who sits on it faces the camera of the main menu, which looks toward the capital: 47 degrees from +X toward +Z. It lies farther out than the other so that the flames stay out of that picture.
     x, y, z = CAMP
     a.solid("Camp", prism(ngon(x, z, 0.75), y + 0.3, y - 0.2))
-    for k, ang in enumerate((35, 150, VIEW + 180)):
-        r = 2.6
-        c = math.radians(ang)
+    for k, (ang, turned, r) in enumerate(((26, 47, 3.1), (150, 150, 2.6))):
+        c, t = math.radians(ang), math.radians(turned)
         px, pz = x + r * math.cos(c), z + r * math.sin(c)
-        tx, tz = -math.sin(c) * 1.1, math.cos(c) * 1.1
-        nx, nz = math.cos(c) * 0.27, math.sin(c) * 0.27
+        tx, tz = -math.sin(t) * 1.1, math.cos(t) * 1.1
+        nx, nz = math.cos(t) * 0.27, math.sin(t) * 0.27
         a.solid("Camp", prism([(px + tx + nx, pz + tz + nz), (px + tx - nx, pz + tz - nz), (px - tx - nx, pz - tz - nz), (px - tx + nx, pz - tz + nz)], y + 0.45, y - 0.2))
         a.marker(f"Log_{k + 1}", (px, y, pz), -math.degrees(math.atan2(tz, tx)))
     a.solid("Camp", prism([(-27.4, 58.2), (-26.4, 57.4), (-24.2, 60.8 - 7.0), (-25.0, 53.2)], y + 3.4, y - 0.5))
@@ -500,19 +495,7 @@ def waystone(a, x, y, z, yaw, seed):
 
 def camp(a):
     cx, cy, cz = CAMP
-    rim = camp_rim()
     r = rng(150)
-    # Its low wall: built stone, broken in places.
-    for i, (p, q) in enumerate(zip(rim[:-1], rim[1:])):
-        length = math.dist(p, q)
-        # Toward the city most of it has fallen into the valley, so that one sees over it from the fire.
-        low = abs(-22 + 7.0 * (i + 0.5) - VIEW) < 32
-        rows = [(-0.6, 0.30, 0.36)] if low else [(-0.6, 0.42, 0.36), (0.42, 0.80, 0.33)] + ([(0.79, 0.99, 0.40)] if i % 5 not in (2, 3) else [])
-        parts = [("WallBlocks", blocks_along(length + 0.05, y0, y1, -w, w, 0, 0.95, 160 + i * 5 + k, 0.055, 0.03)) for k, (y0, y1, w) in enumerate(rows)]
-        if i % 4 == 0 and not low:
-            parts.append(("WallBlocks", hexas(np.array([corners_of(-0.36, 0.36, -0.6, 1.12, -0.44, 0.44)]), 0.08, 170 + i)))
-            parts.append(("Stone", hexas(np.array([corners_of(-0.28, 0.28, 1.12, 1.3, -0.34, 0.34)]), 0.07, 171 + i, uv="plain")))
-        a.put(outer(between(parts, p, q, cy)))
     # The ring around the fire, sunk into the earth.
     a.add("OuterStone", ring_blocks(cx, cz, 1.55, 2.0, cy - 0.3, cy + 0.045, 15, 175, 0.05, 0.03))
     # The ruined shrine.

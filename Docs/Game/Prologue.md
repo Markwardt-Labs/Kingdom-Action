@@ -4,17 +4,17 @@ The prologue runs from the campfire above the burning capital to the same campfi
 
 The prologue is implemented as described here. Anything marked *(proposed)* was built as written, but has not been approved.
 
-The main menu shows the soldier sitting at the campfire, looking out over the burning kingdom. If the last save is past the transformation, the transformed hero stands in the same spot instead.
+The main menu shows the soldier sitting at the campfire, facing the player, with his back to the burning kingdom. If the last save is past the transformation, the transformed hero stands in the same spot instead.
 
-Before the story begins, the player names the soldier and chooses his hair, skin and eye color. This happens in the same scene, on the soldier at the campfire, and the opening follows from it without a break.
+Before the story begins, the player names the soldier and chooses his hair, skin and eye color. This happens in the same scene, on the soldier at the campfire: starting a new game keeps the view as it is and only brings up the choices. The opening follows from it without a break once they are confirmed.
 
 ## The opening
 
 The game opens on what the soldier knows, not on ancient lore, which few people in the kingdom have heard.
 
-1. The view moves away from him at the campfire and out over the kingdom, to the capital on fire and besieged by monsters. The kingdom is never shown undestroyed. He tells of its centuries of peace.
+1. The view moves past his shoulder and out over the kingdom, to the capital on fire and besieged by monsters. The kingdom is never shown undestroyed. He tells of its centuries of peace.
 2. Still over the burning capital: the Overlords, their invasion, and a kingdom on the verge of collapse.
-3. The view moves back to him at the campfire, and he says who he is: a simple soldier, going with the great hero Ser Aldous Fenn on a secret mission to turn the tide of the war.
+3. The view moves back past him to him at the campfire, and he says who he is: a simple soldier, going with the great hero Ser Aldous Fenn on a secret mission to turn the tide of the war.
 4. Aldous congratulates the soldiers on making it this far, they speak of how many were lost on the way, and he tells of the temple they have reached and the mission: an ancient artifact of great power, for the king.
 5. Aldous leads them up the path to the temple door. He and the soldiers stop and wait when they get too far ahead of the player, and call to him to hurry. Inside the temple he goes on leading the way until his last stand. They jog, as fast as the player does.
 

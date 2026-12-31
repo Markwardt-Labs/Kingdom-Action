@@ -285,6 +285,7 @@ def acts(p, libraries):
         sigh = bump(t, 1.8, 3.2, 0.5)
         return nudge(q, hips=(0.008 * wave(t, 5.0, 0.6), -0.003 * sigh, 0), turn=(2 * wave(t, 5.0, 0.9), 0, 1.2 * wave(t, 5.0, 0.6)), spine=(9 * left - 9 * right, 3 * sigh, 0), look=(34 * left - 30 * right, -4 * left + 3 * right + 3 * sigh, 3 * left - 3 * right), left=(0, 0.004 * wave(t, 5.0, 0.2, 2), 0))
     f.add("Idle", 5.0, stand, tune=idle)
+    squad.on_a_log(f)
 
     # He talks with the empty hand, and never far from himself.
     open_hand = lambda x, y, z=0.190: hand("Left", (x, y, z), (0.30, 0.12, 0.92), (-0.40, 0.90, 0.05), pole=(0.7, -0.8, -0.4), grip=0.14)

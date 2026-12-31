@@ -1,6 +1,6 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>The camp the pilgrims once slept in: a fire, three logs, and the stones that stand around them in the end.</summary>
+/// <summary>The camp the pilgrims once slept in: a fire, two logs, and the stones that stand around them in the end.</summary>
 internal sealed partial class Camp : Node3D
 {
     /// <summary>Builds the camp.</summary>
@@ -13,7 +13,7 @@ internal sealed partial class Camp : Node3D
         Hearth = hearth.Origin;
         Put("Campfire", hearth);
 
-        foreach (string log in new[] { "Log_1", "Log_2", "Log_3" })
+        foreach (string log in new[] { "Log_1", "Log_2" })
         {
             Put("Log", world.Shell.Mark(log));
         }
@@ -61,6 +61,16 @@ internal sealed partial class Camp : Node3D
     {
         named.Add(who);
         Put(StoneOf(who), Grave(index));
+    }
+
+    /// <summary>Which way somebody faces who sits on a log: square to it, and toward the fire.</summary>
+    /// <param name="log">The name of the log's place.</param>
+    /// <returns>A direction along the ground.</returns>
+    public Vector3 Front(string log)
+    {
+        Transform3D mark = world.Shell.Mark(log);
+        Vector3 across = (mark.Basis.Z with { Y = 0 }).Normalized();
+        return across.Dot(Hearth - mark.Origin) < 0 ? -across : across;
     }
 
     /// <summary>Finds the stone of a comrade: the one with the sign that stands for who they were, such as a gate for the knight.</summary>

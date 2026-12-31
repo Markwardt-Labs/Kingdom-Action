@@ -15,7 +15,7 @@ collision of a state lies under its node.
 - `Props/Chandelier.glb` has empty nodes `Candle_1` to `Candle_12` where its flames belong. They move with it.
 - Water, mist and leaves are part of the areas and move by themselves.
 - What grows on the ground is not a mesh: `Kind_<plant>` holds a plant once, and every point of a `Sown_<number>_<plant>` is a place for one more of it. `Meadow` in the game draws them.
-- Extra markers that the spec does not have: `Campfire`, `Log_1` to `Log_3` (places of the camp props) `Shaft_*` (openings of the broken vault and
+- Extra markers that the spec does not have: `Campfire`, `Log_1`, `Log_2` (places of the camp props) `Shaft_*` (openings of the broken vault and
   hoisting holes of the masons, for a spot light straight down with volumetric fog) and `Dawn_1` (behind the opening above the great doors, for the light of the morning that falls down the last run).
 - Props that stand in the way (`DoorGreat`, `DoorWood`, `Portcullis`, `RockPile`, `NameStone_*`, `CrumbleSlab`, `Chandelier`, `Grate`, `Log`, `Brazier`, `Rubble_*`) carry a static body named `<Prop>Body`
   with an exact shape. When you move them with an AnimatableBody3D or RigidBody3D, take the shape from it and free it.
@@ -160,9 +160,8 @@ Every platform is flat. `check.py` proves gaps (at most 4.8 m), heights (at most
 
 | Marker | State | X | Y | Z | Yaw |
 | --- | --- | --- | --- | --- | --- |
-| `Log_1` | Always | -15.87 | -8.00 | 63.49 | -125.0 |
+| `Log_1` | Always | -15.21 | -8.00 | 63.36 | -137.0 |
 | `Log_2` | Always | -20.25 | -8.00 | 63.30 | 120.0 |
-| `Log_3` | Always | -19.93 | -8.00 | 60.26 | 48.0 |
 | `Campfire` | Always | -18.00 | -8.00 | 62.00 | 0.0 |
 | `Torch_1` | Always | -4.60 | 3.60 | 0.95 | 0.0 |
 | `Torch_2` | Always | 4.60 | 3.60 | 0.95 | 0.0 |
@@ -399,7 +398,7 @@ Visible ones, collision not counted. An area is cut into pieces of about 15 m, s
 
 | Area | Always | Before | After |
 | --- | --- | --- | --- |
-| `Outside` | 311,330 | 0 | 5,812 |
+| `Outside` | 307,986 | 0 | 5,812 |
 | `Gatehall` | 105,684 | 0 | 0 |
 | `Carvings` | 300,788 | 0 | 0 |
 | `GreatStair` | 176,397 | 0 | 0 |

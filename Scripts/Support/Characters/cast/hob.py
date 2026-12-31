@@ -86,6 +86,7 @@ def acts(p, libraries):
                      left=(0, -0.022 * tug, 0.004 * tug), shaft=(0.0012 * tremble(t, 5.0, 1, 1), 0.0012 * tremble(t, 5.0, 1, 2), 0))
     keys = [(0, stand, "flow"), (2.05, stand, "hold"), (2.50, change(stand, left=at_hem, look=(2, 24, 2), spine=(4, 17, 3)), "hold"), (3.45, change(stand, left=at_hem, look=(0, 20, 2), spine=(4, 16, 3)), "hold"), (3.95, stand, "hold"), (5.0, stand, "flow")]
     f.add("Idle", 5.0, squad.round_of(keys), tune=fidgets)
+    squad.on_a_log(f)
 
     ready = change(f.rest, hips=(0.0, -0.062, -0.048), turn=(24, -7, 0), spine=(-6, 5, -3), look=(-2, 6, -8), shoulders=(18, 14), shaft=dict(at=(-0.070, 0.650, 0.290), along=(-0.02, 0.42, 0.90), edge=(0, -0.90, 0.42), on="chest", right_pole=(-0.6, -0.9, -0.2)),
                    left=free((0.135, 0.845, 0.185), (-0.10, 0.90, 0.35), (-0.1, -0.35, 0.95), (0.8, -0.7, 0.0), 0.05), left_foot=dict(at=(0.075, -0.100), yaw=34, pole=(-0.1, 0, 1)), right_foot=dict(at=(-0.050, 0.110), yaw=10, pole=(0.12, 0, 1)))

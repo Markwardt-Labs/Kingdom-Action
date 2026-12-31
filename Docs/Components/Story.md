@@ -16,7 +16,7 @@ Scenes are named. One that has been seen in this sitting is skipped by itself, w
 
 ## Narration
 
-What the soldier tells stands outside the world, in the lower bar of a scene (`Stage.Narrate`). The opening is such a scene too, and one without a cut: from behind the soldier at the campfire the eye flies out over the valley to the burning `Capital`, along its walls, back the way it came, and around him to his face as he comes to speak of himself. The squad is out of sight until the eye is far away, because the menu shows him alone.
+What the soldier tells stands outside the world, in the lower bar of a scene (`Stage.Narrate`). The opening is such a scene too, and one without a cut: from the `Portrait` of the soldier at the campfire the eye goes past his shoulder and out over the valley to the burning `Capital`, along its walls, and back the way it came, without ever turning around, as he comes to speak of himself. The squad is out of sight until the eye is far away, because the menu shows him alone.
 
 ## Waiting to begin
 

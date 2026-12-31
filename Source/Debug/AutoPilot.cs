@@ -94,15 +94,9 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
         creator.Choose(new HeroLook(6, 7, 6));
         await Wait(0.8f);
         Shoot("creator_dark");
-        creator.Change();
-        await Wait(1.5f);
-        Shoot("creator_champion");
         creator.Choose(new HeroLook(0, 4, 3));
         await Wait(0.8f);
         Shoot("creator_red");
-        creator.Change();
-        await Wait(1.5f);
-        Shoot("creator_red_soldier");
 
         if (options.Seconds is not { } seconds)
         {

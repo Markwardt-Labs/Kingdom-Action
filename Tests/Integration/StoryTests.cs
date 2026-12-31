@@ -71,7 +71,8 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         things.Count(thing => thing.Name == "Blaze" && thing.IsVisibleInTree()).ShouldBe(1);
         Vector3 fire = session.Stage.Dressing.Camp.Hearth;
         world.Hero.Stance.ShouldBe("Sit");
-        world.Hero.Ahead.Dot((capital.GlobalPosition - fire).Normalized()).ShouldBeGreaterThan(0.9f);
+        world.Hero.Ahead.Dot((capital.GlobalPosition - fire).Normalized()).ShouldBeLessThan(-0.9f);
+        world.Hero.Ahead.Dot(((world.Camera.GlobalPosition - world.Hero.GlobalPosition) with { Y = 0 }).Normalized()).ShouldBeGreaterThan(0.9f);
         world.Camera.GlobalPosition.DistanceTo(fire).ShouldBeLessThan(12);
         world.Comrades.ShouldAllBe(comrade => !comrade.Visible);
         float farthest = 0;

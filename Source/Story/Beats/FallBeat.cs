@@ -6,19 +6,20 @@ internal sealed class FallBeat : IBeat
     // Toward the capital from the fire, and to the left of that.
     private readonly Vector3 view = new(MathF.Cos(Mathf.DegToRad(Capital.View)), 0, MathF.Sin(Mathf.DegToRad(Capital.View)));
     private readonly Vector3 aside = new(MathF.Sin(Mathf.DegToRad(Capital.View)), 0, -MathF.Cos(Mathf.DegToRad(Capital.View)));
+    private readonly Portrait portrait = new();
 
     /// <inheritdoc />
     public StoryPoint Point => StoryPoint.Fall;
 
     /// <inheritdoc />
-    public Setting Setting => new(new Vector3(-19.4f, -8, 60.7f), Mathf.DegToRad(90 - Capital.View), VaultState.Before) { Squad = [CastId.Fenn, CastId.Wat, CastId.Hob, CastId.Jory, CastId.Tam] };
+    public Setting Setting => new(new Vector3(-15.66f, -8, 62.9f), Mathf.DegToRad(-137), VaultState.Before) { Squad = [CastId.Fenn, CastId.Wat, CastId.Hob, CastId.Jory, CastId.Tam] };
 
     /// <inheritdoc />
     public void Prepare(Stage stage)
     {
         Gather(stage);
-        Sit(stage, stage.Hero);
-        Sit(stage, stage[CastId.Hob]);
+        Sit(stage.Hero);
+        Sit(stage[CastId.Hob]);
 
         // At first he is seen alone. The others are there once the eye comes back from the capital.
         foreach (Comrade comrade in stage.World.Comrades)
@@ -42,12 +43,10 @@ internal sealed class FallBeat : IBeat
         Vector3 hearth = stage.Dressing.Camp.Hearth;
         (Actor Who, Vector3 Place)[] places =
         [
-            (stage.Hero, Seat(stage, "Log_3")),
-            (stage[CastId.Hob], Seat(stage, "Log_2")),
-            (stage[CastId.Fenn], hearth + (view * 3.1f) + (aside * 0.75f)),
-            (stage[CastId.Wat], hearth + new Vector3(2.8f, 0, -0.6f)),
-            (stage[CastId.Jory], hearth + new Vector3(0.35f, 0, 2.7f)),
-            (stage[CastId.Tam], hearth + new Vector3(1.4f, 0, 2.6f))
+            (stage[CastId.Fenn], hearth + new Vector3(2.45f, 0, 2.85f)),
+            (stage[CastId.Wat], hearth + new Vector3(0.3f, 0, 3.1f)),
+            (stage[CastId.Jory], hearth + new Vector3(-0.68f, 0, 2.85f)),
+            (stage[CastId.Tam], hearth + new Vector3(-1.55f, 0, 2.55f))
         ];
 
         foreach ((Actor who, Vector3 place) in places)
@@ -55,32 +54,36 @@ internal sealed class FallBeat : IBeat
             Vector3 toFire = hearth - place;
             stage.Put(who, place, MathF.Atan2(toFire.X, toFire.Z));
         }
+
+        // Who sits on a log sits square on it.
+        Sat(stage, stage.Hero, "Log_1");
+        Sat(stage, stage[CastId.Hob], "Log_2");
     }
 
-    // Where one stands who is about to sit down on a log.
-    private Vector3 Seat(Stage stage, string log)
+    // Puts one where they stand who are about to sit down: before the middle of a log, with their back to it.
+    private void Sat(Stage stage, Actor who, string log)
     {
-        Vector3 wood = stage.World.Shell.Mark(log).Origin;
-        return wood + (((stage.Dressing.Camp.Hearth - wood) with { Y = 0 }).Normalized() * 0.65f);
+        Vector3 front = stage.Dressing.Camp.Front(log);
+        stage.Put(who, stage.World.Shell.Mark(log).Origin + (front * 0.65f), MathF.Atan2(front.X, front.Z));
     }
 
-    private void Sit(Stage stage, Actor who)
+    private void Sit(Actor who)
     {
-        who.Figure.Position = ((who.GlobalPosition - stage.Dressing.Camp.Hearth) with { Y = 0 }).Normalized() * 0.45f;
+        who.Figure.Position = who.Ahead * -0.45f;
         who.Stance = "Sit";
         who.Figure.Arm(false);
     }
 
-    // One long flight without a cut: from behind him out over the valley to the burning city, along its walls, and back to the fire.
+    // One long flight without a cut: past his shoulder, out over the valley to the burning city, along its walls, and back to the fire.
     private async Task Tell(Stage stage)
     {
         World world = stage.World;
-        Vector3 hearth = stage.Dressing.Camp.Hearth;
+        Vector3 seat = stage.Hero.GlobalPosition;
 
         // The menu may have shown him already. Then the picture goes on from there.
         if (!world.Camera.IsFilming)
         {
-            stage.Film(new Shot(hearth - (view * 6.6f) + (aside * 0.7f) + new Vector3(0, 2.2f, 0), hearth + (view * 5) - (aside * 0.2f) + new Vector3(0, 0.9f, 0)));
+            stage.Film(portrait.Still(seat));
             stage.Overlay.Bars.Settle();
         }
 
@@ -89,7 +92,9 @@ internal sealed class FallBeat : IBeat
 
         if (!stage.IsSkipping)
         {
-            await stage.Wait(0.8f);
+            await stage.Wait(0.6f);
+            stage.Film(portrait.Past(seat, 3.2f));
+            await stage.Wait(3);
             Fly(stage, new Vector3(-36, 47, 318), new Vector3(8, 34, 0), new Vector3(-26, 45, 272), new Vector3(12, 36, 0), 14, 9);
             await stage.Narrate("This is Valdrenn, where I grew up. For hundreds of years, there wasn't a single war here.");
             await stage.Narrate("People argued about fences and the price of beer. The gates of Highcrown, our capital, stood open day and night.");
@@ -129,15 +134,13 @@ internal sealed class FallBeat : IBeat
             who.Figure.Arm(false);
         }
 
-        // Back from the capital the way it came until he is in the picture again, then around him to his face, since it is he who is telling this.
-        Vector3 behind = seat - (view * 4.4f) + (aside * 0.9f) + new Vector3(0, 2.2f, 0);
-        Vector3 beyond = hearth + (view * 5) + new Vector3(0, 0.9f, 0);
-        stage.Film(new Shot(behind, beyond) { Fov = 42, Blend = 5.5f });
+        // Back from the capital the way it came and past his shoulder, until it is where it began, since it is he who is telling this.
+        stage.Film(portrait.Beyond(seat) with { Blend = 5.5f });
         await stage.Wait(5.6f);
-        stage.Film(new Shot(behind, beyond) { Around = seat, To = hearth + (view * 1.0f) + (aside * 1.25f) + new Vector3(0, 1.35f, 0), AtEnd = seat + new Vector3(0, 1.0f, 0), Seconds = 6.5f, Fov = 42 });
-        await stage.Wait(1.2f);
+        stage.Film(portrait.Back(seat, 3.5f));
+        await stage.Wait(2.4f);
         await stage.Narrate($"And me? I'm {stage.HeroName}. Just a soldier. I'm no captain, and I'm definitely no hero. On a good day, I'm decent with a sword.");
-        stage.Film(new Shot(hearth - (view * 4.6f) - (aside * 1.5f) + new Vector3(0, 2.0f, 0), hearth + (view * 3) + (aside * 0.3f) + new Vector3(0, 1.1f, 0)) { To = hearth - (view * 3.6f) - (aside * 1.5f) + new Vector3(0, 1.8f, 0), Seconds = 9, Fov = 40 });
+        stage.Film(new Shot(hearth + new Vector3(-1.95f, 2.1f, -5.3f), hearth + new Vector3(0, 0.95f, 0.3f)) { To = hearth + new Vector3(-1.6f, 1.95f, -4.5f), Seconds = 9, Fov = 40 });
         await stage.Narrate("But tonight I'm with Ser Aldous Fenn, the best knight we have left. The king sent him on a secret mission, and it might just win us the war.");
 
         stage.Look(fenn.GlobalPosition, wat, jory, tam);
@@ -147,7 +150,7 @@ internal sealed class FallBeat : IBeat
         await stage.Say(hob, "There were thirty of us when we left Highcrown, ser. Now there's six. I counted twice, in case I got it wrong.", Mood.Sad);
         Film(stage, wat, 0.4f, 2.1f);
         await stage.Say(wat, "We lost eight at the ford and nine on Gallow Bridge. Then seven more in the pass.", Mood.Grim);
-        stage.Film(new Shot(hearth + new Vector3(-0.2f, 1.65f, -0.7f), hearth + new Vector3(0.45f, 1.45f, 2.65f)) { To = hearth + new Vector3(-0.1f, 1.65f, -0.5f), Seconds = 9, Fov = 40 });
+        stage.Film(new Shot(hearth + new Vector3(-0.2f, 1.65f, -0.7f), hearth + new Vector3(-1.0f, 1.45f, 2.75f)) { To = hearth + new Vector3(-0.25f, 1.65f, -0.5f), Seconds = 9, Fov = 40 });
         await stage.Say(tam, "Piers was still alive when the rocks came down. I could hear him calling for us.", Mood.Sad);
         await stage.Say(jory, "Tam. Don't.", Mood.Sad);
         Film(stage, fenn, -0.2f, 2.3f);
@@ -175,7 +178,7 @@ internal sealed class FallBeat : IBeat
         await stage.Say(fenn, "Now, here's why we came. That up there is the Founder's Vault. It's a temple, as old as the city, and nobody has been inside for hundreds of years.");
         Film(stage, fenn, 0.1f, 2.4f);
         await stage.Say(fenn, "There's a relic at the bottom of it, something very powerful. We're going to find it and bring it back to the king.");
-        Film(stage, hero, 0.35f, 2.2f, 1.05f);
+        Film(stage, hero, -0.1f, 2.2f, 1.05f);
         await stage.Say(hero, "What does it do, ser?");
         Film(stage, fenn, -0.15f, 2.2f);
         await stage.Say(fenn, "Honestly? I don't know. The king's books say it can win a war, and right now that's good enough for me.");
@@ -210,7 +213,7 @@ internal sealed class FallBeat : IBeat
             side = -side;
         }
 
-        Vector3 at = middle + new Vector3(0, 1.2f, 0);
+        Vector3 at = middle + new Vector3(0, 1.4f, 0);
         Vector3 from = at + (side * MathF.Max(3.4f, between.Length() * 1.1f)) + new Vector3(0, 0.45f, 0);
         stage.Film(new Shot(from, at) { To = from - (side * 0.2f), Seconds = 8, Fov = 42 });
     }

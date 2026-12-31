@@ -15,7 +15,7 @@ collision of a state lies under its node.
 - `Props/Chandelier.glb` has empty nodes `Candle_1` to `Candle_12` where its flames belong. They move with it.
 - Water, mist and leaves are part of the areas and move by themselves.
 - What grows on the ground is not a mesh: `Kind_<plant>` holds a plant once, and every point of a `Sown_<number>_<plant>` is a place for one more of it. `Meadow` in the game draws them.
-- Extra markers that the spec does not have: `Campfire`, `Log_1` to `Log_3` (places of the camp props) `Shaft_*` (openings of the broken vault and
+- Extra markers that the spec does not have: `Campfire`, `Log_1`, `Log_2` (places of the camp props) `Shaft_*` (openings of the broken vault and
   hoisting holes of the masons, for a spot light straight down with volumetric fog) and `Dawn_1` (behind the opening above the great doors, for the light of the morning that falls down the last run).
 - Props that stand in the way (`DoorGreat`, `DoorWood`, `Portcullis`, `RockPile`, `NameStone_*`, `CrumbleSlab`, `Chandelier`, `Grate`, `Log`, `Brazier`, `Rubble_*`) carry a static body named `<Prop>Body`
   with an exact shape. When you move them with an AnimatableBody3D or RigidBody3D, take the shape from it and free it.

@@ -65,17 +65,8 @@ internal sealed partial class CreatorScreen : Control
         begin.AddThemeFontSizeOverride("font_size", 30);
         foot.AddChild(begin);
         foot.AddChild(kit.Bench.Plate("Back", () => Left?.Invoke(), 200, 66));
-        Button other = kit.Bench.Plate("See who he becomes", Change, 300, 50);
-        other.ToggleMode = true;
-        AddChild(other);
-        other.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight);
-        other.OffsetLeft = -430;
-        other.OffsetRight = -110;
-        other.OffsetTop = -84;
-        other.OffsetBottom = -34;
         Set(Difficulty.Knight);
         vigil.Show(CastId.Soldier, look);
-        vigil.Study();
         Check();
     }
 
@@ -124,10 +115,6 @@ internal sealed partial class CreatorScreen : Control
         eyes.Pick(next.Eyes);
     }
 
-    /// <summary>Shows the other of the two bodies the hero has in the game.</summary>
-    public void Change()
-        => vigil.Show(vigil.Body == CastId.Soldier ? CastId.Champion : CastId.Soldier, look);
-
     /// <summary>Begins the campaign, if there is a name.</summary>
     public void Begin()
     {
@@ -147,29 +134,6 @@ internal sealed partial class CreatorScreen : Control
     /// <inheritdoc />
     public override void _Ready()
         => name.GrabFocus();
-
-    /// <inheritdoc />
-    public override void _Process(double delta)
-        => vigil.Turn(Input.GetAxis(kit.Keys.LookLeft, kit.Keys.LookRight) * (float)delta * 3);
-
-    /// <inheritdoc />
-    public override void _GuiInput(InputEvent @event)
-    {
-        switch (@event)
-        {
-            case InputEventMouseMotion motion when motion.ButtonMask != 0:
-                vigil.Turn(motion.ScreenRelative.X * -0.0085f);
-                break;
-
-            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp }:
-                vigil.Approach(0.14f);
-                break;
-
-            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }:
-                vigil.Approach(-0.14f);
-                break;
-        }
-    }
 
     /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
