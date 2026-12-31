@@ -60,6 +60,7 @@ internal sealed partial class HallStage : Node3D
     private readonly List<Figure> leaving = [];
     private readonly Vector3 besideHer = new(0.52f, 0, -0.2f);
     private readonly Vector3 underHerHand = new(0.02f, 0, -0.42f);
+    private readonly float heroRoom = 2.14f;
     private Figure? escort;
     private float yaw = 0.35f;
     private float yawNow = 0.35f;
@@ -203,14 +204,17 @@ internal sealed partial class HallStage : Node3D
     private void Look(float tall, bool isWide, float step)
     {
         bool isTiger = Shown!.Member.Id == CastId.Tiger;
-        float whole = tall * (isTiger ? 1.7f : isWide ? 1.42f : 1.22f);
+
+        // Both bodies of the hero are seen from equally far away, or nobody would see how much he has grown.
+        float room = Shown.Member.IsHero ? heroRoom : tall;
+        float whole = room * (isTiger ? 1.7f : isWide ? 1.42f : 1.22f);
         float near = tall * (isTiger ? 0.95f : 0.32f);
         float frame = Mathf.Lerp(whole, near, closenessNow);
         Vector3 place = Shown.HeadPlace - stand.GlobalPosition - new Vector3(0, 0.3f, 0);
         headNow = headNow == Vector3.Zero ? place : headNow.Lerp(place, 1 - MathF.Exp(-5 * step));
 
         // Some stand with their heads far out in front of them, and the picture goes there as it gets nearer.
-        Vector3 middle = new Vector3(0, tall * 0.5f, 0).Lerp(headNow, closenessNow) + new Vector3(0, liftNow * tall * closenessNow, 0);
+        Vector3 middle = new Vector3(0, room * 0.5f, 0).Lerp(headNow, closenessNow) + new Vector3(0, liftNow * tall * closenessNow, 0);
         float far = frame * 0.5f / MathF.Tan(Mathf.DegToRad(Lens.Fov) * 0.5f);
         Vector3 center = stand.Position + new Vector3(0, 0.3f, 0) + middle;
         Vector2 size = GetViewport().GetVisibleRect().Size;

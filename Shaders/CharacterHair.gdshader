@@ -16,9 +16,11 @@ varying vec3 place;
 // How much of the gloss and of the light from behind a place catches, which is the alpha of its color: none on the underside of a lock.
 varying float bared;
 #define BARED bared
+varying flat vec3 corner;
 
 void vertex() {
 	place = VERTEX;
+	corner = COLOR.rgb;
 }
 
 float grain_at(vec2 spot) {
@@ -27,7 +29,11 @@ float grain_at(vec2 spot) {
 
 void fragment() {
 	float glow = burn(place, FRAGCOORD.xy, IN_SHADOW_PASS);
-	vec3 painted = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * tint;
+	// On triangles thinner than a pixel the color is told for a spot beside them and runs away, which would show as a bright dot.
+	vec3 color = max(COLOR.rgb, vec3(0.0));
+	vec3 change = fwidth(COLOR.rgb);
+	color = mix(color, min(color, corner), smoothstep(0.2, 0.5, max(change.r, max(change.g, change.b))));
+	vec3 painted = pow(color, vec3(2.2)) * tint;
 	vec2 spot = UV * strand_size;
 	float grain = grain_at(spot);
 	ALBEDO = painted * mix(1.0, clamp(grain * 2.6 + 0.25, 0.0, 2.0), strand_depth);
@@ -39,7 +45,7 @@ void fragment() {
 		ALBEDO *= mix(1.0, smoothstep(0.22, 0.62, grain) * 0.95 + 0.45, strand_relief);
 	}
 
-	bared = COLOR.a;
+	bared = clamp(COLOR.a, 0.0, 1.0);
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.3 * bared;
 

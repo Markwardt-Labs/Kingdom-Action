@@ -11,9 +11,10 @@ import rig
 
 
 class Glb:
-    """One file being put together."""
+    """One file being put together. What is written into it can be greater than it was made."""
 
-    def __init__(self):
+    def __init__(self, scale=1.0):
+        self.scale = scale
         self.json = {"asset": {"version": "2.0", "generator": "Maximum Might"}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "accessors": [], "bufferViews": [], "buffers": [{}]}
         self.parts, self.size = [], 0
         self.materials = {}
@@ -60,8 +61,10 @@ class Glb:
         joints = []
         for i, (t, r) in enumerate(skeleton.local_rest()):
             q = rig.matrix_quat(r)
-            joints.append(self.node(top if skeleton.parents[i] < 0 else joints[skeleton.parents[i]], name=skeleton.names[i], translation=t.tolist(), rotation=q.tolist()))
-        binds = self.accessor(np.transpose(skeleton.inverse_binds(), (0, 2, 1)).reshape(-1, 16), "MAT4")
+            joints.append(self.node(top if skeleton.parents[i] < 0 else joints[skeleton.parents[i]], name=skeleton.names[i], translation=(t * self.scale).tolist(), rotation=q.tolist()))
+        inverse = skeleton.inverse_binds() * 1.0
+        inverse[:, :3, 3] *= self.scale
+        binds = self.accessor(np.transpose(inverse, (0, 2, 1)).reshape(-1, 16), "MAT4")
         self.json.setdefault("skins", []).append({"name": "Skin", "joints": joints, "inverseBindMatrices": binds, "skeleton": joints[0]})
         self.joints, self.top = joints, top
         return joints
@@ -71,7 +74,7 @@ class Glb:
         """Adds a mesh. A surface is a dict of positions, normals, uvs, triangles, material and maybe colors, joints, weights, morphs."""
         primitives = []
         for s in surfaces:
-            attributes = {"POSITION": self.accessor(s["positions"], "VEC3", bounds=True, target=34962), "NORMAL": self.accessor(s["normals"], "VEC3", target=34962)}
+            attributes = {"POSITION": self.accessor(s["positions"] * self.scale, "VEC3", bounds=True, target=34962), "NORMAL": self.accessor(s["normals"], "VEC3", target=34962)}
             if "tangents" in s:
                 attributes["TANGENT"] = self.accessor(s["tangents"], "VEC4", target=34962)
             if "uvs" in s:
@@ -85,7 +88,7 @@ class Glb:
                 attributes["WEIGHTS_0"] = self.accessor(s["weights"], "VEC4", target=34962)
             entry = {"attributes": attributes, "indices": self.accessor(np.asarray(s["triangles"]).reshape(-1), "SCALAR", 5125, target=34963), "material": s["material"]}
             if s.get("morphs") is not None:
-                entry["targets"] = [{"POSITION": self.accessor(p, "VEC3", bounds=True), "NORMAL": self.accessor(n, "VEC3")} for p, n in s["morphs"]]
+                entry["targets"] = [{"POSITION": self.accessor(p * self.scale, "VEC3", bounds=True), "NORMAL": self.accessor(n, "VEC3")} for p, n in s["morphs"]]
             primitives.append(entry)
         mesh = {"name": name, "primitives": primitives}
         if morph_names:

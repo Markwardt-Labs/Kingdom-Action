@@ -214,25 +214,6 @@ def ahead_of(chest):
     return unit(chest[:, 2] * (1, 0, 1))
 
 
-def low_guard(f, pose, upper=(12, 4), lower=(-10, 62), drop=30.0, roll=85.0, slant=aslant):
-    """The sword held low in front of him by a bent arm: the palm turned up, so that the thumb points roll degrees outward from up, and the wrist dropped by the weight of the blade, whose point is low, ahead and turned out.
-    The pose this is for has to lean the sword by the same slant."""
-    from moves import fist
-    wrist, fore, pole, chest = bent_arm(f, pose, "Right", upper, lower)
-    fore = chest @ fore
-    # The hand hangs lower than the forearm, in the same upright plane.
-    level = unit(fore * (1, 0, 1))
-    a = math.asin(-fore[1]) + math.radians(drop)
-    fingers = level * math.cos(a) - np.array([0, math.sin(a), 0])
-    up = level * math.sin(a) + np.array([0, math.cos(a), 0])
-    r = math.radians(roll)
-    thumb = up * math.cos(r) + np.cross(fingers, up) * math.sin(r)
-    fingers, thumb = chest.T @ fingers, chest.T @ thumb
-    c, s = math.cos(math.radians(slant)), math.sin(math.radians(slant))
-    goal = fist(f.who, "Right", (0, 0, 0), thumb, fingers)
-    return dict(at=tuple(wrist / f.who.tall - np.asarray(goal["at"])), along=tuple(thumb * c + fingers * s), edge=tuple(fingers * c - thumb * s), on="chest", right_pole=pole)
-
-
 def resting_hand(f, pose, upper=(28, 0), lower=(6, 22), grip=0.35, turned=0.0):
     """The empty left hand at the end of a bent arm that stands off the body, straight on from the forearm. Turned rolls the palm from the thigh toward behind him."""
     wrist, fore, pole, chest = bent_arm(f, pose, "Left", upper, lower)

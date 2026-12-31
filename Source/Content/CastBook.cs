@@ -41,7 +41,9 @@ internal sealed class CastBook : ICastBook
         {
             Pitch = 0.88f,
             LegGirth = 1.5f,
-            TrunkGirth = 1.15f
+            TrunkGirth = 1.15f,
+            HairSheen = 0.6f,
+            HairRelief = 0.7f
         },
         new(CastId.Hob, "hob", "Hob", "Spearman without a spear", CastGroup.Squad, "Tall, skinny, and talks when he's nervous. He's been nervous since spring, but he hasn't run away yet.", new Color(0.5f, 0.68f, 0.4f))
         {

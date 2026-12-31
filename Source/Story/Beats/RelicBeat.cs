@@ -284,7 +284,7 @@ internal sealed class RelicBeat : IBeat
         hero.Figure.Face.Mood = Mood.Calm;
         hero.Figure.Arm(false);
         _ = stage.Perform(hero, "Hands", false, 1, 0.4f);
-        stage.Film(new Shot(new Vector3(32.8f, -33.4f, -286.1f), new Vector3(34, -33.55f, -288)) { To = new Vector3(33, -33.4f, -285.9f), Seconds = 7, Fov = 40 });
+        stage.Film(new Shot(new Vector3(32.6f, -33.2f, -285.7f), new Vector3(34, -33.3f, -288)) { To = new Vector3(32.8f, -33.2f, -285.5f), Seconds = 7, Fov = 42 });
         await At(26);
         await stage.Say(hero, "I liked that shirt.");
         world.Remove(storm);

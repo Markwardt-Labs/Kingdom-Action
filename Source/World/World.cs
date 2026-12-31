@@ -423,14 +423,14 @@ internal sealed partial class World : Node3D
     /// <summary>Finds a ledge to hold on to.</summary>
     /// <param name="feet">Where the feet are.</param>
     /// <param name="way">Which way to look for it.</param>
+    /// <param name="hands">How far above the feet the hands are while hanging.</param>
     /// <returns>Its edge and which way it faces, or null.</returns>
-    public (Vector3 Place, Vector3 Out)? FindLedge(Vector3 feet, Vector3 way)
+    public (Vector3 Place, Vector3 Out)? FindLedge(Vector3 feet, Vector3 way, float hands)
     {
-        float hands = 2.32f;
         Vector3 above = feet + (way * 0.85f) + new Vector3(0, hands + 0.5f, 0);
 
         // The top must lie within reach of the hands, be flat, and have room above it.
-        if (Ray(above, above - new Vector3(0, 1.05f, 0)) is not { Normal.Y: > 0.8f } top || Ray(feet + new Vector3(0, hands + 0.5f, 0), above) is not null)
+        if (Ray(above, above - new Vector3(0, 1.15f, 0)) is not { Normal.Y: > 0.8f } top || Ray(feet + new Vector3(0, hands + 0.5f, 0), above) is not null)
         {
             return null;
         }

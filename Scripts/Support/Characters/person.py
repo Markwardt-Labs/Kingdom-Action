@@ -83,6 +83,8 @@ class Person:
         self.w /= np.maximum(self.w.sum(1, keepdims=True), 1e-9)
         self.sk = rig.Skeleton(h, aim)
         self.pieces = []
+        # How much greater he stands in the game than he is made here.
+        self.stature = 1.0
         # Clips made for this character alone (act.Clips).
         self.clips = None
         self.hidden = np.zeros(len(h.v), bool)
@@ -703,7 +705,7 @@ class Person:
 
     def write(self, path, faces, normals, worn, strands, glows):
         source, h = self.source, self.h
-        out = glb.Glb()
+        out = glb.Glb(self.stature)
         out.skeleton(self.sk)
         w = self.pad(self.w)
         morphs = self.morphs()
@@ -879,7 +881,7 @@ class Person:
         return out
 
     def with_face(self, part, piece, morphs, shifted):
-        """Gives a part of the hair the expressions of the skin below it. A lock goes with the place it grows from."""
+        """Gives a part of the hair the expressions of the skin below it. A lock goes with the place it grows from (its anchor), and one that lies along the face with every place of a line below it."""
         if not hasattr(self, "face_tree"):
             index = self.body_vertices[self.w[self.body_vertices, rig.index["Head"]] > 0.3]
             self.face_tree = KDTree(len(index)), index
@@ -887,7 +889,7 @@ class Person:
                 self.face_tree[0].insert(Vector(self.h.v[k]), i)
             self.face_tree[0].balance()
         tree, index = self.face_tree
-        spots = part["positions"] if piece.anchor is None else np.asarray(piece.anchor)[None]
+        spots = part["positions"] if piece.anchor is None else np.atleast_2d(piece.anchor)
         moved = {m: np.zeros((len(spots), 3)) for m in morphs}
         for i, q in enumerate(spots):
             found = tree.find_n(Vector(q), 6)
@@ -896,6 +898,13 @@ class Person:
             for m in morphs:
                 moved[m][i] = share @ morphs[m][at] / share.sum()
         count = len(part["positions"])
+        if len(spots) not in (1, count):
+            # All that lies across a lock goes the same way, and what follows it goes nearly that way.
+            near = np.linalg.norm(part["positions"][:, None] - spots, axis=2).argmin(1)
+            for d in moved.values():
+                for _ in range(6):
+                    d[1:-1] = (d[:-2] + d[2:] + 2 * d[1:-1]) / 4
+            moved = {m: d[near] for m, d in moved.items()}
         part["morphs"] = [(np.broadcast_to(moved[m], (count, 3)).copy(), np.zeros((count, 3))) for m in morphs]
         return part
 

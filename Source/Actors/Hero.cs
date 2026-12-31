@@ -27,7 +27,7 @@ internal sealed partial class Hero : Actor
     private readonly float walkSpeed = 1.95f;
     private readonly float guardSpeed = 1.6f;
     private readonly float jumpSpeed = 10.9f;
-    private readonly float hangDrop = 2.32f;
+    private readonly float hangDrop = 2.42f;
     private BladeTrail trail;
     private HeroState state;
     private Blow? blow;
@@ -712,7 +712,7 @@ internal sealed partial class Hero : Actor
             return;
         }
 
-        if (IsChampion && regrab <= 0 && Fall < 4.5f && airTime > 0.12f && World.FindLedge(GlobalPosition, move.LengthSquared() > 0.05f ? move.Normalized() : Ahead) is { } found)
+        if (IsChampion && regrab <= 0 && Fall < 4.5f && airTime > 0.12f && World.FindLedge(GlobalPosition, move.LengthSquared() > 0.05f ? move.Normalized() : Ahead, hangDrop) is { } found)
         {
             Grab(found.Place, found.Out);
         }
@@ -765,7 +765,7 @@ internal sealed partial class Hero : Actor
     private void Hang(Intent intent, float step)
     {
         // A ledge that breaks away takes him with it.
-        if (World.FindLedge(GlobalPosition + new Vector3(0, 0.02f, 0), -ledgeOut) is null && stateTime > 0.1f && !World.HasGround(ledge - (ledgeOut * 0.3f), 0.6f))
+        if (World.FindLedge(GlobalPosition + new Vector3(0, 0.02f, 0), -ledgeOut, hangDrop) is null && stateTime > 0.1f && !World.HasGround(ledge - (ledgeOut * 0.3f), 0.6f))
         {
             Drop();
             return;

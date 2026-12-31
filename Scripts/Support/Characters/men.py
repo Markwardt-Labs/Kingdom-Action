@@ -3,9 +3,11 @@
 Supports build.py and is not run directly. Everything here moves the body before clothes are cut from it.
 """
 import numpy as np
+from PIL import Image, ImageFilter
 
 import groom
 import rig
+from skin import curve_distance, spline
 from surface import lerp, smoothstep
 
 arm_bones = ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
@@ -25,8 +27,8 @@ def widen(p, aim, wide, waist, high, lift=0.0):
     p.prepare()
 
 
-def harden(p, brow=1.0, jaw=1.0, chin=1.0, cheeks=1.0, nose=1.0, neck=1.0, head=1.04, slope=1.0):
-    """Gives a face the bones of a man: a ridge above deep eyes, a forehead that leans back, a broad jaw with corners, a square chin, and a neck as wide as the jaw. All are shares of what suits a strong man."""
+def harden(p, jaw=1.0, chin=1.0, neck=1.0):
+    """Gives a face the lower half of a man's: a broad jaw with corners, a square chin, and a neck as wide as the jaw. All are shares of the most a face can take before it looks like a brick."""
     h, source = p.h, p.source
     v = h.v
     eye = groom.source_joint(source, "joint-l-eye")
@@ -38,13 +40,7 @@ def harden(p, brow=1.0, jaw=1.0, chin=1.0, cheeks=1.0, nose=1.0, neck=1.0, head=
     share, throat = h.weight("head"), h.weight("neck_01")
     front = smoothstep(0.35, 0.75, deep)
     bell = lambda q, at, wide: np.exp(-((q - at) / wide) ** 2)
-    middle = np.clip(u / 0.35, 0, 1)
     move = np.zeros_like(v)
-    # The ridge above the eyes, heaviest toward the nose; the lids stay where they are.
-    ridge = bell(high, 0.72, 0.30) * (1 - smoothstep(1.35, 1.95, u)) * front * brow
-    move[:, 2] += 0.0075 * ridge * lerp(1.0, 0.75, smoothstep(0.2, 1.4, u))
-    move[:, 1] -= 0.0026 * ridge
-    move[:, 2] -= 0.0080 * smoothstep(1.3, 2.9, high) * front * slope
     # The jaw: its corners below the ears, its lower edge, and the chin.
     corner = bell(high, -2.35, 0.95) * smoothstep(34, 58, angle) * (1 - smoothstep(84, 104, angle))
     move[:, 0] += side * 0.0125 * corner * jaw
@@ -52,19 +48,10 @@ def harden(p, brow=1.0, jaw=1.0, chin=1.0, cheeks=1.0, nose=1.0, neck=1.0, head=
     edge = bell(high, -3.05, 0.60) * bell(u, 1.15, 0.60) * front
     move[:, 0] += side * 0.0070 * edge * jaw
     square = bell(high, -3.35, 0.48) * front
-    move[:, 0] += side * 0.0050 * square * bell(u, 0.62, 0.42) * middle * chin
+    move[:, 0] += side * 0.0050 * square * bell(u, 0.62, 0.42) * np.clip(u / 0.35, 0, 1) * chin
     move[:, 2] += 0.0055 * square * bell(u, 0.0, 0.85) * chin
     move[:, 1] -= 0.0035 * square * bell(u, 0.0, 1.0) * chin
-    # High hard cheekbones, and the cheeks below them drawn in.
-    move[:, 0] += side * 0.0045 * bell(high, -0.62, 0.36) * bell(angle, 44, 16) * cheeks
-    move[:, 2] += 0.0020 * bell(high, -0.62, 0.34) * bell(u, 1.35, 0.45) * front * cheeks
-    move[:, 0] -= side * 0.0032 * bell(high, -1.65, 0.42) * bell(u, 1.45, 0.38) * front * cheeks
-    # A strong straight nose.
-    move[:, 2] += 0.0024 * bell(high, -0.25, 0.55) * bell(u, 0.0, 0.26) * front * nose
-    move[:, 0] += side * 0.0016 * bell(high, -0.75, 0.75) * bell(u, 0.30, 0.20) * front * nose
     v += move * size * share[:, None]
-    # The whole head in breadth, ears and all, and the neck.
-    v[:, 0] *= 1 + (head - 1) * share
     root = p.joint["Neck"]
     top = p.joint["Head"]
     behind = lerp(root[2], top[2], np.clip((v[:, 1] - root[1]) / (top[1] - root[1]), 0, 1)) - 0.012
@@ -73,24 +60,47 @@ def harden(p, brow=1.0, jaw=1.0, chin=1.0, cheeks=1.0, nose=1.0, neck=1.0, head=
     p.prepare()
 
 
-def face_paint(shade="#7a4028", hollow=0.13, shadow=0.36):
-    """A layer for the skin: shadow below the brow and under the cheekbones, a line from the nose to the corner of the mouth, and the split of the chin. Nothing of it looks like makeup."""
-    def paint(skin):
-        u, v, front = skin.u, skin.v, skin.front
+def lids(painter):
+    """A layer for the skin: what an upper lid shows only while it is closed has the color of the skin around it, with a dark line along its edge. It lies folded away when the light is baked, and would be a dark hole at every blink."""
+    source = painter.c.source
+    share, far = np.zeros(len(source.vertices)), np.full(len(source.vertices), 9.0)
+    for side in ("left", "right"):
+        moved, by = source.target(f"expression/units/caucasian/eye-{side}-closure")
+        share[moved] = np.maximum(share[moved], np.linalg.norm(by, axis=1))
+        # Lashes grow from the edge.
+        for lash in source.vertices[source.vertices_of(f"helper-{side[0]}-eyelashes-2")]:
+            far[moved] = np.minimum(far[moved], np.linalg.norm(source.vertices[moved] - lash, axis=1))
+    closing = painter.c.of(share)
+    lid = smoothstep(0.08, 0.40, closing / closing.max())
+    painter.tint(lid * 0.85, "#b2734f")
+    painter.tint(smoothstep(0.35, 0.90, painter.c.of((far < 0.007).astype(float))) * 0.75, "#3a1c12")
+    if painter.occlusion is not None:
+        painter.occlusion = lerp(painter.occlusion, np.maximum(painter.occlusion, 0.85), lid)
 
-        def soft(cu, cv, ru, rv):
-            return np.exp(-(((u - cu) / ru) ** 2 + ((v - cv) / rv) ** 2)) * front
 
-        # u runs out from the middle of the eye (-1 is the middle of the face), v up from it, both in half the distance between the eyes.
-        skin.tint(soft(-0.10, 0.36, 0.62, 0.17) * shadow, shade)
-        skin.tint(soft(-0.62, 0.16, 0.20, 0.34) * shadow * 0.8, shade)
-        across = (v + 1.35) - (u - 0.45) * 0.55
-        skin.tint(np.exp(-((across / 0.26) ** 2 + ((u - 0.55) / 0.50) ** 2)) * front * hollow, shade)
-        fold = (v + 1.95) + (u + 0.42) * 1.9
-        skin.tint(np.exp(-((fold / 0.10) ** 2 + ((v + 1.85) / 0.36) ** 2)) * front * 0.20, shade)
-        skin.tint(soft(-1.0, 0.62, 0.10, 0.20) * 0.18, shade)
-        skin.tint(soft(-1.0, -2.78, 0.42, 0.10) * 0.24, shade)
-    return paint
+def folds(painter):
+    """A layer for the skin: where it is folded, no light from behind is caught. The joints of a raised arm turn what lies between arm and chest so far that it would shine all over, in a roar the mouth would glint inside, in its corners and along the folds beside it, and the edges of the lids would be bright lines around the eyes."""
+    far = lambda x, y, z: np.sqrt((painter.ax - x) ** 2 + (painter.y - y) ** 2 + (painter.z - z) ** 2)
+    painter.bare *= 1 - smoothstep(1.25, 0.75, far(1.48, 4.60, 0.30)) * smoothstep(0.55, 0.15, painter.lit)
+    corner = smoothstep(0.10, 0.05, far(0.26, 6.615, 1.43))
+    painter.bare *= 1 - corner
+    # The corners of the mouth never close quite. As dark as the rest of its inside they would be two holes.
+    painter.tint(corner * 0.85, "#a4644b")
+    if painter.occlusion is not None:
+        painter.occlusion = lerp(painter.occlusion, np.maximum(painter.occlusion, 0.72), corner)
+    inside = Image.fromarray((painter.c.sheet(painter.mask("inside-mouth")) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(painter.c.size / 500))
+    painter.bare *= 1 - np.maximum(smoothstep(0.05, 0.35, np.array(inside)[painter.c.filled] / 255), painter.mask("eyelids"))
+    # A throat that shines looks wet.
+    source = painter.c.source
+    painter.bare *= 1 - 0.65 * smoothstep(0.35, 0.85, painter.c.of(source.weights[:, source.bones.index("neck_01")])) * smoothstep(-0.2, 0.3, painter.z)
+    beside, _ = curve_distance(painter.ax / painter.eye[0], painter.v, spline([(0.52, -1.35), (0.82, -1.78), (1.02, -2.25), (1.04, -2.70)]))
+    painter.bare *= 1 - 0.5 * smoothstep(0.75, 0.05, beside) * painter.front
+
+
+def matte(painter):
+    """A layer for the skin: the face shines less than the body. His hair shades one part of a cheek and leaves another in the light, which would gleam there like a wet patch."""
+    painter.rough = np.maximum(painter.rough, lerp(painter.rough, 0.68, painter.front))
+    painter.bare *= 1 - 0.45 * painter.front
 
 
 def lump(q, center, radii, turn=0.0):

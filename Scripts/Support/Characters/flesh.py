@@ -76,9 +76,10 @@ class Flesh:
         near = 0.001 / np.maximum(far, 0.6 * np.maximum(mean[e[:, 0]], mean[e[:, 1]]))
         return e, near, np.bincount(e[:, 0], near, len(v)) + np.bincount(e[:, 1], near, len(v))
 
-    def finer(self):
-        """Refines the skin once more, so that what is sculpted from now on can have narrower edges and folds than the great masses need."""
-        self.settle()
+    def finer(self, settled=True):
+        """Refines the skin once more, so that what is sculpted from now on can have narrower edges and folds than the great masses need. Settled lets the skin of the trunk come to lie evenly before that, which one whose body was not sculpted does not need."""
+        if settled:
+            self.settle()
         count = self.w.shape[1]
         self.v, self.quads, carried = surface.refine(self.v, self.quads, np.concatenate([self.w, self.base], 1))
         self.meshes.append((len(self.v), self.quads))

@@ -92,6 +92,8 @@ class Fighter:
         # How far what the right hand holds leans forward in the fist.
         self.rest["slant"] = slant
         self.tall = self.who.tall
+        # As tall as he stands in the game, by which places told in its meters are divided.
+        self.height = self.tall * p.stature
         self.sword = sword / self.tall
         self.points = {}
         self.tips = []

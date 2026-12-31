@@ -188,7 +188,7 @@ internal sealed partial class ChaseCamera : Camera3D
 
         // Steps and hops do not rock the picture, but falling is followed.
         focus.Y = Mathf.Lerp(focus.Y, goal.Y, 1 - MathF.Exp(-(MathF.Abs(goal.Y - focus.Y) > 1.1f ? 13 : 7) * delta));
-        float far = (hero.IsChampion ? 4.9f : 3.9f) + Retreat;
+        float far = (hero.IsChampion ? 4.4f : 3.9f) + Retreat;
 
         if (Target is { } foe)
         {

@@ -197,9 +197,15 @@ class Mane:
         color = np.dstack([color, np.tile(outer, (rows, 1))]).reshape(-1, 4)
         return np.clip(np.concatenate([color, color[:1] * (1, 1, 1, 0), color[-1:]]), 0, 1)
 
-    def sheet(self, ways, clump=0.055, thick=0.016, strand=0.011, carve=0.42, rows=40, split=0.45, point=0.55, ragged=0.20, wave=0.0, length=0.26, phase=0.0, turn=0.0, loose=0.35, hook=0.010, flick=0.0, first=0.35, calm=0.0, blunt=2.0, shade=1.0, vary=0.05):
+    def dulled(self, gloss):
+        """Takes some of the shine off all of the hair, as a share, and off its roots and its ends altogether: they are thinner than a pixel, and what gleams there flickers as a bright dot."""
+        for piece in self.h.pieces:
+            far = piece.row / piece.row.max()
+            piece.looks["colors"][:, 3] *= gloss * smoothstep(0.0, 0.10, far) * smoothstep(1.0, 0.80, far)
+
+    def sheet(self, ways, clump=0.055, thick=0.016, strand=0.011, carve=0.42, rows=40, split=0.45, point=0.55, ragged=0.20, wave=0.0, length=0.26, phase=0.0, turn=0.0, loose=0.35, hook=0.010, flick=0.0, first=0.35, calm=0.0, blunt=2.0, shade=1.0, vary=0.05, dark=0.12, root=0.0):
         """A mass of hair that looks carved out of one piece: it runs along ways that lie side by side (paths, all from root to tip), with ridges that follow them from one end to the other. Above split (a share of its length) it is one surface, below it parts into broad locks that run out to points.
-        Clump is about how broad a lock is, strand how far the ridges lie from each other and thick how high a lock stands (in meters), first how much of that there is on the head, before it parts, ragged how much the locks differ in length and loose how much each goes its own way, blunt how round their ends are (1 is a long point), turn how far the waves of one side of the mass are ahead of those of the other (in radians), hook how far the points turn aside and flick how far they come off the body (in meters), calm how far from its first way (in meters) the waves are held back above split, so that its edge stays where it is."""
+        Clump is about how broad a lock is, strand how far the ridges lie from each other and thick how high a lock stands (in meters), first how much of that there is on the head, before it parts, ragged how much the locks differ in length and loose how much each goes its own way, blunt how round their ends are (1 is a long point), turn how far the waves of one side of the mass are ahead of those of the other (in radians), hook how far the points turn aside and flick how far they come off the body (in meters), calm how far from its first way (in meters) the waves are held back above split, so that its edge stays where it is, dark how far down from its root it is darker and root how far down from there it rises out of the skin to its height (in meters)."""
         r, fine = self.r, 96
         steps = np.linspace(0, 1, fine)
         grid = []
@@ -270,6 +276,8 @@ class Mane:
             ridge = 1 - np.exp(-np.abs(coarse) / 0.16)
             body = np.sqrt(np.maximum(1 - np.abs(x) ** 2.4, 0))
             heavy = thick * r.uniform(0.80, 1.25) * np.minimum(narrow * 1.35, 1.0) ** 0.7 * lerp(first, 1.0, smoothstep(split * 0.6, split * 1.5, s))
+            if root:
+                heavy = heavy * np.sqrt(smoothstep(0, root, along))
             rise = body * ((1 - carve) + carve * ridge + 0.14 * small) * heavy[:, None] + wave * 0.30 * grown * np.cos(swing * 0.9) + flick * share[:, None] ** 3
             v = v + out * rise[..., None]
             under = at(grid, s, swung[:, columns // 2]) + out[:, columns // 2] * (wave * 0.30 * grown[:, grown.shape[1] // 2] * np.cos(swing[:, columns // 2] * 0.9) + flick * share ** 3 - 0.40 * heavy)[:, None]
@@ -281,7 +289,7 @@ class Mane:
             a, b = np.meshgrid(np.arange(rows - 1), np.arange(rounds), indexing="ij")
             a, b = a.reshape(-1), b.reshape(-1)
             piece.uv = np.concatenate([np.stack([np.stack([around[b], along[a]], 1), np.stack([around[b + 1], along[a]], 1), np.stack([around[b + 1], along[a + 1]], 1), np.stack([around[b], along[a + 1]], 1)], 1), np.zeros((2 * rounds, 4, 2)) + own])
-            color = lerp(self.h.root, self.h.color, smoothstep(0, 0.12, along)[:, None])
+            color = lerp(self.h.root, self.h.color, smoothstep(0, dark, along)[:, None])
             color = lerp(color, self.h.tip, (smoothstep(0.35, 1.0, share) * 0.75)[:, None])[:, None] * np.clip(1 + r.normal() * vary, 0.8, 1.25) * shade
             depth = lerp(0.42, 1.12, ridge) * lerp(lerp(1.0, 0.62, smoothstep(0, split, s))[:, None], 1.0, body) * (1 + 0.12 * small)
             piece.looks["colors"] = self.lit(color * np.concatenate([depth, np.full((rows, 1), 0.35)], 1)[..., None], np.append(np.abs(x) < 0.99, False))

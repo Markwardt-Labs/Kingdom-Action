@@ -112,7 +112,7 @@ internal sealed class RebornBeat : IBeat
         // What he came for is still here, and it is not what it was.
         stage.Put(hero, new Vector3(34.2f, -35, -286.1f), Compass.North);
         stage.Look(relic, hero);
-        stage.Film(new Shot(new Vector3(37.4f, -33.9f, -289.1f), new Vector3(34.5f, -34.13f, -286.4f)) { Blend = 0, To = new Vector3(37.25f, -33.9f, -288.95f), Seconds = 9, Fov = 48 });
+        stage.Film(new Shot(new Vector3(37.4f, -33.9f, -289.1f), new Vector3(34.5f, -34.05f, -286.4f)) { Blend = 0, To = new Vector3(37.25f, -33.9f, -288.95f), Seconds = 9, Fov = 52 });
         await stage.Wait(1.2f);
         await stage.Say(hero, "The relic's gone dark. Whatever was in there, it's in me now.", Mood.Calm);
         stage.Put(hero, new Vector3(34, -36, -278.5f), Compass.South);

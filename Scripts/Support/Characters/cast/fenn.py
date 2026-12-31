@@ -3,31 +3,116 @@ import math
 
 import numpy as np
 
+import faces
+import flesh
 import garments as g
 import groom
+import mane
 import men
 import squad
 import surface
+import whiskers
 from cast import soldier
 from finery import chain
 from fitting import press, rigid, thinned
+from skin import curve_distance, spline
 from surface import lerp, smoothstep, sweep, unit
 
 steel, dull, blue, faded, gold, dark = "#9ea3ac", "#6d727b", "#3a5784", "#5f7ba6", "#b08c46", "#2f221a"
 
 
-def make(source, aim):
+def shaped(source, aim):
+    """His body and the bones of his face: that of a man of forty who was handsome at twenty and has only gained by it. A long strong nose that was broken once, eyes that lie deep, high cheekbones and a square chin."""
     p = soldier.body(source, aim, "fenn",
-                     dict(muscle=0.86, weight=0.60, height=0.66, proportions=0.85, age=0.36, details={
+                     dict(muscle=0.86, weight=0.56, height=0.66, proportions=0.85, age=0.10, details={
                          "torso/torso-vshape": 0.55, "torso/torso-scale-horiz": 0.6, "torso/torso-scale-depth": 0.35, "torso/measure-shoulder-dist": 0.6, "arms/upperarm-muscle": 0.5, "arms/upperarm-shoulder-muscle": 0.4, "neck/neck-scale-horiz": 0.8, "neck/neck-scale-depth": 0.4,
-                         "chin/chin-jaw-drop": 0.45, "chin/chin-width": 0.85, "chin/chin-prominent": 0.4, "chin/chin-bones": 0.5, "head/head-square": 0.65, "head/head-rectangular": 0.25, "cheek/cheek-bones": 0.4, "cheek/cheek-volume": -0.1,
-                         "nose/nose-hump": 0.25, "nose/nose-scale-vert": -0.10, "nose/nose-width1": 0.25, "nose/nose-scale-horiz": 0.10, "nose/nose-scale-depth": -0.05,
-                         "eyes/eye-scale": 0.15, "eyes/eye-height2": -0.05, "eyes/eye-eyefold-angle": -0.1, "eyes/eye-bag": 0.2, "eyebrows/eyebrows-trans": -0.30, "forehead/forehead-scale-vert": -0.10, "mouth/mouth-scale-horiz": 0.15}),
-                     dict(skin="#c4875f", stubble=0.8, stubble_color="#4a3426", stubble_grain=0.25, blush=0.08, nose=0.12, liner=0.14, lower_liner=0.1, socket=0.30, lips="#a5634f", lips_amount=0.30, face_cavity=0.9, shade="#8a5034",
-                          brow={**soldier.male_brow("#402a1a", 0.165, 0.06, 0.35), "grain": 0.024, "tail": 0.35}, layers=[squad.wrinkled(0.36, 0.26), men.face_paint(hollow=0.12, shadow=0.32)]),
-                     eyes="#456382", head=1.09, hands=1.12, feet=1.04, tall=1.94, seed=3, sole=0.026, lashes="", mood={"eyebrows-left-down": 0.10, "eyebrows-right-down": 0.10, "eye-left-slit": 0.10, "eye-right-slit": 0.10})
-    men.harden(p, brow=0.9, jaw=0.7, cheeks=0.4, neck=0.8, head=1.02)
+                         "head/head-diamond": 0.25, "forehead/forehead-temple": -0.35, "ears/ear-scale": -0.25,
+                         "chin/chin-height": 0.30, "chin/chin-width": 0.10, "chin/chin-bones": 0.6, "chin/chin-prominent": 0.45, "chin/chin-jaw-drop": 0.25, "cheek/cheek-bones": 0.55, "cheek/cheek-volume": -0.15, "cheek/cheek-inner": -0.15,
+                         "nose/nose-hump": 0.50, "nose/nose-greek": 0.35, "nose/nose-scale-vert": -0.10, "nose/nose-point": -0.05, "nose/nose-width1": 0.25, "nose/nose-width3": -0.15, "nose/nose-scale-depth": 0.10,
+                         "eyes/eye-scale": 0.40, "eyes/eye-height2": 0.15, "eyes/eye-bag": 0.15, "eyebrows/eyebrows-trans": -0.20,
+                         "mouth/mouth-scale-horiz": 0.15, "mouth/mouth-angles": 0.05, "mouth/mouth-upperlip-volume": 0.35, "mouth/mouth-upperlip-height": 0.15, "mouth/mouth-lowerlip-volume": 0.45, "mouth/mouth-lowerlip-height": 0.15}),
+                     dict(skin="#c4875f", stubble=0.34, stubble_color="#4f3423", stubble_grain=0.45, blush=0.10, nose=0.10, flush=0.12, liner=0.30, lower_liner=0.10, socket=0.32, lips="#a5634f", lips_amount=0.32, roughness=0.50, shade="#7c4128",
+                          face_shine=0.45, cavity=0.8, face_cavity=0.6, shine=0.18, matte=0.9, sun=28, hollow=0.3, form=0.9, face_form=1.0, form_shade="#7a5648",
+                          brow=dict(color="#2c1b10", width=0.150, line=[(-0.64, 0.56), (-0.2, 0.65), (0.42, 0.75), (1.02, 0.56)], slant=0.9, grain=0.040, tufts=11, head=0.64, tail=0.42, fade=0.5, amount=0.92),
+                          layers=[weathered, squad.wrinkled(0.42, 0.20), whiskers.shadow("#2e1d0e"), roots, scar, men.lids, men.folds, men.matte]),
+                     eyes=dict(iris="#4f7089", sclera="#c4b8ac"), head=1.05, hands=1.12, feet=1.04, tall=1.94, seed=3, sole=0.026, lashes="", mood={"eyebrows-left-down": 0.05, "eyebrows-right-down": 0.05})
+    p.mouth = faces.Mouth(source, p.h.v, ahead=0.0030)
+    men.harden(p, jaw=0.4, chin=0.4, neck=0.8)
+    skin = flesh.Flesh(p, loose=0)
+    skin.finer(settled=False)
+    face(skin)
+    skin.done()
     p.eye_bones()
+    return p
+
+
+def face(f):
+    """What makes his face his own, on a finer skin than the base mesh has."""
+    skin = f.share("Head")
+    # The brow, from which the forehead runs up smoothly.
+    f.plate([("face", -0.30, 0.42), ("face", 0.30, 0.44), ("face", 0.72, 0.52), ("face", 1.25, 0.58), ("face", 1.75, 0.55), ("face", 2.15, 0.60), ("face", 2.15, 1.00), ("face", 1.30, 1.75), ("face", -0.30, 1.75)], (-0.024, 0.012, 0.009, 0.010, 0.016, -0.026, -0.036, -0.040, -0.001), 0.0032, where=skin)
+    # The jaw muscle, and the jaw down to a square chin.
+    f.plate([("side", -0.80, -2.85), ("side", -1.95, -2.35), ("side", -2.00, -1.05), ("side", -0.95, -1.10)], (0.014, 0.014, -0.022, -0.026), 0.0028, where=skin)
+    f.plate([("face", 0.30, -3.55), ("side", -0.60, -3.05), ("side", -1.60, -2.60), ("side", -1.40, -2.10), ("face", 1.20, -2.60), ("face", 0.40, -2.95)], (0.010, 0.010, -0.016, -0.026, -0.026, -0.016), 0.0022, where=skin, facing=-0.3)
+    f.lay(14)
+    # Cheekbones that run back to the ears, the cheeks drawn in below them, and the temples above.
+    for spot, radii, high in ((("face", 1.20, -0.72), (0.015, 0.009, 0.020), 0.0014), (("side", -0.35, -0.62), (0.018, 0.010, 0.017), 0.0030), (("side", -1.00, -0.50), (0.018, 0.010, 0.018), 0.0024), (("side", -1.65, -0.42), (0.018, 0.009, 0.016), 0.0012),
+                              (("side", -0.55, -1.75), (0.022, 0.015, 0.024), -0.0030), (("side", -0.85, 0.75), (0.022, 0.018, 0.020), -0.0022)):
+        f.lump(spot, radii, high, skin)
+    # The chin is a round ball below a soft dip under the lip.
+    f.furrow([("face", 0.60, -2.68), ("face", 0.30, -2.56), ("face", 0.0, -2.52)], (0.007, 0.010, 0.011), (0.0002, 0.0014, 0.0018), where=skin, power=1.8)
+    f.lump(("face", 0.0, -3.05), (0.022, 0.015, 0.022), 0.0026, skin)
+    f.lay(8)
+    f.furrow([("side", -2.05, -2.60), ("side", -1.10, -3.30), ("side", -0.20, -3.75)], (0.008, 0.013, 0.008), (0.0008, 0.0026, 0.0010), where=f.share("Head", "Neck"))
+    # The years have left a fold beside the nose, which the beard ends.
+    f.furrow([("face", 0.50, -1.35), ("face", 0.78, -1.72), ("face", 0.98, -2.20), ("face", 1.02, -2.50)], (0.005, 0.008, 0.008, 0.006), (0.0004, 0.0010, 0.0008, 0.0001), where=skin)
+    f.lay(8)
+    for upper, lower in ((2.30, 1.40), (1.40, 0.60)):
+        f.bridge(f.m[f.place(("face", 0.0, upper))], f.m[f.place(("face", 0.0, lower))], 0.005, 0.015, 160)
+    broken(f)
+
+
+def broken(f):
+    """His nose was broken once and has healed a little to his left: the only thing about his face that is not alike on both sides."""
+    x, y, z = ((f.base - f.eye * (0, 1, 1)) / f.eye[0]).T
+    much = np.exp(-(x / 0.42) ** 2) * smoothstep(-0.05, 0.35, z) * f.share("Head")
+    f.v[:, 0] += much * (0.0021 * np.exp(-((y + 0.55) / 0.42) ** 2) - 0.0008 * np.exp(-((y + 1.45) / 0.35) ** 2))
+    f.measure()
+
+
+def scar(painter):
+    """A layer for the skin: an old cut that a blade left on his left side, through the brow and, where the lid was spared, on over the cheekbone."""
+    side = smoothstep(0.0, 0.05, painter.x) * painter.front
+    line = spline([(0.62, 1.22), (0.50, 0.86), (0.44, 0.48), (0.46, 0.00), (0.52, -0.52), (0.46, -0.92), (0.30, -1.34)], 60)
+    far, along = curve_distance(painter.u + 0.015 * painter.noise(painter.c.p, 9), painter.v, line)
+    there = side * np.maximum(smoothstep(0.0, 0.06, along) * smoothstep(0.32, 0.26, along), smoothstep(0.63, 0.70, along) * smoothstep(1.0, 0.86, along))
+    painter.tint(np.exp(-(far / 0.085) ** 2) * there * 0.35, "#a8553f")
+    painter.tint(np.exp(-(far / 0.032) ** 2) * there * 0.75, "#e2ab8a")
+    painter.height -= np.exp(-(far / 0.040) ** 2) * there * 0.0009
+
+
+def roots(painter):
+    """A layer for the skin: short hairs along the hairline, or the swept back hair would end like a cap, and the close cropped hair around the ears."""
+    x, high = painter.ax / painter.eye[0], painter.v
+    angle = np.degrees(np.arctan2(painter.ax, painter.z - 0.35))
+    front = np.interp(x, (0.0, 0.35, 0.9, 1.35, 1.65, 1.95, 2.1), (2.42, 2.60, 2.66, 2.45, 2.05, 1.35, 0.80))
+    beside = np.interp(angle, (46, 54, 62, 84, 98, 108, 122, 180), (1.90, 1.00, 0.40, 0.40, 0.10, -0.80, -2.00, -2.40))
+    edge = lerp(front, beside, smoothstep(46, 54, angle))
+    rough = 0.10 * painter.noise(painter.c.p * (34, 6, 6), 1.0)
+    painter.tint(smoothstep(-0.16, 0.14, high - edge + rough) * painter.head * (1 - painter.mask("ears")) * 0.82, "#33210f")
+
+
+def weathered(painter):
+    """A layer for the skin: the pores and the uneven color of a face that has been out in every weather."""
+    p, noise = painter.c.p, painter.noise
+    painter.height += painter.front * (0.00010 * noise(p, 34) + 0.00007 * noise(p, 71))
+    painter.color *= (1 + painter.front * (0.030 * noise(p, 3.4) + 0.022 * noise(p, 26)))[:, None]
+    # A little shade below the eyes, as of one who has the last watch.
+    painter.tint(np.exp(-((painter.u + 0.12) / 0.55) ** 2 - ((painter.v + 0.46) / 0.10) ** 2) * painter.front * 0.20, "#7c4a3a")
+
+
+def make(source, aim):
+    p = shaped(source, aim)
     p.weapon_bones(squad.aslant)
     legs = soldier.trousers(p, "#5b4a3a", bag=0.018, top="hip+0.09", end=0.42, wrinkle=0.012)
     worn = soldier.shirt(p, "#b3a68a", bag=0.019, chest=0.30, sleeve=0.40, slit=False, neck=[(0, "neck-0.045"), (35, "neck-0.022"), (80, "neck+0.006"), (140, "neck+0.018"), (180, "neck+0.016")])
@@ -47,30 +132,67 @@ def make(source, aim):
     press(p, legs, armor, 0.006)
     cloak(p, armor)
     hair(p)
-    groom.beard(p, tones, cheeks=0.10, thick=0.0055, chin=0.0095, long=0.008, lock=0.0085, depth=0.0024, tips=30, tip_length=0.022, seed=5)
+    beard(p)
     g.hold(p, g.sword())
     return p
 
 
-tones = ("#1d120b", "#4a321f", "#8a6a48")
+tones = ("#170e08", "#3d2817", "#6b4c31")
 
 
 def hair(p):
-    """Thick brown hair swept back from the brow, cut short at the sides and the neck."""
-    line = ((0, 2.08), (12, 2.20), (22, 2.16), (30, 1.84), (36, 1.38), (41, 1.02), (45, 0.45), (48, -0.9), (56, -0.95), (59, 0.25), (68, 0.80), (86, 0.80), (97, 0.0), (106, -1.2), (119, -2.4), (150, -2.8), (180, -2.9))
+    """Thick brown hair swept back from the brow: full on top, close at the sides, and over the ears down to the nape. It is grey at the temples, and one lock never stays where he combs it."""
+    line = ((0, 8, 18, 28, 37, 46, 55, 62, 69, 76, 84, 92, 100, 108, 116, 130, 180), (38, 41, 44, 43, 37, 28, 17, 6, -3, 1, 6, 6, 2, -8, -20, -34, -38))
+    m = mane.Mane(p, tones, line, seed=9, cap=0.90)
+    edge = lambda a: float(np.interp(abs(a), *line))
 
-    def comb(q):
-        behind, top = smoothstep(95, 150, q.angle), smoothstep(1.6, 2.9, q.high)
-        sweep = np.stack([q.side * (0.18 + 0.30 * smoothstep(0.0, 0.8, q.across)) * top, 0.55 * smoothstep(2.9, 2.3, q.high) * smoothstep(40, 20, q.angle) - 0.32 * (1 - top), -1.0 + 0 * q.x], 1)
-        return lerp(sweep, np.stack([0.10 * q.side, -1.0 + 0 * q.x, -0.15 + 0 * q.x], 1), (behind * (1 - 0.5 * top))[:, None])
+    def back(t, up, end=1.0):
+        """From the hairline to the nape: t is 0 in the middle, 1 right above the ears and negative on the right."""
+        s, k = np.sign(t) or 1.0, abs(t)
+        a = 66 * k ** 0.92
+        # Full above the brow, where it is combed a little to his right, and close at the sides.
+        full, aside = lerp(1.0, 0.0, smoothstep(0.25, 0.85, k)), -9 * (1 - k)
+        stops = [(s * a, edge(a) - 2, -0.004), (s * a + aside * 0.3, edge(a) + lerp(8, 5, k), lerp(0.004, 0.017, full) + up), (s * lerp(a, 90, 0.42) + aside, lerp(edge(a) + 28, 9, k), lerp(0.005, 0.024, full) + up),
+                 (s * 90, 90 - 80 * k, lerp(0.005, 0.020, full) + up), (s * (180 - 62 * k), 38 - 33 * k, lerp(0.006, 0.012, full) + up * 0.8), (s * (180 - 60 * k), 4 - 14 * k, 0.007 + up * 0.7), (s * (180 - 56 * k), -19 - 4 * k, 0.006 + up * 0.6), (s * (180 - 54 * k), -35 + 4 * k, 0.007 + up * 0.8)]
+        if k < 0.02:
+            stops.pop(3)
+        q = m.over(stops)
+        return q[: int(round(end * (len(q) - 1))) + 1]
 
-    def height(q):
-        top = smoothstep(1.5, 3.0, q.high)
-        front = smoothstep(48, 18, q.angle) * smoothstep(1.95, 2.7, q.high)
-        return 0.0060 + 0.012 * top + 0.015 * front + 0.004 * smoothstep(110, 160, q.angle) * smoothstep(-3.0, 0.5, q.high)
+    # Close to the neck, so that nothing shows below the ends of the rest.
+    m.sheet([m.over([(a, 8, -0.003), (a, -14, 0.004), (a, -38, 0.005)]) for a in (118, 138, 159, 180, 201, 222, 242)], 0.017, 0.008, strand=0.006, rows=20, split=0.55, point=0.40, ragged=0.20, blunt=1.6, dark=0.04, shade=0.70)
+    detail = dict(carve=0.46, hook=0.006, dark=0.045, loose=0.30, root=0.016)
+    # Three coats, each shorter than the one below it, so that their ends lie over each other like feathers.
+    for up, end, shade in ((0.000, 1.0, 0.80), (0.0045, 0.84, 0.92), (0.0090, 0.66, 1.0)):
+        for s in (1, -1):
+            silver(m.sheet([back(s * t, up * 0.5, end) for t in (0.44, 0.58, 0.72, 0.86, 1.0)], 0.017, 0.0085, strand=0.0060, rows=38, split=0.50, point=0.40, ragged=0.16, blunt=1.6, first=0.70, flick=0.003, shade=shade, **detail), 0.80)
+        m.sheet([back(t, up, end) for t in (-0.52, -0.39, -0.26, -0.13, 0.0, 0.13, 0.26, 0.39, 0.52)], 0.027, 0.013, strand=0.0082, rows=46, split=0.52, point=0.34, ragged=0.16, blunt=1.7, first=0.65, wave=0.004, length=0.20, turn=2.0, flick=0.004, shade=shade, **detail)
+    # The lock that falls into his forehead.
+    for a, to, low, up, wide in ((14, -9, 24, 0.024, 0.014), (19, -1, 29, 0.022, 0.011), (8, -15, 30, 0.023, 0.009)):
+        m.lock(m.over([(a + 6, 74, 0.014), (a + 3, 62, up), (a - 2, 52, up + 0.003), (lerp(a, to, 0.55), 44, up - 0.002), (to, low + 8, 0.011), (to + 2, low, 0.005)]), wide, 0.008, start=0.35, point=0.6, segments=24, strand=0.005, carve=0.40, dark=0.02)
+    # Combed hair as short as this gleams less than a mane.
+    m.dulled(0.5)
+    m.h.add()
+    groom.rounded(p, m.h.pieces, 0.45)
 
-    mass = groom.crop(p, tones, line, comb, height, lock=0.013, depth=0.0042, reach=0.085, seed=9)
-    groom.layers(p, mass, groom.swept(p), tones, ((2.45, 9, 58, 0.090, 0.0115, 0.0010), (1.1, 2.3, 22, 0.050, 0.0085, 0.0003), (-2.8, 0.9, 24, 0.042, 0.010, 0.0005)), seed=3)
+
+def silver(pieces, most, seed=4):
+    """Turns some of the locks grey, one more than the other."""
+    r = np.random.default_rng(seed)
+    for piece in pieces:
+        c = piece.looks["colors"]
+        grey = c[:, :3].mean(1, keepdims=True) * np.array([1.55, 1.50, 1.45])
+        c[:, :3] = lerp(c[:, :3], np.clip(grey, 0, 1), most * r.uniform(0.0, 1.0))
+
+
+def beard(p):
+    """A short full beard, kept as well as a camp allows, with some grey beside the chin, and heavy brows."""
+    w = whiskers.Whiskers(p, tones, seed=5)
+    whiskers.trimmed(w)
+    chin = [q for q in w.h.pieces if 0.016 < abs(q.path[0, 0]) < 0.034 and q.path[0, 1] < w.eye[1] - 2.3 * w.size]
+    silver(chin, 0.35)
+    whiskers.brows(w, ((-0.64, 0.57), (-0.20, 0.66), (0.42, 0.76), (1.04, 0.56)), gap=(0.64, 0.68))
+    w.add()
 
 
 def boots(p):
@@ -115,6 +237,15 @@ def breastplate(p):
     spots, normals, _ = p.body.nearest(plate.v)
     plate.v += normals * np.maximum(0.007 - ((plate.v - spots) * normals).sum(1), 0)[:, None] * smoothstep(0, 0.3, even)[:, None]
     plate.smooth(6, 0.5, even)
+    # The skin's mesh is so narrow at the tips of the breast that smoothing leaves a point there, so the plate gets the even curve of what lies around them.
+    moved, by = p.source.target("breast/nipple-point-decr")
+    tip = np.average(np.abs(p.h.v[moved]), axis=0, weights=np.linalg.norm(by, axis=1))
+    for sign in (1, -1):
+        x, y = plate.v[:, 0] * sign - tip[0], plate.v[:, 1] - tip[1]
+        far = np.where(plate.v[:, 2] > p.joint["UpperChest"][2], np.hypot(x, y), 1.0)
+        curve = np.stack([(x / 0.07) ** i * (y / 0.07) ** j for i in range(4) for j in range(4 - i)], 1)
+        ring = (far > 0.030) & (far < 0.070)
+        plate.v[:, 2] = lerp(plate.v[:, 2], curve @ np.linalg.lstsq(curve[ring], plate.v[ring, 2], rcond=None)[0], smoothstep(0.050, 0.032, far))
     rigid(plate, "UpperChest")
     p.trim(plate, width=0.016, thick=0.011, material="steel", color=dull, wear=0.9)
     body = surface.Body(plate.v, plate.f, plate.w)
@@ -169,7 +300,7 @@ def guards(p):
 def cloak(p, armor):
     """A cloak that was once the blue of the king's guard: a thick fold over the shoulders held by a chain, and long behind."""
     path, out = squad.neck_ring(p, -0.118, 0.020, (0.160, 0.158, 0.112), side=0.004, lift=0.036, count=60)
-    squad.scarf(p, blue, (path, out), thick=0.019, wide=2.0, turns=4, deep=2.0, tilt=-24, around=26, seed=4, material="cloth", color2=faded)
+    fold = squad.scarf(p, blue, (path, out), thick=0.019, wide=2.0, turns=4, deep=2.0, tilt=-24, around=26, seed=4, material="cloth", color2=faded)
     ring = squad.neck_ring(p, -0.118, 0.018, (0.160, 0.158, 0.112), side=0.004, lift=0.040, count=96)
     # It hangs over the armor and never through it.
     under = p.limb_body("", "torso_legs")
@@ -187,9 +318,15 @@ def cloak(p, armor):
         p.place(g.disc(0.023, 0.009, material="gold", color=gold, wear=0.8), path[k] + away * 0.026, out=away, lift=0.0, snap=False, w=w)
         pins.append((path[k] + away * 0.034, w))
     (a, wa), (b, wb) = pins
+    cloth = surface.Body(fold.v, fold.f, fold.w)
+    t = np.linspace(0, 1, 25)
     for deep in (0.018, 0.040):
-        line = np.array([lerp(a, b, t) + np.array([0, -deep, 0.012]) * math.sin(math.pi * t) for t in np.linspace(0, 1, 12)])
-        chain(p, line, np.array([lerp(wa, wb, t) for t in np.linspace(0, 1, 12)]), link=0.012, wire=0.0019, material="gold", color=gold)
+        line = np.array([lerp(a, b, x) + np.array([0, -deep, 0.012]) * math.sin(math.pi * x) for x in t])
+        # It lies on the folds of the cloth and never in them.
+        over = np.array([(cloth.outer(q - (0, 0, 0.1), np.array([0, 0, 1.0]), 0.3) or 0.0) - 0.1 + 0.009 for q in line])
+        over = np.maximum(over, 0) * smoothstep(0, 0.08, np.minimum(t, 1 - t))
+        line[:, 2] += np.maximum(mane.even(np.max([np.roll(over, k) for k in (-1, 0, 1)], axis=0), 3), over)
+        chain(p, line, np.array([lerp(wa, wb, x) for x in t]), link=0.012, wire=0.0019, material="gold", color=gold)
 
 
 beats = {"Swing": 0.41, "BlockHit": 0.05, "Point": 0.5, "Fall": (0.09, 0.8, 1.12, 2.95), "LeapCut": 0.86, "SpinCut": (0.52, 0.80), "SlideCut": 0.52, "Riposte": (0.12, 0.42), "Flurry": (0.30, 0.64, 1.02, 1.44), "LockBreak": 0.32, "Flung": (0.06, 0.54), "LastBlow": (0.10, 1.06, 2.52)}

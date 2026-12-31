@@ -2,7 +2,6 @@
 import math
 
 import numpy as np
-from PIL import Image, ImageFilter
 
 import cobbler
 import faces
@@ -14,7 +13,6 @@ import muscles
 import rig
 import surface
 from cast import soldier
-from skin import curve_distance, spline
 from surface import Noise, Piece, catmull, lerp, smoothstep, unit
 
 linen = dict(material="linen", color="#c0ae8e", color2="#8a7454", fade=(0.5, 0.0), wear=0.35, dirt=0.75, light=0.30, shade=(0.50, 0.40, 0.35))
@@ -32,43 +30,6 @@ def sunlit(painter):
     o = painter.occlusion
     if o is not None:
         painter.occlusion = lerp(lerp(o, np.maximum(o, 0.74), smoothstep(0.2, 0.8, limbs)), np.maximum(o, 0.60), smoothstep(0.3, 0.9, trunk) * 0.8)
-
-
-def lids(painter):
-    """A layer for the skin: what an upper lid shows only while it is closed has the color of the skin around it, with a dark line along its edge. It lies folded away when the light is baked, and would be a dark hole at every blink."""
-    source = painter.c.source
-    share, far = np.zeros(len(source.vertices)), np.full(len(source.vertices), 9.0)
-    for side in ("left", "right"):
-        moved, by = source.target(f"expression/units/caucasian/eye-{side}-closure")
-        share[moved] = np.maximum(share[moved], np.linalg.norm(by, axis=1))
-        # Lashes grow from the edge.
-        for lash in source.vertices[source.vertices_of(f"helper-{side[0]}-eyelashes-2")]:
-            far[moved] = np.minimum(far[moved], np.linalg.norm(source.vertices[moved] - lash, axis=1))
-    closing = painter.c.of(share)
-    lid = smoothstep(0.08, 0.40, closing / closing.max())
-    painter.tint(lid * 0.85, "#b2734f")
-    painter.tint(smoothstep(0.35, 0.90, painter.c.of((far < 0.007).astype(float))) * 0.75, "#3a1c12")
-    if painter.occlusion is not None:
-        painter.occlusion = lerp(painter.occlusion, np.maximum(painter.occlusion, 0.85), lid)
-
-
-def folds(painter):
-    """A layer for the skin: where it is folded, no light from behind is caught. The joints of a raised arm turn what lies between arm and chest so far that it would shine all over, in a roar the mouth would glint inside, in its corners and along the folds beside it, and the edges of the lids would be bright lines around the eyes."""
-    far = lambda x, y, z: np.sqrt((painter.ax - x) ** 2 + (painter.y - y) ** 2 + (painter.z - z) ** 2)
-    painter.bare *= 1 - smoothstep(1.25, 0.75, far(1.48, 4.60, 0.30)) * smoothstep(0.55, 0.15, painter.lit)
-    corner = smoothstep(0.10, 0.05, far(0.26, 6.615, 1.43))
-    painter.bare *= 1 - corner
-    # The corners of the mouth never close quite. As dark as the rest of its inside they would be two holes.
-    painter.tint(corner * 0.85, "#a4644b")
-    if painter.occlusion is not None:
-        painter.occlusion = lerp(painter.occlusion, np.maximum(painter.occlusion, 0.72), corner)
-    inside = Image.fromarray((painter.c.sheet(painter.mask("inside-mouth")) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(painter.c.size / 500))
-    painter.bare *= 1 - np.maximum(smoothstep(0.05, 0.35, np.array(inside)[painter.c.filled] / 255), painter.mask("eyelids"))
-    # A throat that shines looks wet.
-    source = painter.c.source
-    painter.bare *= 1 - 0.65 * smoothstep(0.35, 0.85, painter.c.of(source.weights[:, source.bones.index("neck_01")])) * smoothstep(-0.2, 0.3, painter.z)
-    beside, _ = curve_distance(painter.ax / painter.eye[0], painter.v, spline([(0.52, -1.35), (0.82, -1.78), (1.02, -2.25), (1.04, -2.70)]))
-    painter.bare *= 1 - smoothstep(0.34, 0.14, beside) * painter.front
 
 
 def nipples(painter):
@@ -613,15 +574,18 @@ def bangs(m):
 
 def shaped(source, aim):
     """His body with all of its muscles, before anything is worn."""
-    details = {"torso/torso-vshape": 0.1, "torso/measure-waisttohip-dist": 0.3, "legs/upperlegs-height": 0.1, "legs/lowerlegs-height": -1.2, "arms/measure-lowerarm-length": -1.0,
-               "chin/chin-height": 0.42, "chin/chin-width": -0.65, "chin/chin-bones": 0.25, "chin/chin-prominent": 0.3, "chin/chin-cleft": 0.35, "chin/chin-jaw-drop": 0.1, "cheek/cheek-bones": 0.25, "cheek/cheek-volume": -0.15,
-               "eyebrows/eyebrows-trans": -0.7, "eyebrows/eyebrows-angle": -0.28, "nose/nose-width1": 0.7, "nose/nose-width2": 0.2, "nose/nose-point": 0.9, "nose/nose-greek": 0.8, "nose/nose-scale-vert": -0.6, "nose/nose-width3": 0.45, "nose/nose-scale-depth": -0.2, "nose/nose-trans": 0.3,
-               "mouth/mouth-scale-horiz": 0.15, "mouth/mouth-angles": -0.75, "mouth/mouth-upperlip-middle": 0.45, "mouth/mouth-lowerlip-middle": 0.1, "mouth/mouth-laugh-lines": 0.5, "mouth/mouth-lowerlip-volume": 0.9, "mouth/mouth-lowerlip-height": 0.6, "mouth/mouth-upperlip-volume": -0.15, "mouth/mouth-upperlip-height": 0.15, "mouth/mouth-trans": 1.2, "eyes/eye-height2": -0.3, "eyes/eye-scale": -0.05}
-    look = dict(skin="#cf9068", face_shine=0.45, cavity=0.8, face_cavity=0.45, shine=0.18, matte=0.9, sun=28, hollow=0.5, form=1.8, face_form=0.50, form_shade="#7a5648", stubble=0.26, stubble_color="#4a352a", stubble_grain=0.30, roughness=0.48, shade="#7c4128", flush=0.12, blush=0.08, nose=0.10, liner=0.42, lower_liner=0.05, socket=0.50, lips="#a8644e", lips_amount=0.24, side_teeth=0.1,
-                brow=dict(color="#2e1c10", width=0.150, line=[(-0.63, 0.46), (-0.15, 0.53), (0.45, 0.62), (0.94, 0.55)], slant=-0.9, grain=0.050, tufts=11, head=0.70, tail=0.50, fade=1.0, amount=0.90), layers=[veins(0.75), nipples, lids, folds, sunlit])
-    p = soldier.body(source, aim, "champion", dict(muscle=1.15, weight=0.45, height=0.5, proportions=0.65, details=details), look, head=0.96, hands=1.28, feet=1.1, sole=0.024, seed=2, tall=2.0, lashes="", eyes=dict(iris="#50331f", sclera="#a8998c"),
-                     mood={"mouth-compression": 0.35, "eyebrows-left-down": 0.15, "eyebrows-right-down": 0.15})
-    p.mouth = faces.Mouth(source, p.h.v, ahead=0.0070)
+    details = {"torso/torso-vshape": 0.1, "torso/measure-waisttohip-dist": 0.3, "legs/upperlegs-height": 0.1, "legs/lowerlegs-height": -1.2, "arms/measure-upperarm-length": -0.2, "arms/measure-lowerarm-length": -0.2,
+               # The face of the soldier he was, only stronger: his eyes, his long straight nose and his calm mouth over a squarer jaw.
+               "chin/chin-height": 0.35, "chin/chin-width": 0.0, "chin/chin-bones": 0.5, "chin/chin-prominent": 0.35, "chin/chin-cleft": 0.3, "chin/chin-jaw-drop": 0.25, "cheek/cheek-bones": 0.25, "cheek/cheek-volume": 0.1,
+               "eyebrows/eyebrows-trans": -0.1, "eyes/eye-scale": 0.35, "eyes/eye-height2": 0.05, "nose/nose-scale-vert": -0.28, "nose/nose-greek": 0.55, "nose/nose-point": 0.3, "nose/nose-width3": -0.25,
+               "mouth/mouth-angles": 0.05, "mouth/mouth-upperlip-volume": 0.5, "mouth/mouth-upperlip-height": 0.25, "mouth/mouth-lowerlip-volume": 0.45, "mouth/mouth-lowerlip-height": 0.15}
+    look = dict(skin="#cf9068", face_shine=0.45, cavity=0.8, face_cavity=0.45, shine=0.18, matte=0.9, sun=28, hollow=0.5, form=1.8, face_form=0.50, form_shade="#7a5648", stubble=0.32, stubble_color="#4a352a", stubble_grain=0.35, roughness=0.48, shade="#7c4128", flush=0.12, blush=0.14, nose=0.12, liner=0.45, lower_liner=0.10, socket=0.32, lips="#b06a54", lips_amount=0.34, side_teeth=0.1,
+                brow=dict(color="#2e1c10", width=0.150, line=[(-0.66, 0.50), (-0.2, 0.61), (0.40, 0.73), (0.98, 0.60)], slant=0.9, grain=0.040, tufts=11, head=0.60, tail=0.40, fade=0.6, amount=0.92), layers=[veins(0.75), nipples, men.lids, men.folds, men.matte, sunlit])
+    p = soldier.body(source, aim, "champion", dict(muscle=1.15, weight=0.45, height=0.5, proportions=0.65, details=details), look, head=0.96, hands=1.28, feet=1.1, sole=0.024, seed=2, tall=2.0, lashes="", eyes=dict(iris="#6a4526", sclera="#c4b8ac"),
+                     mood={"eyebrows-left-down": 0.05, "eyebrows-right-down": 0.05})
+    p.mouth = faces.Mouth(source, p.h.v, ahead=0.0030)
+    # The relic made him greater than any soldier. All of him is told for two meters (muscles.py) and grows with the file.
+    p.stature = 1.04
     # Shoulders that slope and do not reach too far out, then all of his muscles.
     men.widen(p, aim, -0.012, p.y("waist"), p.y("bust"), lift=-0.024)
     # His shoulders are so heavy that they would shrink when he raises his arms.
@@ -642,6 +606,10 @@ def belt(p):
     p.place(g.buckle(0.092, 0.098, 0.010, color="#a8977c"), b.path[np.argmax(b.path[:, 2])], snap=False, out=(0, 0, 1), w=b.path_w[0])
 
 
+# How long the blade of his sword is, in meters of the game.
+blade = 0.75
+
+
 def make(source, aim):
     p = shaped(source, aim)
     trousers(p)
@@ -651,7 +619,8 @@ def make(source, aim):
     cuffs(p)
     boots(p)
     hair(p, [worn])
-    sword = g.sword(0.74, 0.056, 0.19, 0.125, 0.022)
+    # The sword he had before, which did not grow with him.
+    sword = g.sword(*(size / p.stature for size in (blade, 0.057, 0.198, 0.1375, 0.023)))
     for piece in sword:
         # He does not always hold it the way he is made with it, so it leaves no shade in his palm.
         piece.looks["sways"] = True
@@ -673,22 +642,22 @@ def acts(p, libraries):
     import feats
     import squad
 
-    f = Fighter(p, libraries, 0.795)
+    f = Fighter(p, libraries, blade / p.stature + 0.055)
     rest = f.rest
 
-    # The right foot ahead, his weight on it, hips and shoulders leaning against each other and the chest out. The sword is held low before him in a bent arm, palm up, so that all of the arm shows its strength; the other arm stands off his side with the hand half open.
-    low = 55.0
-    stand = change(rest, slant=low, hips=(-0.012, -0.026, 0.032), turn=(14, 0, 5), spine=(-10, -6, -8), look=(-12, 5, 1), shoulders=(-6, -3),
+    # The right foot ahead, his weight on it, hips and shoulders leaning against each other and the chest out. Both arms hang heavy and clear of his sides: the sword in a closed fist whose back looks outward, the blade low ahead of him, and the other hand half open.
+    low = 48.0
+    stand = change(rest, slant=low, hips=(-0.012, -0.026, 0.032), turn=(14, 0, 5), spine=(-10, -6, -8), look=(-12, -1, 1), shoulders=(-6, -3),
                    left_foot=dict(at=(0.060, -0.080), yaw=27), right_foot=dict(at=(-0.052, 0.095), yaw=-20))
-    stand["shaft"] = squad.low_guard(f, stand, upper=(12, 4), lower=(-20, 62), drop=36.0, roll=66.0, slant=low)
-    stand["left"] = squad.resting_hand(f, stand, upper=(38, -17), lower=(13, 10), turned=24.0)
+    stand["shaft"] = squad.stood_easy(f, stand, out=16.0, ahead=6.0, bend=26.0, turned=-26.0, slant=low, ease=8.0, pole=(-0.6, 0.0, -1))
+    stand["left"] = squad.resting_hand(f, stand, upper=(33, -7), lower=(12, 16), turned=14.0)
 
     def idle(t, q):
         q = breathe(q, t, 4.6 / 2, 1.5, 0.0)
         a = wave(t, 4.6)
         q = nudge(q, hips=(0.005 * a, 0, 0), turn=(1.5 * a, 0, -1.0 * a), look=(9 * wave(t, 4.6, 0.12) + 4 * wave(t, 4.6, 0.3, 2), 1.5 * a, 0), left=(0, 0.004 * wave(t, 4.6, 0.1, 2), 0))
-        # Now and then the loose fist lets the blade swing.
-        return change(q, weapon_r=(0, 10 * bump(t, 2.0, 3.6) * wave(t, 0.8), 0))
+        # Now and then the fist lets the blade swing a little.
+        return change(q, weapon_r=(0, 4 * bump(t, 2.0, 3.6) * wave(t, 0.8), 0))
     f.loop("Idle", 4.6, stand, tune=idle)
     stand = f.settled(stand)
 
@@ -787,8 +756,8 @@ def acts(p, libraries):
     thrown = change(guard, hips=(0, -0.10, -0.055), turn=(-28, -4, 0), spine=(4, -8, 0), look=(0, 2, 0), shaft=dict(at=(-0.150, 0.745, 0.205), along=(0.93, 0.34, -0.06)), left=dict(at=(0.092, 0.75, 0.175)), left_foot=dict(pitch=-12))
     f.blow("BlockHit", [(0, guard), (0.055, thrown, "snap"), (0.12, change(thrown, hips=(0, -0.105, -0.06))), (0.35, guard)], hips=0, spine=0, look=0, tune=lambda t, q: nudge(q, shaft=(0, 0.006 * shake(t, 0.055), 0), left=(0, 0.006 * shake(t, 0.055), 0)))
 
-    # From a ledge 2.35 m up and 0.35 m ahead, the sword lying on it under the right hand.
-    ledge, ahead = 2.35 / f.tall, 0.35 / f.tall
+    # From a ledge 2.45 m up and 0.385 m ahead, the sword lying on it under the right hand.
+    ledge, ahead = 2.45 / f.height, 0.385 / f.height
     hang = change(rest, hips=(0.0, 0.012, 0.012), turn=(0, 3, 0), spine=(0, -4, 0), look=(0, -34, 0), shoulders=(16, 16),
                   shaft=dict(at=(-0.150, ledge + 0.006, ahead + 0.004), along=(-0.97, 0.03, 0.22), edge=(0.2, 0.2, 0.95), on="world", right_pole=(-0.8, -0.5, 0.1)),
                   left=hand("Left", (0.150, ledge - 0.006, ahead - 0.052), (0.02, 0.30, 0.95), (0, -0.95, 0.30), pole=(0.8, -0.5, 0.1), grip=0.62, on="world"),
@@ -863,7 +832,7 @@ def acts(p, libraries):
     f.blow("Plant", [(0, change(stand_world, shaft=dict(left=0.085))), (0.24, turned_up, "flow"), (0.46, aloft), (0.64, driven, "snap"), (0.72, change(driven, hips=(0, -0.266, -0.035), spine=(2, 27, 0), look=(0, 30, 0))), (1.6, change(driven, look=(0, 30, 0), spine=(2, 22, 0)))], hips=0.0, spine=0.0, look=0.0, tune=lambda t, q: nudge(q, spine=(0, shake(t, 0.65, 2.5), 0)))
 
     # By the fire, on a log, the sword leaning in his hand.
-    seat = 0.42 / f.tall
+    seat = 0.42 / f.height
     sit = change(rest, hips=(0.0, -0.30, -0.13), turn=(0, 8, 0), spine=(0, 34, 0), look=(0, 14, 0), shoulders=(-2, -2),
                  left=dict(at=(0.045, 0.262, 0.215), pole=(1, -0.1, -0.5), fingers=(-0.35, -0.75, 0.55), thumb=(-0.4, 0.4, 0.75), grip=0.4, on="world"),
                  shaft=dict(at=(-0.055, 0.300, 0.235), along=(-0.10, -0.76, 0.64), edge=(0, -0.64, -0.76), on="world", right_pole=(-1, -0.1, -0.5)),

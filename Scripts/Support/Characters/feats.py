@@ -35,11 +35,11 @@ def leaping(time):
 
 def going(f, way, steps):
     """A tune that carries the feet over the ground while the body is moved by the game. Steps have places in meters."""
-    row = [(foot, start, end, *(tuple(x / f.tall for x in place) for place in (a, b)), *more) for foot, start, end, a, b, *more in steps]
+    row = [(foot, start, end, *(tuple(x / f.height for x in place) for place in (a, b)), *more) for foot, start, end, a, b, *more in steps]
 
     def run(time, pose):
         pose = f.walked(time, pose, row)
-        back = way(time) / f.tall
+        back = way(time) / f.height
         return change(pose, left_foot=dict(at=(pose["left_foot"]["at"][0], pose["left_foot"]["at"][1] - back)), right_foot=dict(at=(pose["right_foot"]["at"][0], pose["right_foot"]["at"][1] - back)))
     return run
 
@@ -50,7 +50,7 @@ def foot(x, z, yaw=0, lift=0.0, pitch=0, pole=(0, 0, 1)):
 
 def breaks(f, arms, ready, stand):
     """DoorSmash and PeerDown."""
-    tall = f.tall
+    tall = f.height
     (lx, lz), (rx, rz) = ready["left_foot"]["at"], ready["right_foot"]["at"]
     ly, ry = ready["left_foot"]["yaw"], ready["right_foot"]["yaw"]
     # The left shoulder goes first, the arm folded before the ribs and the sword far behind.
@@ -82,7 +82,7 @@ def breaks(f, arms, ready, stand):
 
 def flies(f, arms, ready):
     """Brace, LeapOut, Freefall, DiveDown and HeroLand."""
-    tall = f.tall
+    tall = f.height
     (lx, lz), (rx, rz) = ready["left_foot"]["at"], ready["right_foot"]["at"]
     ly, ry = ready["left_foot"]["yaw"], ready["right_foot"]["yaw"]
     # Everything shakes. He looks back over his left shoulder at what is coming.
@@ -183,7 +183,7 @@ def marvels(f, arms, stand):
 
 def buries(f, stand):
     """CarryStone, CarryWalk and SetStone, with a slab 1.2 m high, 0.62 m wide and 0.2 m thick between his palms."""
-    tall = f.tall
+    tall = f.height
     plain = {k: v for k, v in stand.items() if k not in ("limbs", "shaft", "clasp")}
     side = 0.31
     # The wrists lie behind the slab and the fingers around its edges. Places are meters.

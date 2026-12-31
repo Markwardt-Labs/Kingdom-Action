@@ -20,4 +20,4 @@ Health appears when it changes and fades when nothing happens. Hints stay until 
 
 ## The stand
 
-`HallStage` is the pedestal in the gatehall that both the hall of heroes and the maker of the hero use. It turns the body and not the camera, so the light stays where it flatters. Going nearer moves the picture from the middle of the body to the head, wherever the head is.
+`HallStage` is the pedestal in the gatehall that both the hall of heroes and the maker of the hero use. It turns the body and not the camera, so the light stays where it flatters. Going nearer moves the picture from the middle of the body to the head, wherever the head is. Everybody fills the picture, except that both bodies of the hero are seen from equally far away, so that one sees how much he has grown.
