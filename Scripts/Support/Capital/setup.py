@@ -34,7 +34,7 @@ def materials():
         lines = [f"shader_parameter/{k} = {other.text(v, externals)}" for k, v in values.items()]
         out = ['[gd_resource type="ShaderMaterial" format=3]', "", f'[ext_resource type="Shader" path="res://Shaders/{shader}.gdshader" id="1"]']
         out += [f'[ext_resource type="Texture2D" path="{p}" id="{i + 2}"]' for i, p in enumerate(externals)]
-        out += ["", "[resource]", "render_priority = 0", 'shader = ExtResource("1")'] + lines
+        out += ["", "[resource]", f"render_priority = {-1 if shader == 'CapitalWater' else 0}", 'shader = ExtResource("1")'] + lines
         with open(os.path.join(OUT, "Materials", name + ".tres"), "w") as file:
             file.write("\n".join(out) + "\n")
 

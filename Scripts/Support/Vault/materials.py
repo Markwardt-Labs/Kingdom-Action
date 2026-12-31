@@ -105,12 +105,17 @@ def text(value, externals):
     return f"{float(value):g}" if not float(value).is_integer() else f"{float(value):.1f}"
 
 
+# Solid surfaces that Godot still draws with what one can see through (smoothed cut-out edges, water). They have to come first,
+# or a patch behind a flame is painted over it.
+BENEATH = {"LevelMeadow", "LevelWater"}
+
+
 def write(name, shader, values):
     externals = []
     lines = [f"shader_parameter/{k} = {text(v, externals)}" for k, v in values.items()]
     out = ['[gd_resource type="ShaderMaterial" format=3]', "", f'[ext_resource type="Shader" path="{S}{shader}.gdshader" id="1"]']
     out += [f'[ext_resource type="Texture2D" path="{p}" id="{i + 2}"]' for i, p in enumerate(externals)]
-    out += ["", "[resource]", "render_priority = 0", 'shader = ExtResource("1")'] + lines
+    out += ["", "[resource]", f"render_priority = {-1 if shader in BENEATH else 0}", 'shader = ExtResource("1")'] + lines
     os.makedirs(os.path.join(VAULT, "Materials"), exist_ok=True)
     with open(os.path.join(VAULT, "Materials", name + ".tres"), "w") as file:
         file.write("\n".join(out) + "\n")

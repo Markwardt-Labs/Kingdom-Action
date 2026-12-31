@@ -12,10 +12,11 @@ instance uniform float strength = 1.0;
 
 varying float far;
 
+// Of whole numbers and exact: in fractions, neighboring cells disagree about their shared corner and leave straight edges.
 float hash(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
+	uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u);
+	uint n = (q.x ^ q.y) * 1597334673u;
+	return float(n >> 8u) / 16777216.0;
 }
 
 float noise(vec2 p) {

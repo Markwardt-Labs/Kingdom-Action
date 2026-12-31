@@ -30,6 +30,8 @@ It is sown in layers: a dense lawn, and over it drifts of arching grass, plumes,
 
 Ground and grass take their color from the same function (`LevelGrowth.gdshaderinc`), so the one goes over into the other, and each plant has the baked shade of the ground under it. The wind is the one that moves the leaves. Blades bend away from the feet of whoever stands in them (`VaultShell.Tread`). Lower effects draw fewer plants; since those of a tile come in no order, any share of them covers it evenly.
 
+The smoothed edges of the blades make the engine draw the meadow among the see-through things, sorted by distance, as water is too. Both have a lower render priority than every effect, or a patch behind a flame or a puff of smoke could be painted over it.
+
 ## The capital
 
 `Capital` is Highcrown under siege with the whole valley around it, a stand-in with little detail until the real city is built. It is part of the world outside the temple: seen over the fire of the camp, from the path, and from the opening above the doors. One unit of its model is four meters, and it is turned so that its gate faces the camp. The opening flies out to it and back, so the picture never has to change to another place. By day only the value `morning` of its materials differs. The sky is that of the world, and the shaders let the land go over into the color of its horizon.
