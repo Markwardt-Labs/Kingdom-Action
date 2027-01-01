@@ -631,6 +631,33 @@ def make(source, aim):
 beats = {"Heavy1": 0.45, "Heavy2": 0.6, "AirLight": 0.18, "PlungeLand": 0.07, "BlockHit": 0.05, "Roar": (0.13, 1.35), "Hands": 2.1, "Heave": (0.7, 3.0), "Plant": 0.64, "DoorSmash": 0.62, "LeapOut": 0.34, "HeroLand": 0.05, "PatDown": (0.42, 0.76, 1.13, 1.36), "SetStone": (0.95, 1.55)}
 
 
+def seated(f):
+    """Rest: alone by the fire, heavy on both elbows, with hands that hang between his knees. He looks into the flames, and now and then at the hands that are not his."""
+    import squad
+    from act import breathe, change
+    from fights import nudge
+    from gestures import bump
+    from moves import wave
+    from seats import Seat
+
+    seat = Seat(f, top=0.42, behind=0.20)
+    sit = seat.sat(turn=(2, 13, -1), spine=(-4, 33, -2), look=(2, 15, 2), shoulders=(0, 2), left_foot=seat.foot(0.205, 0.37, 18, knee=0.20), right_foot=seat.foot(-0.195, 0.26, -20, 8, knee=-0.24))
+
+    def lean(q, open_hand=0.0):
+        q = seat.rested(q, "Left", inward=(0.085,), droop=6, hang=36 - 22 * open_hand, curl=6, palm=34 + 70 * open_hand, grip=0.42 - 0.16 * open_hand)
+        return seat.rested(q, "Right", inward=(0.110,), droop=10, hang=46, curl=4, palm=30, grip=0.48)
+    sit = lean(sit)
+    hands = change(sit, spine=(-2, 35, -1), look=(7, 31, 4), shoulders=(-2, 0))
+    up = change(sit, spine=(-5, 29, -2), look=(-16, 2, -2), shoulders=(3, 5))
+    keys = [(0, sit, "flow"), (4.0, sit, "hold"), (5.4, hands, "hold"), (8.6, change(hands, look=(6, 33, 5)), "hold"), (10.2, up, "hold"), (12.6, change(up, look=(-12, 4, -2)), "hold"), (14.4, sit, "hold"), (16, sit, "flow")]
+
+    def brooding(t, q):
+        q = breathe(q, t, 4.0, 1.8)
+        q = nudge(q, turn=(0, 0, 0.6 * wave(t, 16.0, 0.2)), spine=(0.9 * wave(t, 8.0), -2 * bump(t, 9.0, 11.0), 0), look=(3 * wave(t, 8.0, 0.1), 2 * wave(t, 8.0, 0.35), 1.5 * wave(t, 8.0)))
+        return lean(q, bump(t, 4.9, 9.2, 0.25))
+    f.add("Rest", 16.0, squad.round_of(keys), tune=brooding)
+
+
 def acts(p, libraries):
     """How he moves since the change: heavy, sure and strong, with a sword that weighs nothing."""
     from act import breathe, change, rotation
@@ -831,18 +858,7 @@ def acts(p, libraries):
     driven = change(knelt, hips=(0.0, -0.255, -0.035), spine=(2, 20, 0), look=(0, 22, 0))
     f.blow("Plant", [(0, change(stand_world, shaft=dict(left=0.085))), (0.24, turned_up, "flow"), (0.46, aloft), (0.64, driven, "snap"), (0.72, change(driven, hips=(0, -0.266, -0.035), spine=(2, 27, 0), look=(0, 30, 0))), (1.6, change(driven, look=(0, 30, 0), spine=(2, 22, 0)))], hips=0.0, spine=0.0, look=0.0, tune=lambda t, q: nudge(q, spine=(0, shake(t, 0.65, 2.5), 0)))
 
-    # By the fire, on a log, the sword leaning in his hand.
-    seat = 0.42 / f.height
-    sit = change(rest, hips=(0.0, -0.30, -0.13), turn=(0, 8, 0), spine=(0, 34, 0), look=(0, 14, 0), shoulders=(-2, -2),
-                 left=dict(at=(0.045, 0.262, 0.215), pole=(1, -0.1, -0.5), fingers=(-0.35, -0.75, 0.55), thumb=(-0.4, 0.4, 0.75), grip=0.4, on="world"),
-                 shaft=dict(at=(-0.055, 0.300, 0.235), along=(-0.10, -0.76, 0.64), edge=(0, -0.64, -0.76), on="world", right_pole=(-1, -0.1, -0.5)),
-                 left_foot=dict(at=(0.115, 0.125), yaw=16, pole=(0.45, 0, 1)), right_foot=dict(at=(-0.12, 0.085), yaw=-18, pole=(-0.45, 0, 1)))
-    sit = f.settled(f.lying(sit, seat, ("seat",)))
-
-    def by_fire(t, q):
-        q = breathe(q, t, 4.0, 1.6)
-        return nudge(q, look=(5 * wave(t, 8.0, 0.1), 3 * wave(t, 8.0, 0.35), 2 * wave(t, 8.0)), spine=(1.0 * wave(t, 8.0), 0, 0), left=(0, 0.003 * wave(t, 8.0, 0.2, 2), 0))
-    f.add("Rest", 8.0, sit, tune=by_fire)
+    seated(f)
     feats.perform(f, Limbs(f), f.settled({**ready, "clasp": 0.0}), stand)
     p.clips = f.clips
     # Where he spreads or raises his arms the edge of the chest would stand before them like the rim of a breastplate.

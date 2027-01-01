@@ -138,7 +138,10 @@ internal sealed class FallBeat : IBeat
         stage.Film(portrait.Beyond(seat) with { Blend = 5.5f });
         await stage.Wait(5.6f);
         stage.Film(portrait.Back(seat, 3.5f));
-        await stage.Wait(2.4f);
+        await stage.Wait(1);
+        // Face up when the eye comes to him, down at his hand while he says that he is no hero.
+        hero.Figure.Motion.Rewind();
+        await stage.Wait(1.4f);
         await stage.Narrate($"And me? I'm {stage.HeroName}. Just a soldier. I'm no captain, and I'm definitely no hero. On a good day, I'm decent with a sword.");
         stage.Film(new Shot(hearth + new Vector3(-1.95f, 2.1f, -5.3f), hearth + new Vector3(0, 0.95f, 0.3f)) { To = hearth + new Vector3(-1.6f, 1.95f, -4.5f), Seconds = 9, Fov = 40 });
         await stage.Narrate("But tonight I'm with Ser Aldous Fenn, the best knight we have left. The king sent him on a secret mission, and it might just win us the war.");

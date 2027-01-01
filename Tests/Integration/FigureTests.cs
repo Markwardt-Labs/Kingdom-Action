@@ -11,12 +11,12 @@ internal sealed class FigureTests(Node testScene) : TestClass(testScene)
         [CastId.Headsman] = ["Plummet", "Crash", "Slam", "Whirl", "LeapSlam", "Kick", "Lock", "LockBroken", "KneeHit", "HelmHit", "Laugh", "Execute", "Pound"],
         [CastId.Rusher] = ["Scale", "Mount", "JumpDown", "Plunge", "PlungeLand", "Pounce", "Swept"],
         [CastId.Thrower] = ["Scale", "Mount", "JumpDown", "Plunge", "PlungeLand", "Swept"],
-        [CastId.Hob] = ["Hooked"],
+        [CastId.Hob] = ["Hooked", "Sit", "SitTalk"],
         [CastId.Wat] = ["Kindle", "KegStand"],
         [CastId.Jory] = ["Strain", "HeaveBreak"],
         [CastId.Tam] = ["Strain", "HeaveBreak", "LegHurt"],
-        [CastId.Soldier] = ["Lifted"],
-        [CastId.Champion] = ["DoorSmash", "PeerDown", "Brace", "LeapOut", "Freefall", "DiveDown", "HeroLand", "PatDown", "CarryStone", "CarryWalk", "SetStone", "Lifted"]
+        [CastId.Soldier] = ["Lifted", "Sit", "SitTalk"],
+        [CastId.Champion] = ["DoorSmash", "PeerDown", "Brace", "LeapOut", "Freefall", "DiveDown", "HeroLand", "PatDown", "CarryStone", "CarryWalk", "SetStone", "Lifted", "Rest"]
     };
     private Playhouse house = null!;
 

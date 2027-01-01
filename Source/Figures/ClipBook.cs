@@ -8,6 +8,7 @@ internal sealed class ClipBook
         "Idle", "Ready", "Walk", "Run", "Sprint", "Talk", "Block", "Airborne", "Hang", "Sit", "SitTalk", "Kneel", "Stand", "Lie", "Sleep", "Rally", "Push", "Back", "Rest", "Struggle", "Crouch", "FoldArms", "Prowl", "Shamble", "Guard", "Vigil", "Plead", "Lift", "Cower", "Dead", "Hurt", "Limp", "Dying", "Lifted", "Plunge", "GuardWalk", "Stagger", "Hold", "Forge", "Pet", "Reach", "Overrun",
         "Lock", "Plummet", "Pound", "Scale", "Swept", "Brace", "Freefall", "DiveDown", "CarryStone", "CarryWalk", "KegStand", "LegHurt", "Strain"
     ];
+    private readonly HashSet<string> bare = ["Hands", "Heave", "Rest", "Sit", "SitTalk", "PatDown", "CarryStone", "CarryWalk", "SetStone", "Strain", "HeaveBreak"];
     private readonly Dictionary<string, string> titles = new()
     {
         ["Hit"] = "Struck",
@@ -71,6 +72,12 @@ internal sealed class ClipBook
     /// <returns>Whether it does.</returns>
     public bool IsLoop(string name)
         => loops.Contains(name);
+
+    /// <summary>Whether whoever performs a clip has put the weapon away for it.</summary>
+    /// <param name="name">The clip.</param>
+    /// <returns>Whether the hands are empty.</returns>
+    public bool IsBare(string name)
+        => bare.Contains(name);
 
     /// <summary>Names a clip for the player.</summary>
     /// <param name="name">The clip.</param>

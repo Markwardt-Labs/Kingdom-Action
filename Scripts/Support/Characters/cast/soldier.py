@@ -264,6 +264,48 @@ def guard(f, pose, length=1.6, hit=0.4, fear=0.0, push=1.0):
            tune=lambda t, q: nudge(q, shaft=(0, 0.007 * shake(t, 0.055), 0)))
 
 
+def seated(f):
+    """Sit and SitTalk: on a log by the fire after a long day, leaning on one elbow with the other hand on his knee. He looks up at whoever is there, down at his hand, over at the others, and rubs his neck."""
+    from act import breathe, change
+    from fights import nudge
+    from gestures import bump, hand
+    from moves import respace, wave
+    from seats import Seat
+
+    seat = Seat(f)
+    sit = seat.sat(turn=(-5, 6, 2), spine=(7, 27, 5), look=(0, 3, -3), shoulders=(0, -6), left_foot=seat.foot(0.145, 0.43, 13, knee=0.14), right_foot=seat.foot(-0.125, 0.185, -14, 16, knee=-0.24))
+    lean = lambda q, hang=42.0, grip=0.34, curl=10.0: seat.rested(q, "Left", inward=14, droop=3, hang=hang, curl=curl, palm=22, grip=grip)
+    sit = lean(sit)
+    hip, knee = seat.spot(sit, "RightUpperLeg"), seat.spot(sit, "RightLowerLeg")
+    braced = lambda along, fingers: hand("Right", tuple(hip + (knee - hip) * along + (-0.012, 0.075, 0)), fingers, (0.10, -1, 0.05), pole=(-0.90, -0.25, -0.55), grip=0.2, on="world", point=0.0, thumb_grip=1.0)
+    sit["right"] = braced(0.66, (0.38, -0.25, 0.88))
+    sit = f.touching(sit, "legs", "Right", toward=(0, -1, 0), deep=0.003, grips=(0.05, 0.45))
+
+    # Down at the hand that held a sword all day, with a sigh.
+    down = change(sit, spine=(5, 29, 5), look=(9, 30, 1), shoulders=(-3, -8))
+    aside = change(sit, spine=(0, 26, 4), look=(-36, 4, -5), shoulders=(0, -4))
+    weary = change(sit, spine=(2, 30, 2), turn=(-5, 7, 1), look=(5, 29, 7), shoulders=(0, 5))
+    rub = f.touching(change(weary, right=hand("Right", (-0.085, 0.845, -0.040), (0.75, -0.10, -0.55), (0.45, -0.25, 0.85), pole=(-0.75, 0.35, 0.60), grip=0.3, head=1.0)), "head", "Right", deep=0.004, grips=(0.15, 0.55))
+    rubbing = {**rub, "right": {**rub["right"], **respace(f.who, rub, "Right", "world")}}
+    lifted = change(weary, spine=(4, 29, 4), look=(2, 18, 2), right=hand("Right", tuple(seat.spot(sit, "RightHand") + (-0.050, 0.165, 0.0)), (0.45, 0.75, -0.25), (0.80, -0.35, -0.30), pole=(-0.60, -0.80, 0.05), grip=0.42, on="world"))
+    keys = [(0, sit, "flow"), (3.6, sit, "hold"), (4.8, down, "flow"), (7.4, change(down, look=(8, 32, 1)), "hold"), (8.8, sit, "flow"), (9.8, aside, "hold"), (11.3, change(aside, look=(-32, 5, -4)), "hold"),
+            (12.8, lifted, "flow"), (13.9, rubbing, "hold"), (16.2, change(rubbing, look=(1, 29, 9)), "hold"), (17.3, lifted, "flow"), (18.8, sit, "hold"), (20, sit, "flow")]
+
+    def easy(t, q):
+        q = breathe(q, t, 4.0, 1.5)
+        sigh, flex, rubs = bump(t, 4.9, 7.0, 0.4), bump(t, 5.4, 6.1, 0.4) + bump(t, 6.2, 7.0, 0.4), bump(t, 13.8, 16.3, 0.12)
+        q = nudge(q, turn=(0, 0, 0.8 * wave(t, 20.0, 0.2, 3)), spine=(1.2 * wave(t, 10.0, 0.3), -2.5 * sigh, 0), look=(3 * wave(t, 10.0, 0.1), 1.6 * wave(t, 6.66667, 0.4), 1.4 * wave(t, 10.0, 0.6)), right=(0.008 * rubs * wave(t, 1.0), 0.010 * rubs * wave(t, 1.0, 0.25), 0))
+        return lean(q, 42 - 12 * flex, 0.34 + 0.45 * flex - 0.10 * bump(t, 9.0, 12.0), 10 + 3 * wave(t, 5.0))
+    f.add("Sit", 20.0, squad.round_of(keys), tune=easy)
+
+    # Sitting he talks with the hand that has nothing to lean on.
+    open_hand = lambda x, y, z, out=-0.20: hand("Right", tuple(seat.spot(sit, "RightHand") + (x, y, z)), (out, 0.25, 0.92), (0.35, 0.92, 0.0), pole=(-0.9, -0.5, -0.3), grip=0.18, on="world", point=0.0, thumb_grip=1.0)
+    squad.talking(f, "SitTalk", 4.0, sit, [(0.50, dict(right=open_hand(0.010, 0.075, 0.035), look=(-4, 3, -4), spine=(4, 23, 3)), "flow"), (0.90, dict(right=open_hand(-0.030, 0.085, 0.050, -0.35), look=(-7, 7, -6), spine=(3, 25, 3), shoulders=(1, -1)), "hold"),
+                                           (1.50, dict(right=open_hand(0.030, 0.090, 0.045, 0.0), look=(4, 3, 0), spine=(8, 23, 5)), "flow"), (2.00, dict(right=open_hand(0.000, 0.060, 0.045, -0.15), look=(5, 9, 1), spine=(8, 26, 5)), "flow"),
+                                           (2.60, dict(right=open_hand(-0.035, 0.080, 0.030, -0.40), look=(-3, 4, -5), spine=(4, 24, 4), shoulders=(2, 0)), "flow"), (3.20, dict(right=open_hand(-0.010, 0.045, 0.010, 0.1), look=(-1, 7, -3)), "flow")],
+                  tune=lambda t, q: lean(breathe(q, t, 2.0, 1.3)))
+
+
 def acts(p, libraries):
     """How he moved before the change: tired, wary, and with a sword he never learned to like."""
     from act import breathe, change
@@ -285,7 +327,7 @@ def acts(p, libraries):
         sigh = bump(t, 1.8, 3.2, 0.5)
         return nudge(q, hips=(0.008 * wave(t, 5.0, 0.6), -0.003 * sigh, 0), turn=(2 * wave(t, 5.0, 0.9), 0, 1.2 * wave(t, 5.0, 0.6)), spine=(9 * left - 9 * right, 3 * sigh, 0), look=(34 * left - 30 * right, -4 * left + 3 * right + 3 * sigh, 3 * left - 3 * right), left=(0, 0.004 * wave(t, 5.0, 0.2, 2), 0))
     f.add("Idle", 5.0, stand, tune=idle)
-    squad.on_a_log(f)
+    seated(f)
 
     # He talks with the empty hand, and never far from himself.
     open_hand = lambda x, y, z=0.190: hand("Left", (x, y, z), (0.30, 0.12, 0.92), (-0.40, 0.90, 0.05), pole=(0.7, -0.8, -0.4), grip=0.14)

@@ -250,39 +250,3 @@ def talking(f, name, length, stand, marks, tune=None):
     stand = f.settled(stand)
     keys = [(0, stand, "flow")] + [(t, change(stand, **more), how) for t, more, how in marks] + [(length, stand, "flow")]
     f.add(name, length, round_of(keys), tune=tune)
-
-
-def on_a_log(f, top=0.44, behind=0.17):
-    """Sit: on a log of a certain height, the soles on the ground and the hands resting on his thighs. His hips are that far behind the middle of the clip that the game has them over the middle of the log. All in meters as he stands in the game."""
-    import rig
-    from act import I, breathe, change
-    from fights import nudge
-    from gestures import hand
-    from moves import wave
-
-    share = lambda meters: meters / f.height
-    foot = lambda s: dict(at=(share(0.135 * s), share(0.29)), yaw=13 * s, pole=(0.28 * s, 0, 1))
-    sit = change(f.rest, hips=(0.0, share(-0.40), share(-behind)), turn=(0, -6, 0), spine=(0, 13, 0), look=(0, 3, 0), shoulders=(-3, -3), left_foot=foot(1), right_foot=foot(-1))
-
-    # Down or up until what he sits on is exactly as high as the log: only the skin over it counts, not the thighs that reach out in front.
-    order, w, local = f.cloud("seat", 2400)
-    for _ in range(3):
-        D, root = f.who.solve(sit)
-        spots, turns = f.who.spots(D, root), np.stack(D[:len(rig.names)])
-        placed = ((np.einsum("nkij,nkj->nki", turns[order], local) + spots[order]) * w[..., None]).sum(1)
-        low = placed[placed[:, 2] < root[2] + share(0.10) * f.who.tall][:, 1].min()
-        x, y, z = sit["hips"]
-        sit = change(sit, hips=(x, y - low / f.who.tall + share(top), z))
-
-    D, root = f.who.solve(sit)
-    spots = f.who.spots(D, root)
-    for side, s in (("Left", 1), ("Right", -1)):
-        hip, knee = spots[I[f"{side}UpperLeg"]], spots[I[f"{side}LowerLeg"]]
-        wrist = (hip + (knee - hip) * 0.46) / f.who.tall + (0, share(0.13), 0)
-        sit[side.lower()] = hand(side, tuple(wrist), (-0.20 * s, -0.20, 0.96), (0, -1, 0.15), pole=(0.35 * s, -0.2, -0.95), grip=0.2, on="world", point=0.0, thumb_grip=1.0)
-        sit = f.touching(sit, "legs", side, toward=(0, -1, 0), deep=0.002, grips=(0.02, 0.4))
-
-    def easy(t, q):
-        q = breathe(q, t, 4.0, 1.1)
-        return nudge(q, spine=(0.8 * wave(t, 8.0), 0, 0), look=(3 * wave(t, 8.0, 0.1), 1.5 * wave(t, 8.0, 0.35), 1.2 * wave(t, 8.0)))
-    f.add("Sit", 8.0, sit, tune=easy)

@@ -58,6 +58,45 @@ def muffler(p):
 beats = {"Swing": 0.41, "BlockHit": 0.05, "Fall": (0.09, 0.42, 1.8), "Hooked": (0.29, 1.92)}
 
 
+def seated(f):
+    """Sit and SitTalk: bent over his own hands, which he cannot leave alone, with his knees together and a heel that will not stay down."""
+    from act import breathe, change
+    from fights import nudge, tremble
+    from gestures import bump, hand
+    from moves import wave
+    from seats import Seat
+
+    seat = Seat(f)
+    sit = seat.sat(turn=(3, 4, 0), spine=(-3, 26, 0), look=(-2, 5, 4), shoulders=(12, 11), left_foot=seat.foot(0.110, 0.33, -10, knee=0.02), right_foot=seat.foot(-0.105, 0.27, 6, 20, knee=-0.03))
+
+    def lean(q, rub=0.0, both=True):
+        # The right hand lies over the left and rubs along it.
+        left = q["left"]
+        q = seat.rested(q, "Left", inward=(0.055,), droop=2, hang=14, curl=50, palm=12, grip=0.45 + 0.10 * rub)
+        x, y, z = q["left"]["at"]
+        q["right"] = hand("Right", (x - seat.share(0.118 - 0.008 * rub), y + seat.share(0.034), z + seat.share(0.012 + 0.010 * rub)), (0.72, -0.24, 0.62), (0.05, -0.95, -0.25), pole=(-0.8, -0.55, -0.35), grip=0.42, on="world", point=0.0, thumb_grip=1.0)
+        return q if both else change(q, left=left)
+    sit = lean(sit)
+
+    def jitters(t, q):
+        q = breathe(q, t, 2.0, 1.5)
+        # The heel stops when he looks up, and begins again.
+        quiet = bump(t, 3.9, 5.5, 0.15)
+        heel = (1 - quiet) * max(wave(t, 12.0, 0.0, 42), -0.6)
+        quick = [bump(t, *at, 0.16) for at in ((1.2, 2.3), (4.0, 5.4), (7.2, 8.0), (9.3, 10.6))]
+        q = nudge(q, spine=(3 * quick[0] - 4 * quick[1], 2.5 * quick[3], 0), turn=(0, 0, 0.8 * wave(t, 6.0)), look=(30 * quick[0] - 34 * quick[1] + 12 * quick[2], -3 * quick[0] - 7 * quick[1] + 24 * quick[3] + 1.2 * tremble(t, 12.0, 1.0, 2), 4 * quick[0] - 5 * quick[1]))
+        l, r = q["shoulders"]
+        q = change(q, shoulders=(l + 5 * quick[1], r + 5 * quick[1]), right_foot=dict(pitch=q["right_foot"]["pitch"] + 4.5 * heel))
+        rub = wave(t, 1.5) * (1 - quiet)
+        return lean(q, rub)
+    f.add("Sit", 12.0, sit, tune=jitters)
+
+    flat = lambda x, y, z, out=0.1: hand("Left", tuple(seat.spot(sit, "LeftHand") + (x, y, z)), (out, 0.35, 0.92), (-0.30, 0.92, -0.2), pole=(0.9, -0.5, -0.3), grip=0.05, on="world", point=0.0, thumb_grip=1.0)
+    squad.talking(f, "SitTalk", 3.0, sit, [(0.35, dict(left=flat(0.050, 0.085, 0.030), look=(6, -2, 6), spine=(0, 23, 2), shoulders=(18, 16)), "flow"), (0.65, dict(left=flat(0.095, 0.095, 0.025, 0.35), look=(9, 2, 9), spine=(2, 24, 3), shoulders=(22, 20)), "flow"), (1.00, dict(left=flat(0.040, 0.070, 0.040, -0.2), look=(-8, 3, -3), spine=(-4, 26, 0)), "flow"),
+                                           (1.40, dict(left=flat(0.070, 0.110, 0.030), look=(-6, -3, -4), spine=(-4, 23, -1), shoulders=(20, 18)), "flow"), (1.75, dict(left=flat(0.050, 0.070, 0.040), look=(3, 7, 2)), "flow"), (2.15, dict(left=flat(0.100, 0.085, 0.020, 0.4), look=(8, -2, 8), spine=(2, 23, 3), shoulders=(22, 20)), "flow"), (2.55, dict(left=flat(0.030, 0.045, 0.015, -0.4), look=(0, 7, 4)), "flow")],
+                  tune=lambda t, q: lean(nudge(breathe(q, t, 1.0, 1.1), turn=(0, 0, 0.8 * wave(t, 1.5))), both=False))
+
+
 def acts(p, libraries):
     """Never still: shoulders at his ears, a hand on the scarf or at the shirt that will not reach his belt, and a sword he holds as if it belonged to somebody else."""
     import brawls
@@ -86,7 +125,7 @@ def acts(p, libraries):
                      left=(0, -0.022 * tug, 0.004 * tug), shaft=(0.0012 * tremble(t, 5.0, 1, 1), 0.0012 * tremble(t, 5.0, 1, 2), 0))
     keys = [(0, stand, "flow"), (2.05, stand, "hold"), (2.50, change(stand, left=at_hem, look=(2, 24, 2), spine=(4, 17, 3)), "hold"), (3.45, change(stand, left=at_hem, look=(0, 20, 2), spine=(4, 16, 3)), "hold"), (3.95, stand, "hold"), (5.0, stand, "flow")]
     f.add("Idle", 5.0, squad.round_of(keys), tune=fidgets)
-    squad.on_a_log(f)
+    seated(f)
 
     ready = change(f.rest, hips=(0.0, -0.062, -0.048), turn=(24, -7, 0), spine=(-6, 5, -3), look=(-2, 6, -8), shoulders=(18, 14), shaft=dict(at=(-0.070, 0.650, 0.290), along=(-0.02, 0.42, 0.90), edge=(0, -0.90, 0.42), on="chest", right_pole=(-0.6, -0.9, -0.2)),
                    left=free((0.135, 0.845, 0.185), (-0.10, 0.90, 0.35), (-0.1, -0.35, 0.95), (0.8, -0.7, 0.0), 0.05), left_foot=dict(at=(0.075, -0.100), yaw=34, pole=(-0.1, 0, 1)), right_foot=dict(at=(-0.050, 0.110), yaw=10, pole=(0.12, 0, 1)))

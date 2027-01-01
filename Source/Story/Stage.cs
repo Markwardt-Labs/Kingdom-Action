@@ -389,17 +389,19 @@ internal sealed class Stage
         Animator motion = who.Figure.Motion;
         who.Figure.Face.Mood = mood ?? who.Figure.Face.Mood;
         Bubble bubble = Overlay.Bubbles.Say(who, text, shape);
-        bool isMoving = shape == BubbleShape.Speech && who.IsAlive && motion.Act is null && who.Stance is null && motion.Knows("Talk");
+        string gestures = who.Stance is null ? "Talk" : $"{who.Stance}Talk";
+        // Gestures made for another body's seat would put the hands through the legs.
+        bool isMoving = shape == BubbleShape.Speech && who.IsAlive && motion.Act is null && (who.Stance is null ? motion.Knows(gestures) : who.Figure.Own.Contains(gestures));
 
         if (isMoving)
         {
-            motion.Overlay("Talk", 0.3f);
+            motion.Overlay(gestures, 0.3f);
         }
 
         await Until(() => bubble.IsOver);
         bubble.End();
 
-        if (isMoving && motion.IsOverlaid("Talk"))
+        if (isMoving && motion.IsOverlaid(gestures))
         {
             motion.Overlay(null, 0.3f);
         }

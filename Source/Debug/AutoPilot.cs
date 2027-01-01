@@ -207,6 +207,7 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
     // Everybody without the menus, standing still in the middle of a movement, from all sides and close up.
     private async Task Study()
     {
+        ClipBook clips = new();
         screens.ShowHall();
         HallScreen hall = await For<HallScreen>();
         hall.GetChildren().OfType<Control>().ToList().ForEach(part => part.Hide());
@@ -230,6 +231,7 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
             foreach (string clip in options.Clips.Count == 0 ? ["Idle"] : options.Clips)
             {
                 float length = figure.Motion.LengthOf(clip);
+                figure.Arm(!clips.IsBare(clip));
 
                 for (float at = options.Every ?? (length * 0.5f); at < length; at += options.Every ?? length)
                 {

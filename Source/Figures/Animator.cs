@@ -189,6 +189,14 @@ internal sealed class Animator
         gaitRate = speed;
     }
 
+    /// <summary>Begins the loop again from its first moment.</summary>
+    /// <param name="fade">The seconds it takes to get there.</param>
+    public void Rewind(float fade = 0.4f)
+    {
+        Change(fade);
+        phase = 0;
+    }
+
     /// <summary>Does something once, and goes back to the loop below it.</summary>
     /// <param name="clip">The movement.</param>
     /// <param name="fade">The seconds it takes to get into it.</param>

@@ -187,7 +187,7 @@ internal sealed partial class HallScreen : Control
         }
 
         // For some things he has put his sword away.
-        figure.Arm(clip is not ("Hands" or "Heave" or "Rest" or "PatDown" or "CarryStone" or "CarryWalk" or "SetStone" or "Strain" or "HeaveBreak"));
+        figure.Arm(!clips.IsBare(clip));
 
         figure.Face.Mood = clip switch
         {

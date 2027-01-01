@@ -65,6 +65,8 @@ internal sealed class ContentTests(Node testScene) : TestClass(testScene)
         clips.Title("Heavy2").ShouldBe("Heavy finisher");
         clips.IsLoop("Walk").ShouldBeTrue();
         clips.IsLoop("Heavy1").ShouldBeFalse();
+        clips.IsBare("Sit").ShouldBeTrue();
+        clips.IsBare("Ready").ShouldBeFalse();
     }
 
     /// <summary>Lengths of time are written in words.</summary>
