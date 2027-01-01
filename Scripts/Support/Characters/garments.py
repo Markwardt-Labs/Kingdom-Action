@@ -81,12 +81,23 @@ def around(p, height, lift=0.004, count=56, body=None, center=None, convex=True,
     return path, d
 
 
-def belt(p, height, width=0.045, thick=0.008, lift=0.004, weights=None, body=None, count=72, taut=12, **looks):
-    """A belt around the waist or the hips."""
+def belt(p, height, width=0.045, thick=0.008, lift=0.004, weights=None, body=None, count=72, taut=12, snug=False, **looks):
+    """A belt around the waist or the hips. A snug one leans with the slope of the body, so that both of its edges lie on it. Its path runs along the middle of its outer side, with out and up as the directions there, and around as the level way from the middle of the body to it."""
     path, out = around(p, height, lift, count, body, taut=taut)
+    level, up = out, np.tile((0, 1.0, 0), (count, 1))
+    if snug:
+        at = height if callable(height) else lambda a: np.full(np.shape(a), float(height))
+        high, low = (around(p, lambda a: at(a) + e * width / 2, lift, count, body, taut=taut)[0] for e in (1, -1))
+        up, middle = unit(high - low), (high + low) / 2
+        lean = unit(np.cross(np.roll(path, -1, 0) - np.roll(path, 1, 0), up))
+        lean *= np.sign((lean * out).sum(1, keepdims=True))
+        for _ in range(4):
+            lean = unit(np.roll(lean, 1, 0) + np.roll(lean, -1, 0) + 2 * lean)
+        path = middle + lean * np.maximum(((path - middle) * lean).sum(1), 0)[:, None]
+        out, up = lean, unit(up - lean * (up * lean).sum(1, keepdims=True))
     w = p.body.nearest(path)[2] if weights is None else np.tile(weights, (len(path), 1))
     piece = p.add(sweep(path, surface.strap_profile(width, thick), out, closed=True, weights=w, **looks))
-    piece.path, piece.out, piece.path_w = path + out * thick, out, w
+    piece.path, piece.out, piece.up, piece.around, piece.path_w = path + out * thick, out, up, level, w
     return piece
 
 
@@ -265,8 +276,8 @@ def soles(p, side, boot, thick, heel, heel_size, heel_tip, color, over=0.0015):
             p.add(sweep(path, shape, (0, 0, 1), scale=size, weights=np.tile(p.only(side + "Foot"), (4, 1)), material="leather", color=color, sharp=math.radians(40)))
 
 
-def fold_over(p, side, bone, t, depth, flare=0.022, offset=0.012, columns=28, wave=0.004, dip=0.0, rows=6, thick=0.006, **looks):
-    """The turned down cuff of a boot or a glove: a flaring band around the limb. T is where it hangs from, depth how far it goes toward the hand or foot (negative: up)."""
+def fold_over(p, side, bone, t, depth, flare=0.022, offset=0.012, columns=28, wave=0.004, dip=0.0, rows=6, thick=0.006, hug=0.0, **looks):
+    """The turned down cuff of a boot or a glove: a flaring band around the limb. T is where it hangs from, depth how far it goes toward the hand or foot (negative: up), hug how much of it follows a limb that narrows below it."""
     kind = "arm" if "Arm" in bone or "Hand" in bone else "leg"
     body = p.limb_body(side, kind)
     a, b = p.joint[side + bone], p.joint[rig.aims[side + bone]]
@@ -275,7 +286,7 @@ def fold_over(p, side, bone, t, depth, flare=0.022, offset=0.012, columns=28, wa
     path = np.array([lerp(a, b, t + x * depth / length) for x in s])
 
     def shape(r, along, angle):
-        flat = np.maximum(r, r[0:1] * 0.98)
+        flat = lerp(np.maximum(r, r[0:1] * 0.98), r, hug)
         return flat + flare * np.sin(along * math.pi * 0.5) + wave * along * np.sin(angle * 5 + 1.3) - np.exp(-(along / 0.12) ** 2) * 0.004
 
     def drop(v):
@@ -293,9 +304,15 @@ def fold_over(p, side, bone, t, depth, flare=0.022, offset=0.012, columns=28, wa
 
 # Hanging cloth.
 
+def past_seat(v):
+    """How far a panel behind keeps from the body at each share of the way down: further where it passes the seat, each side of which comes back there as its leg swings."""
+    return 0.016 + 0.024 * float(smoothstep(0.0, 0.12, v) * smoothstep(0.65, 0.4, v))
+
+
 def panel(p, name, angles, height, length, flare=1.0, columns=13, rows=18, chains=2, joints=5, folds=3.0, fold_depth=0.018, clear=0.016, lift=0.012, hem=None, path=None, parent="Hips", gather=0.0, cut=None, out=0.0, thick=0.0, body=None, center_pull=0.0, still=0.0, clings=False, seed=0, **looks):
-    """Cloth that hangs from the belt between two angles, with bones that let it swing. Hem gives how much shorter it is for each u, cut trims the sides for each v, still is the share at the top that lies on what is below it and does not swing. When it clings, that share moves with what is below it and not with the parent alone."""
+    """Cloth that hangs from the belt between two angles, with bones that let it swing. Hem gives how much shorter it is for each u, cut trims the sides for each v, still is the share at the top that lies on what is below it and does not swing. When it clings, that share moves with what is below it and not with the parent alone. Clear is how far it keeps from the body, or gives that for each v where it hangs over boots."""
     body = body or p.limb_body("", "torso_legs")
+    apart = clear if callable(clear) else lambda v: clear
     u = np.linspace(0, 1, columns)
     v = np.linspace(0, 1, rows)
     a0, a1 = np.radians(angles[0]), np.radians(angles[1])
@@ -328,7 +345,7 @@ def panel(p, name, angles, height, length, flare=1.0, columns=13, rows=18, chain
             probe = q[c] - facing * (q[c] @ facing) + facing * (middle @ facing - 0.12)
             r = body.outer(probe, facing, 0.5)
             if r is not None:
-                need = middle @ facing - 0.12 + r + clear + max(ripple[c], -clear * 0.5)
+                need = middle @ facing - 0.12 + r + apart(v[i]) + max(ripple[c], -apart(v[i]) * 0.5)
                 have = q[c] @ facing
                 if have < need:
                     q[c] += facing * (need - have)

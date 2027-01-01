@@ -205,16 +205,24 @@ def chain(p, points, weights, link=0.011, wire=0.0016, **looks):
     return p.add(surface.join(made))
 
 
-def dome(piece, center, radius=0.055, rounds=260, edge=0.016):
-    """Evens the cups of a top out to plain round shapes on both sides of the body, leaving the cut edges where they are."""
-    c = np.asarray(center, float)
-    v = piece.v * np.array([1.0, 1, 1])
-    v[:, 0] = np.abs(v[:, 0])
-    near = smoothstep(radius, radius * 0.4, np.linalg.norm(v - c, axis=1))
+def dome(piece, tip, reach=0.056, edge=0.016):
+    """Rounds the front of the cups of a top on both sides of the body: around each tip the cloth is brought onto the ball that fits best around it, leaving the cut edges where they are. Evening it out instead would iron the front flat."""
+    tip = np.asarray(tip, float) * np.sign(tip)
+    mirror = np.where(piece.v * (1, 0, 0) < 0, -1.0, 1.0)
+    v = piece.v * mirror
+    far = np.linalg.norm(v - tip, axis=1)
+    around = v[(far > reach * 0.7) & (far < reach * 1.25) & (v[:, 2] > tip[2] - reach * 1.2)]
+    solved = np.linalg.lstsq(np.c_[2 * around, np.ones(len(around))], (around ** 2).sum(1), rcond=None)[0]
+    middle = solved[:3]
+    size = math.sqrt(solved[3] + middle @ middle)
+    near = smoothstep(reach, reach * 0.45, far)
     rim = np.concatenate([loop["p"] for loop in piece.loops])
     for i in np.nonzero(near > 0)[0]:
         near[i] *= smoothstep(0.002, edge, np.linalg.norm(rim - piece.v[i], axis=1).min())
-    piece.smooth(rounds, 0.5, near)
+    way = v - middle
+    length = np.linalg.norm(way, axis=1)
+    piece.v = (v + way / length[:, None] * ((size - length) * near)[:, None]) * mirror
+    piece.smooth(6, 0.5, near)
     return piece
 
 
@@ -430,8 +438,8 @@ def sash(p, height, wide=0.06, lift=0.012, thick=0.012, pleats=3, twist=2.0, row
     return path, out, w, angles
 
 
-def wrap(p, height, angles, length, flare=0.05, folds=7, fold_depth=0.008, lift=0.006, rows=16, columns=96, legs=0.75, seed=0, front=None, back=None, thick=0.003):
-    """A short skirt wrapped around the hips from one angle to another, that goes along with the thighs. Length may be a function of the share of the way around."""
+def wrap(p, height, angles, length, flare=0.05, folds=7, fold_depth=0.008, lift=0.006, rows=16, columns=96, legs=0.75, seed=0, front=None, back=None, thick=0.003, cling=False):
+    """A short skirt wrapped around the hips from one angle to another, that goes along with the thighs. Length may be a function of the share of the way around. One that clings goes along with each thigh as much as the skin below it does, or a thigh this close to it would come through."""
     body = p.limb_body("", "torso_legs")
     path, out, w, at = round_body(p, height, 180, lift, body)
     turn = np.linspace(angles[0], angles[1], columns)
@@ -460,6 +468,13 @@ def wrap(p, height, angles, length, flare=0.05, folds=7, fold_depth=0.008, lift=
     flat = grid.reshape(-1, 3)
     share = np.repeat(smoothstep(0.05, 0.9, np.linspace(0, 1, rows)), columns) * legs
     left = smoothstep(-0.13, 0.13, flat[:, 0])
+    if cling:
+        skin = body.nearest(flat)[2]
+        carried = sum(skin[:, p.sk.names.index(f"{s}UpperLeg")] for s in ("Left", "Right")).reshape(rows, columns)
+        for _ in range(3):
+            carried[1:-1] = (carried[:-2] + carried[2:] + 2 * carried[1:-1]) / 4
+            carried[:, 1:-1] = (carried[:, :-2] + carried[:, 2:] + 2 * carried[:, 1:-1]) / 4
+        share = np.maximum(share, np.clip(carried.reshape(-1), 0, 1))
     weights = p.only("Hips") * (1 - share)[:, None] + (p.only("LeftUpperLeg") * left[:, None] + p.only("RightUpperLeg") * (1 - left)[:, None]) * share[:, None]
     fit = np.stack([np.tile(u, rows), 1 - ((np.tile(top[:, 1], rows) - flat[:, 1]) / long.max())], 1)
     return sheet(p, grid, weights, ("from", p.spine(p.y("hip"))), thick=thick, front=front, back=back, fit=fit)
@@ -632,3 +647,47 @@ def only_front(p, pieces, angle):
             piece.uv = piece.uv[keep]
     kept = [x for x in p.pieces if len(x.f)]
     p.pieces[:] = kept
+
+
+def belt_fit(piece, picture, times):
+    """Lays a picture along a belt, repeated around it."""
+    count = len(piece.path)
+    columns = len(piece.v) // count
+    u = np.repeat(np.arange(count) / count * times * 2, columns)
+    # The picture runs forth and back, so that it has no seam.
+    u = 1 - np.abs(u % 2 - 1)
+    profile = np.array([0.02, 0.98, 0.98, 0.92, 0.08, 0.02])
+    piece.fit = np.stack([u, np.tile(profile, count)], 1)
+    piece.looks["decal"] = picture
+
+
+def ring(p, side, t, lift, bone="LowerArm", columns=40):
+    """A line around a limb at a share of the length of its bone, with the directions away from it and up along it, and the weights there."""
+    body = p.limb_body(side, "arm" if "Arm" in bone else "leg")
+    a, b = p.joint[side + bone], p.joint[rig.aims[side + bone]]
+    path, front, across, angle, r = p.rings(body, np.stack([lerp(a, b, t - 0.02), lerp(a, b, t), lerp(a, b, t + 0.02)]), (0, 0, 1), columns, lift)
+    out = front[1] * np.cos(angle)[:, None] + across[1] * np.sin(angle)[:, None]
+    line = path[1] + out * r[1][:, None]
+    return line, out, np.tile(unit(a - b), (columns, 1)), body.nearest(line)[2]
+
+
+def scrolls(p, path, out, up, weights, size=0.019, count=12, thick=0.0034, rise=0.001, skip=0.0, **looks):
+    """Wrought scrolls that run around a belt or a bracer along a closed line, each an S whose ends curl up. Size is half of how high one is, skip how much room is left around the middle of the front (in meters)."""
+    path, out, up, w = (np.concatenate([x, x[:1]]) for x in (path, out, up, weights))
+    along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    ahead = along[np.argmax(path[:, 2])]
+    a = np.linspace(0, 2 * math.pi * 1.4, 18)
+    far = size * (1 - 0.72 * a / a[-1])
+    half = np.stack([far * np.cos(a) - size, far * np.sin(a)], 1)
+    curve = np.concatenate([half[::-1], -half[1:]])
+    thin = np.interp(np.linspace(-1, 1, len(curve)), (-1, -0.8, 0, 0.8, 1), (1.15, 0.65, 1.0, 0.65, 1.15))
+    made, room = [], (along[-1] - 2 * skip) / count
+    for k in range(count):
+        # Those on both sides of the middle are each other's mirror.
+        middle = skip + (k + 0.5) * room
+        way = 1 if middle < along[-1] / 2 else -1
+        place = np.mod(ahead + middle + way * curve[:, 0] * room / (4 * size) * 0.96, along[-1])
+        pick = lambda x: np.stack([np.interp(place, along, x[:, i]) for i in range(x.shape[1])], 1)
+        normal = unit(pick(out))
+        made.append(surface.sweep(pick(path) + pick(up) * curve[:, 1:] + normal * rise, surface.circle(5, thick), normal, scale=thin, weights=pick(w), **looks))
+    return p.add(surface.join(made))

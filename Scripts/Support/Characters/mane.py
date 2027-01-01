@@ -203,9 +203,17 @@ class Mane:
             far = piece.row / piece.row.max()
             piece.looks["colors"][:, 3] *= gloss * smoothstep(0.0, 0.10, far) * smoothstep(1.0, 0.80, far)
 
-    def sheet(self, ways, clump=0.055, thick=0.016, strand=0.011, carve=0.42, rows=40, split=0.45, point=0.55, ragged=0.20, wave=0.0, length=0.26, phase=0.0, turn=0.0, loose=0.35, hook=0.010, flick=0.0, first=0.35, calm=0.0, blunt=2.0, shade=1.0, vary=0.05, dark=0.12, root=0.0):
+    def gathered(self, way, rows, bent, winds=0.0, swell=(0.10, 0.45)):
+        """Shares of the length of a way that lie closer together where it bends. Winds is how far the waves on it turn from step to step (in degrees), swell between which shares of it they grow."""
+        ahead = unit(np.diff(way, axis=0))
+        turn = np.degrees(np.arccos(np.clip((ahead[1:] * ahead[:-1]).sum(1), -1, 1)))
+        turn = even(np.concatenate([[0], turn]) + np.concatenate([turn, [0]]), 6) / 2
+        at = np.concatenate([[0], np.cumsum(1 / len(ahead) + (turn + winds * smoothstep(*swell, np.linspace(0, 1, len(ahead)))) * bent / 180)])
+        return np.interp(np.linspace(0, at[-1], rows), at, np.linspace(0, 1, len(way)))
+
+    def sheet(self, ways, clump=0.055, thick=0.016, strand=0.011, carve=0.42, rows=40, split=0.45, point=0.55, ragged=0.20, wave=0.0, length=0.26, phase=0.0, turn=0.0, loose=0.35, hook=0.010, flick=0.0, first=0.35, calm=0.0, blunt=2.0, shade=1.0, vary=0.05, dark=0.12, root=0.0, bent=0.0, thin=0.7, swell=(0.10, 0.45)):
         """A mass of hair that looks carved out of one piece: it runs along ways that lie side by side (paths, all from root to tip), with ridges that follow them from one end to the other. Above split (a share of its length) it is one surface, below it parts into broad locks that run out to points.
-        Clump is about how broad a lock is, strand how far the ridges lie from each other and thick how high a lock stands (in meters), first how much of that there is on the head, before it parts, ragged how much the locks differ in length and loose how much each goes its own way, blunt how round their ends are (1 is a long point), turn how far the waves of one side of the mass are ahead of those of the other (in radians), hook how far the points turn aside and flick how far they come off the body (in meters), calm how far from its first way (in meters) the waves are held back above split, so that its edge stays where it is, dark how far down from its root it is darker and root how far down from there it rises out of the skin to its height (in meters)."""
+        Clump is about how broad a lock is, strand how far the ridges lie from each other and thick how high a lock stands (in meters), first how much of that there is on the head, before it parts, ragged how much the locks differ in length and loose how much each goes its own way, blunt how round their ends are (1 is a long point), turn how far the waves of one side of the mass are ahead of those of the other (in radians), hook how far the points turn aside and flick how far they come off the body (in meters), calm how far from its first way (in meters) the waves are held back above split, so that its edge stays where it is, dark how far down from its root it is darker and root how far down from there it rises out of the skin to its height (in meters), bent how much closer together it is told where it bends (0 for more toward its tips instead), thin how soon it grows flat as it narrows to its points, swell between which shares of its length the waves grow."""
         r, fine = self.r, 96
         steps = np.linspace(0, 1, fine)
         grid = []
@@ -248,19 +256,20 @@ class Mane:
         shorter = r.uniform(0, ragged, locks)
         shorter[r.integers(locks)] = 0
         made = []
+        winds = math.degrees(4 * math.atan(2 * math.pi * wave / length)) / length * sizes.mean() / fine * 0.7
         for k in range(locks):
             middle, half = (edges[k] + edges[k + 1]) / 2, (edges[k + 1] - edges[k]) / 2
             columns = max(int(round(half * 2 / strand * 3.2)) | 1, 7)
             x, last = np.linspace(-1, 1, columns), 1 - shorter[k]
             # Closer together toward the tip, which bends most where it comes to lie.
-            s = last * lerp(np.linspace(0, 1, rows), 1 - (1 - np.linspace(0, 1, rows)) ** 1.6, 0.7)
+            s = last * (self.gathered(grid[min(int(np.interp(middle, breadth, np.arange(count))), count - 1)], rows, bent, winds, swell) if bent else lerp(np.linspace(0, 1, rows), 1 - (1 - np.linspace(0, 1, rows)) ** 1.6, 0.7))
             share, size = s / last, float(np.interp(middle, breadth, sizes))
             along, free = s * size, smoothstep(split * 0.75, 1.0, share)
             # Full almost to the end, as heavy locks are.
             narrow = np.maximum((1 - np.clip((share - 1 + point) / point, 0, 1) ** blunt) ** 0.85, 0.02)
             place = middle + half * x[None] * narrow[:, None]
             # All of it waves together, and each lock a little for itself once it is free.
-            grown = smoothstep(0.10, 0.45, s)[:, None]
+            grown = smoothstep(*swell, s)[:, None]
             swing = 2 * math.pi * along[:, None] / length + phase + turn * place / whole
             if calm:
                 grown = grown * lerp(lerp(0.2, 1.0, smoothstep(0, calm, place)), 1.0, smoothstep(split, split + 0.3, s)[:, None])
@@ -275,7 +284,7 @@ class Mane:
             coarse, small = self.noise(q * (0.55, 0.8, 1)).reshape(rows, columns), self.noise(q * (1.6, 1.4, 1) + 5).reshape(rows, columns)
             ridge = 1 - np.exp(-np.abs(coarse) / 0.16)
             body = np.sqrt(np.maximum(1 - np.abs(x) ** 2.4, 0))
-            heavy = thick * r.uniform(0.80, 1.25) * np.minimum(narrow * 1.35, 1.0) ** 0.7 * lerp(first, 1.0, smoothstep(split * 0.6, split * 1.5, s))
+            heavy = thick * r.uniform(0.80, 1.25) * np.minimum(narrow * 1.35, 1.0) ** thin * lerp(first, 1.0, smoothstep(split * 0.6, split * 1.5, s))
             if root:
                 heavy = heavy * np.sqrt(smoothstep(0, root, along))
             rise = body * ((1 - carve) + carve * ridge + 0.14 * small) * heavy[:, None] + wave * 0.30 * grown * np.cos(swing * 0.9) + flick * share[:, None] ** 3
@@ -303,9 +312,9 @@ class Mane:
 
     # Done.
 
-    def add(self, azimuths, joints, below, loose=0.10, share=0.7, soft=0.45):
+    def add(self, azimuths, joints, below, loose=0.10, share=0.7, soft=0.45, before=1.0):
         """Hands the mane over. What lies on the head goes with it, what lies on shoulders, chest and back goes with the skin there, and from the height of the shoulders down the ends swing on chains of bones at the given azimuths.
-        Loose is how far below the shoulders it swings freely, share how much of it does. A lock is held along its middle line, so that it never crumples."""
+        Loose is how far below the shoulders it swings freely, share how much of it does, and before how much of that is left to what hangs before the shoulders, where short thick hair would be crushed against the chest. A lock is held along its middle line, so that it never crumples."""
         p, names = self.p, self.p.sk.names
         chains = self.h.groups([q for q in self.hanging if np.ptp(q[:, 1]) > 0.18], azimuths, joints, below, parent="UpperChest")
         swung, trunk = self.h.hang(chains, hold="UpperChest"), p.limb_body("", "torso")
@@ -322,9 +331,14 @@ class Mane:
                     skin[:, column[arm]] = 0
             skin /= np.maximum(skin.sum(1, keepdims=True), 1e-9)
             # Part of its weight keeps it on the body, or the ends would roll up when he leans into a run.
-            w = lerp(skin, swung(Piece(c, np.zeros((0, 4), int))), share * smoothstep(shoulder, shoulder - loose, c[:, 1])[:, None])
-            # What hangs before the shoulders passes from the head to the chest along all of its free length, the rest at the neck: what already lies on the shoulders must not follow the head, or it sinks into them when he looks up.
             ahead = smoothstep(neck[2] + 0.02, neck[2] + 0.06, c[:, 2])
+            for s in ("Left", "Right"):
+                # Nor may a shoulder that is drawn up push together what hangs before it.
+                passed = skin[:, column[f"{s}Shoulder"]] * ahead * (1 - before)
+                skin[:, column[f"{s}Shoulder"]] -= passed
+                skin[:, names.index("UpperChest")] += passed
+            w = lerp(skin, swung(Piece(c, np.zeros((0, 4), int))), (share * lerp(1, before, ahead) * smoothstep(shoulder, shoulder - loose, c[:, 1]))[:, None])
+            # What hangs before the shoulders passes from the head to the chest along all of its free length, the rest at the neck: what already lies on the shoulders must not follow the head, or it sinks into them when he looks up.
             on_head = lerp(smoothstep(neck[1] + 0.005, self.eye[1] - 1.8 * self.size, c[:, 1]), smoothstep(neck[1] - 0.06, self.eye[1] - 0.2 * self.size, c[:, 1]), ahead)[:, None]
             w = w * (1 - on_head)
             w[:, column["Head"]] += on_head[:, 0]

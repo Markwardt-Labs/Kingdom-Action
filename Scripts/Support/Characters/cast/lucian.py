@@ -127,8 +127,7 @@ def waist(p, trousers):
     d = finery.filigree("lucian_belt", "#2c1a12", gold, 2048, 256, size=0.27, step=0.8, line=0.055, border=0.05, seed=4)
     over = finery.Over(p.limb_body("", "torso"), trousers)
     b = g.belt(p, p.y("hip+0.128"), width=0.078, thick=0.010, lift=0.016, count=96, body=over, material="leather", wear=0.6)
-    from cast.selvira import belt_fit
-    belt_fit(b, d.save(), 3)
+    finery.belt_fit(b, d.save(), 3)
     for edge in (-1, 1):
         p.add(sweep(b.path + np.array([0, 0.039 * edge, 0]), surface.circle(6, 0.0052), b.out, closed=True, weights=b.path_w, material="gold", color=gold))
     finery.only_front(p, p.pieces[-3:], 47)

@@ -43,6 +43,25 @@ internal sealed class WayTests(Node testScene) : TestClass(testScene)
         Close(world);
     }
 
+    /// <summary>A way leads around the logs at the camp, since nobody can step over one.</summary>
+    [Test]
+    public async Task LeadsAroundTheLogs()
+    {
+        World world = Build(VaultState.Before);
+        (await house.Until(TestScene, () => world.Ways.Find(camp, relic).Length > 0, 30)).ShouldBeTrue();
+
+        foreach (string log in new[] { "Log_1", "Log_2" })
+        {
+            Transform3D place = world.Shell.Mark(log);
+            Vector3 across = place.Basis.Z.Normalized() * 1.2f;
+            Vector3[] way = world.Ways.Find(place.Origin + across, place.Origin - across);
+            way.Length.ShouldBeGreaterThan(2, log);
+            way.Zip(way.Skip(1)).Min(leg => Geometry3D.GetClosestPointToSegment(place.Origin, leg.First, leg.Second).DistanceTo(place.Origin)).ShouldBeGreaterThan(1, log);
+        }
+
+        Close(world);
+    }
+
     /// <summary>A minion that hunts somebody on another floor, or around a few corners, gets to him.</summary>
     [Test]
     [Timeout(600000)]

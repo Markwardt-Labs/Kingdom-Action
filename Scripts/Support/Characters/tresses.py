@@ -116,10 +116,10 @@ class Tresses:
         grow = smoothstep(0, swell, along) * lerp(1, 0.55, smoothstep(1 - tail, 1, along / size)) * self.hug(c, near)
         return c + side * (radius * grow * np.cos(a))[:, None] + up * (radius * grow * np.sin(a))[:, None]
 
-    def swing(self, azimuths, joints=5, least=0.0, below=None):
-        """Chains of bones through the hanging hair."""
+    def swing(self, azimuths, joints=5, least=0.0, below=None, parent="Head"):
+        """Chains of bones through the hanging hair, carried by the head or by what it lies on (parent)."""
         long = [q for q, _ in self.guides if np.linalg.norm(np.diff(q, axis=0), axis=1).sum() > least]
-        self.chains = self.h.groups(long, azimuths, joints, below)
+        self.chains = self.h.groups(long, azimuths, joints, below, parent=parent)
         return self.chains
 
     def clumps(self, children=(1, 4, 3), widths=(0.07, 0.034, 0.011), spread=0.034, wave=0.026, wave_length=0.21, turn=0.35, flat=(0.3, 0.42, 0.6), sides=(6, 5, 4), segments=(16, 18, 16), shades=(0.8, 1.0, 1.1), least=0.007, close=0.35, loose=0.012, taper=(0.55, 0.14), swell=0.3, pinch=1.0, near=1.0, crowd=1.0):

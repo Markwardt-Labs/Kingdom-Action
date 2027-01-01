@@ -287,9 +287,8 @@ internal sealed partial class HallScreen : Control
         Stage.Show(member.Id, member.IsHero ? look : null, member.Accent);
         Stage.Reset();
         List(member);
-        Figure figure = Stage.Shown!;
-        figure.Motion.Repeat("Idle", 0);
-        Perform(figure.Own.Contains("Greet") ? "Greet" : "Idle");
+        Stage.Shown!.Motion.Repeat("Idle", 0);
+        Perform("Idle");
     }
 
     // The movements made for this body come first, then those that everybody of their kind shares.

@@ -642,6 +642,8 @@ class Person:
         lit = hollow = None
         if self.flesh is None:
             relief = np.clip((open_sky[..., 1] - 0.5) * 9, -1, 1)
+            if self.look.get("form"):
+                lit = self.painted_light(body, canvas, normals, cost["skin"] * 2)
         else:
             form = bake.values(body, skin_size, "Skin", **self.form)
             relief, hollow = form["Relief"][..., 0], form["Relief"][..., 1]
@@ -658,6 +660,19 @@ class Person:
         skin.save(skin.eye_texture(**eyes), f"{base}_Eyes.webp", 95)
         self.write(f"{base}.glb", faces, normals, worn, strands, glows)
         return self
+
+    def painted_light(self, body, canvas, normals, samples):
+        """The light from above that is painted into a skin nothing was sculpted on. The arms, which are stretched out while it is made, would catch it where they never do later: they stay as they are."""
+        quads, ways = self.source.faces[self.body_faces], normals.copy()
+        links = np.unique(np.sort(np.concatenate([quads[:, [i, (i + 1) % 4]] for i in range(4)]), 1), axis=0)
+        for _ in range(8):
+            total = ways.copy()
+            np.add.at(total, links[:, 0], ways[links[:, 1]])
+            np.add.at(total, links[:, 1], ways[links[:, 0]])
+            ways = unit(total)
+        lit = skin.spotless(bake.daylight(body, canvas.size, "Skin", self.h.v, ways, samples, high=self.look.get("sun", 45)), 0.25)
+        arms = sum(self.source.weights[:, i] for i, n in enumerate(self.source.bones) if n.startswith(("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")))
+        return lerp(lit, 1.0, canvas.bleed(canvas.of(arms)))
 
     def skin_object(self, faces):
         """The skin as an object in the scene that pictures are baked from, without what lies under clothes."""

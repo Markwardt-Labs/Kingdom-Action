@@ -23,7 +23,7 @@ It happens at the same fire, in the same view, and the story begins right from t
 
 ## The hall of heroes
 
-Pick a character on the left and a movement on the right. Dragging turns the stand, the wheel or the triggers go nearer, `Q` and `E` or the shoulder buttons call up the next one. Slow motion and turning by itself help to look closely.
+Pick a character on the left and a movement on the right. Everybody begins standing idle. Dragging turns the stand, the wheel or the triggers go nearer, `Q` and `E` or the shoulder buttons call up the next one. Slow motion and turning by itself help to look closely.
 
 ## Controls
 

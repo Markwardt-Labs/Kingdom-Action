@@ -23,6 +23,8 @@ void fragment() {
 	METALLIC = surface.b;
 	SPECULAR = 0.5;
 	NORMAL = bend(NORMAL, VERTEX, UV, texture(normal_map, UV).rgb, normal_depth);
+	// Where thin cloth folds over, its smoothed normals look away from the viewer, which would shine white.
+	NORMAL = normalize(NORMAL + VIEW * max(0.35 - dot(NORMAL, VIEW), 0.0));
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	EMISSION = rim_glow * edge * rim + flash.rgb * flash.a + ember.rgb * glow * 6.0;
 	strand = vec3(0.0);

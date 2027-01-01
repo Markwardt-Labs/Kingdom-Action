@@ -14,7 +14,7 @@ What is destroyed before the eyes of the player goes the same way everywhere: th
 
 ## Ways
 
-`WayMap` knows where feet can go. The meshes are baked ahead for the four shapes the temple takes while the story goes on (whole, bridge gone, undercroft caved in, falling), because baking takes seconds. It follows the shell, and changes with it. What moves or falls is not in them: gates are held by the story, and blades are watched for by those who walk.
+`WayMap` knows where feet can go. The meshes are baked ahead for the four shapes the temple takes while the story goes on (whole, bridge gone, undercroft caved in, falling), because baking takes seconds. Stairs are slopes to the feet and nobody can step up, so the bake hardly climbs either, and ways lead around low things such as the logs at the camp. It follows the shell, and changes with it. What moves or falls is not in them: gates are held by the story, and blades are watched for by those who walk.
 
 ## Light and air
 

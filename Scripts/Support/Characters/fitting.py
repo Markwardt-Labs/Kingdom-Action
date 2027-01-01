@@ -66,11 +66,35 @@ def coarsen(piece, centers, radius, least, hold):
     piece.f = np.array(faces)
 
 
+def even_cups(p, piece, radius=0.03, rounds=30):
+    """Makes the cups of a garment one even curve. The mesh of the body is very fine at the tips, which would show in cloth and leather as dark specks and small forms."""
+    edge = np.concatenate([loop["p"] for loop in piece.loops])
+    coarsen(piece, bust_tips(p), radius, 0.0045, edge)
+    for tip in bust_tips(p):
+        soften(p, piece, np.abs(tip), radius, rounds, hold=edge)
+    return edge
+
+
+def nape(p, side, y):
+    """Points for a cord that goes around the back of the neck at a height, from below one ear (side is 1 at the left) to the middle."""
+    c = p.spine(y)
+    ways = [np.array([math.sin(math.radians(a)) * side, 0.0, math.cos(math.radians(a))]) for a in (112, 135, 158, 179.9)]
+    return [c + d * ((p.body.outer(c, d, 0.3) or 0.05) + 0.004) for d in ways]
+
+
 def bust_tips(p):
     """Where the two tips of the bust are. The vertices that shape a nipple tell it, which is not the foremost point of a bust that points outward."""
     moved, by = p.source.target("breast/nipple-point-decr")
     share = np.linalg.norm(by, axis=1)
     return [(p.h.v[moved] * (share * (p.h.v[moved, 0] * side > 0))[:, None]).sum(0) / share[p.h.v[moved, 0] * side > 0].sum() for side in (-1.0, 1.0)]
+
+
+def reshape(p, moved):
+    """Moves the places of the body, both of the mesh itself and of the finer one that clothes are cut from."""
+    body = p.h.v[p.body_vertices]
+    p.h.v[p.body_vertices], p.v = moved(body), moved(p.v)
+    p.body = surface.Body(p.v, p.quads, p.vw)
+    p.n = p.body.n
 
 
 def lift_bust(p, rise=0.03):
@@ -81,10 +105,7 @@ def lift_bust(p, rise=0.03):
         share = np.max([smoothstep(0.125, 0.03, np.hypot(v[:, 0] - t[0], v[:, 1] - t[1])) * smoothstep(t[2] - 0.12, t[2] - 0.05, v[:, 2]) for t in tips], axis=0)
         return v + np.array([0.0, rise, 0.0]) * share[:, None]
 
-    body = p.h.v[p.body_vertices]
-    p.h.v[p.body_vertices], p.v = lifted(body), lifted(p.v)
-    p.body = surface.Body(p.v, p.quads, p.vw)
-    p.n = p.body.n
+    reshape(p, lifted)
     p.apex = p.apex + np.array([0.0, rise, 0.0])
     p.marks["bust"] += rise
     p.marks["under"] += rise * 0.6
@@ -107,10 +128,78 @@ def round_bust(p, radius=0.038):
             out += way / far[:, None] * ((size - far) * smoothstep(radius * 1.25, radius * 0.75, away))[:, None]
         return out
 
-    body = p.h.v[p.body_vertices]
-    p.h.v[p.body_vertices], p.v = rounded(body), rounded(p.v)
-    p.body = surface.Body(p.v, p.quads, p.vw)
-    p.n = p.body.n
+    reshape(p, rounded)
+
+
+def fill_waist(p, back=0.035, front=0.013):
+    """Gives the waist more depth from front to back, most behind, and leaves it as narrow as it is seen from the front. Call before anything is cut from the body."""
+    # The mark named waist lies low, where clothes are hung from, so the narrowest of the profile is looked for here.
+    midline = p.v[np.abs(p.v[:, 0]) < 0.02]
+    heights = np.linspace(p.marks["waist"], p.marks["under"], 30)
+    waist = heights[int(np.argmin([np.ptp(midline[np.abs(midline[:, 1] - y) < 0.015, 2]) for y in heights]))]
+    middle = midline[np.abs(midline[:, 1] - waist) < 0.015, 2]
+    center, half = (middle.max() + middle.min()) / 2, np.ptp(middle) / 2
+
+    def filled(v):
+        out = v.copy()
+        # How far a place is to the front of the waist's middle, or behind it; the sides stay where they are.
+        depth = (v[:, 2] - center) / half
+        trunk = smoothstep(0.24, 0.18, np.abs(v[:, 0])) * smoothstep(waist - 0.17, waist, v[:, 1])
+        out[:, 2] += front * trunk * smoothstep(p.marks["under"] + 0.02, waist, v[:, 1]) * smoothstep(0, 1, depth)
+        out[:, 2] -= back * trunk * smoothstep(waist + 0.2, waist, v[:, 1]) * smoothstep(0, 1, -depth)
+        return out
+
+    reshape(p, filled)
+
+
+def seat_tips(p):
+    """The rearmost point of each side of the seat, the character's right first."""
+    tips = []
+    for side in (-1, 1):
+        behind = (p.v[:, 0] * side > 0.05) & (p.v[:, 0] * side < 0.12) & (p.v[:, 1] > p.y("crotch")) & (p.v[:, 1] < p.y("hip+0.03"))
+        tips.append(p.v[behind][np.argmin(p.v[behind, 2])])
+    return tips
+
+
+def fill_seat(p, back=0.018):
+    """Carries each side of the seat further back, most at its rearmost point. Call before anything is cut from the body."""
+    tips = seat_tips(p)
+
+    def filled(v):
+        share = np.max([smoothstep(0.14, 0.01, np.hypot(v[:, 0] - t[0], v[:, 1] - t[1])) * smoothstep(t[2] + 0.13, t[2] + 0.03, v[:, 2]) for t in tips], axis=0)
+        return v - np.array([0.0, 0.0, back]) * share[:, None]
+
+    reshape(p, filled)
+
+
+def fill_legs(p, ankle=1.06, calf=1.17, knee=1.12, middle=1.15, upper=1.12):
+    """Makes the legs thicker around their own middles, leaving their length as it is. Each amount is how many times as thick a leg gets at that height. Call before anything is cut from the body."""
+    legs = []
+    for side, name in ((1, "l"), (-1, "r")):
+        low, bend, hip = (p.h.joint(f"joint-{name}-{joint}")[1] for joint in ("ankle", "knee", "upper-leg"))
+        crotch = p.marks["crotch"]
+        heights = np.linspace(low, crotch - 0.04, 12)
+        own = p.v[(p.v[:, 0] * side > 0) & (np.abs(p.v[:, 0]) < 0.3)]
+        bands = [own[np.abs(own[:, 1] - y) < 0.02][:, [0, 2]] for y in heights]
+        middles = np.array([(band.max(0) + band.min(0)) / 2 for band in bands])
+        shape = [(low, 1.0), (low + 0.07, ankle), (low + (bend - low) * 0.65, calf), (bend, knee), ((bend + crotch) / 2, middle), (crotch - 0.05, upper), (hip + 0.03, 1.0)]
+        legs.append((side, heights, middles, np.array(shape)))
+
+    def filled(v):
+        out = v.copy()
+        for side, heights, middles, shape in legs:
+            own = (v[:, 0] * side > 0) & (np.abs(v[:, 0]) < 0.3) & (v[:, 1] > shape[0, 0]) & (v[:, 1] < shape[-1, 0])
+            y = v[own, 1]
+            # Eased from each height to the next, so that no crease shows where one gives way to another.
+            k = np.clip(np.searchsorted(shape[:, 0], y) - 1, 0, len(shape) - 2)
+            times = lerp(shape[k, 1], shape[k + 1, 1], smoothstep(0, 1, (y - shape[k, 0]) / (shape[k + 1, 0] - shape[k, 0])))
+            middle = np.stack([np.interp(y, heights, middles[:, 0]), np.interp(y, heights, middles[:, 1])], 1)
+            # Nothing moves at the body's own middle, where the two legs would otherwise pass through each other.
+            share = (times - 1) * smoothstep(0, 0.05, np.abs(v[own, 0]))
+            out[np.ix_(own, [0, 2])] += (v[own][:, [0, 2]] - middle) * share[:, None]
+        return out
+
+    reshape(p, filled)
 
 
 def jiggle_bones(p, bust=0.9, seat=0.7):
@@ -120,8 +209,7 @@ def jiggle_bones(p, bust=0.9, seat=0.7):
     parts = []
     for side, name in ((1, "Left"), (-1, "Right")):
         tip = next(t for t in bust_tips(p) if t[0] * side > 0)
-        behind = (p.v[:, 0] * side > 0.05) & (p.v[:, 0] * side < 0.12) & (p.v[:, 1] > p.y("crotch")) & (p.v[:, 1] < p.y("hip+0.03"))
-        rear = p.v[behind][np.argmin(p.v[behind, 2])]
+        rear = next(t for t in seat_tips(p) if t[0] * side > 0)
         chest = lambda v, t=tip: bust * smoothstep(0.115, 0.035, np.hypot(v[:, 0] - t[0], v[:, 1] - t[1])) * smoothstep(t[2] - 0.13, t[2] - 0.055, v[:, 2]) * smoothstep(0.012, 0.065, np.abs(v[:, 0]))
         cheek = lambda v, r=rear: seat * smoothstep(0.11, 0.03, np.hypot(v[:, 0] - r[0], v[:, 1] - r[1])) * smoothstep(r[2] + 0.11, r[2] + 0.035, v[:, 2])
         parts.append((f"Jiggle_Bust{name}", "UpperChest", tip - (0, 0, 0.08), trunk, chest))
@@ -141,13 +229,29 @@ def jiggle_bones(p, bust=0.9, seat=0.7):
             w[:, p.sk.names.index(bone)] += given.sum(1)
         return w
 
+    # Cloth that spans the gap between the breasts goes along with both of them instead of with the ribs behind it, or the breasts would slide over its rim when the back bends.
+    tip, reach = np.mean(bust_tips(p), axis=0), 0.055
+    heights = tip[1] + np.linspace(-0.14, 0.12, 27)
+    beside = []
+    for side in (-1, 1):
+        within = [np.array([side * reach, y, tip[2] - 0.2]) for y in heights]
+        spots = np.array([spot + (0, 0, p.body.outer(spot, (0, 0, 1))) for spot in within])
+        beside.append(handed(spots, p.body.nearest(spots)[2], spots))
+
+    def spanned(v, w):
+        between = smoothstep(reach, reach * 0.8, np.abs(v[:, 0])) * smoothstep(tip[2] - 0.11, tip[2] - 0.08, v[:, 2])
+        between *= smoothstep(tip[1] - 0.13, tip[1] - 0.10, v[:, 1]) * smoothstep(tip[1] + 0.11, tip[1] + 0.07, v[:, 1])
+        left, right = (np.stack([np.interp(v[:, 1], heights, column) for column in rows.T], axis=1) for rows in beside)
+        share = (np.clip(v[:, :1] / reach, -1, 1) + 1) / 2
+        return w + (left * (1 - share) + right * share - w) * between[:, None]
+
     p.w = handed(p.h.v, p.w, p.h.v)
     for piece in p.pieces:
         if piece.surface in ("Outfit", "Cloth"):
             # What lies on the skin bounces as the skin below it does, or that would come through.
             spots = p.body.nearest(piece.v)[0]
             close = np.linalg.norm(piece.v - spots, axis=1) < 0.03
-            piece.w = handed(piece.v, piece.w, np.where(close[:, None], spots, piece.v))
+            piece.w = spanned(piece.v, handed(piece.v, piece.w, np.where(close[:, None], spots, piece.v)))
 
 
 def both_sides(w):
@@ -223,7 +327,9 @@ def scales(p, shell, field, step=9.0, row=0.019, tall=1.75, wide=1.12, tilt=0.16
                 if (i + k) % 2 or not along[0] <= i * row <= along[-1]:
                     continue
                 o = np.array([np.interp(i * row, along, line[:, j]) for j in range(3)])
-                if field(angle, o[1]) > -margin:
+                # Along the lower rim they may begin closer to it than beside the others, which they would stick out over.
+                inside = field(angle, o[1])
+                if inside > (-0.0015 if field(angle, o[1] + 0.01) < inside - 0.007 else -margin):
                     continue
                 spot, normal, weight = (x[0] for x in body.nearest(o[None]))
                 down = np.array([np.interp(i * row + 0.004, along, line[:, j]) for j in range(3)]) - o
@@ -234,13 +340,20 @@ def scales(p, shell, field, step=9.0, row=0.019, tall=1.75, wide=1.12, tilt=0.16
                 size = np.hypot(*(o - p.spine(o[1]))[[0, 2]]) * np.radians(step) * wide
                 one = scale(size, row * tall, bulge=bulge, **looks).moved(np.stack([x, y, n], 1), o + normal * (lift + row * tall * 0.55 * tilt))
                 one.v += r.normal(size=3) * 0.0004
+                # The lowest are drawn up until they end below the rim.
+                for v in one.v:
+                    c = p.spine(v[1]) if center is None else np.array([center[0], 0, center[1]])
+                    at = math.degrees(math.atan2(abs(v[0] - c[0]), v[2] - c[2]))
+                    over = field(at, v[1]) - 0.003
+                    if over > 0 and field(at, v[1] + over * 1.2) < 0.004:
+                        v -= down * over * 1.2
                 one.w = np.tile(weight, (len(one.v), 1))
                 made.append(one)
     return p.add(surface.join(made))
 
 
 def hanging(p, name, starts, outs, lengths, width=0.034, thick=0.006, joints=3, parent="Hips", point=0.03, flare=0.0, clear=0.012, rows=12, studs=None, body=None, taper=1.0, spread=0.0, **looks):
-    """Stiff straps that hang side by side from a belt, each swinging on bones of its own. Studs is a dictionary of looks with a count for each strap."""
+    """Stiff straps that hang side by side from a belt, each swinging on bones of its own. Studs is a dictionary of looks with a count for each strap. Their tops lie flat below the belt, further down they keep clear of the body."""
     import garments as g
     body = body or p.limb_body("", "torso_legs")
     made = []
@@ -255,7 +368,7 @@ def hanging(p, name, starts, outs, lengths, width=0.034, thick=0.006, joints=3, 
             for shift in (-0.4, 0, 0.4):
                 r = body.outer(probe + across * shift * width, out, 0.4)
                 if r is not None:
-                    far[i] = max(far[i], r + clear)
+                    far[i] = max(far[i], r + lerp(0.002, clear, smoothstep(0.07, 0.28, s[i])))
         for _ in range(4):
             far[1:-1] = np.maximum(far[1:-1], (far[:-2] + far[2:]) / 2)
         far = np.maximum.accumulate(far) if (np.diff(far) < -0.02).any() else far
@@ -295,7 +408,7 @@ def hanging(p, name, starts, outs, lengths, width=0.034, thick=0.006, joints=3, 
             radius = k.pop("radius", 0.008)
             pieces = []
             for i in range(count):
-                t = (i + 0.55) / count * tip * 1.0
+                t = (i + 0.7) / count * tip
                 o = np.array([np.interp(t, s, path[:, j]) for j in range(3)]) + out * thick
                 one = g.stud(radius, **k).moved(np.stack([unit(np.cross((0, 1, 0), out)), (0, 1.0, 0), out], 1), o)
                 one.w = np.tile(weights(np.array([t])), (len(one.v), 1))
@@ -359,8 +472,8 @@ def buckled(p, side, bone, t, width=0.026, thick=0.006, lift=0.008, turn=0.0, ti
     return ring, round_it, w
 
 
-def fluff(p, path, out, weights, height=0.09, core=0.028, length=0.05, width=0.02, step=0.017, rows=9, color="#c4a878", tip="#e6d6b0", root="#8a6c44", closed=True, seed=1, wild=0.16, up=(0, 1, 0), begin=80, end=-75, sag=0.6, sides=4, soft=0.0, blunt=0.12):
-    """A thick roll of soft fur along a line: overlapping locks that part at the top and hang over the lower edge. Begin and end are the angles around the roll between which locks grow. Soft (0 to 1) lets the light fall on them as if they were one round surface. Up may be one direction for each point of the line. Blunt is the breadth of the tips."""
+def fluff(p, path, out, weights, height=0.09, core=0.028, length=0.05, width=0.02, step=0.017, rows=9, color="#c4a878", tip="#e6d6b0", root="#8a6c44", closed=True, seed=1, wild=0.16, up=(0, 1, 0), begin=80, end=-75, sag=0.6, sides=4, soft=0.0, blunt=0.12, tones=(0.84, 1.08)):
+    """A thick roll of soft fur along a line: overlapping locks that part at the top and hang over the lower edge. Begin and end are the angles around the roll between which locks grow. Soft (0 to 1) lets the light fall on them as if they were one round surface. Up may be one direction for each point of the line. Blunt is the breadth of the tips, tones how dark and how light single locks are."""
     from skin import rgb
     r = np.random.default_rng(seed)
     q, out = np.asarray(path, float), unit(out)
@@ -385,7 +498,7 @@ def fluff(p, path, out, weights, height=0.09, core=0.028, length=0.05, width=0.0
             far = unit(flow - up * sag + tangent * r.normal() * wild)
             line = np.stack([start - flow * size * 0.12, start + flow * size * 0.38 + n * size * 0.07, start + flow * size * 0.6 + far * size * 0.4])
             tuft = surface.sweep(line, surface.circle(sides, 0.5, 0.34 if sides > 3 else 0.6), n * math.cos(a) + up * math.sin(a), scale=np.array([0.95, 1.0, blunt]) * width * r.uniform(0.8, 1.25), caps=False)
-            shade = r.uniform(0.84, 1.08)
+            shade = r.uniform(*tones)
             tuft.looks["colors"] = np.minimum(np.concatenate([np.tile(c * shade, (sides, 1)) for c in (root, color, tip)]), 1)
             tuft.w = np.tile(w, (len(tuft.v), 1))
             round_it.append(np.tile(unit(n * math.cos(a) + up * math.sin(a) + 0.25 * up), (len(tuft.v), 1)))

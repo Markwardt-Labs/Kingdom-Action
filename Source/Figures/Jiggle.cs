@@ -10,7 +10,7 @@ internal sealed class Jiggle
         this.skeleton = skeleton;
         parts = [.. Enumerable.Range(0, skeleton.GetBoneCount())
             .Where(bone => skeleton.GetBoneName(bone).StartsWith("Jiggle_", StringComparison.Ordinal))
-            .Select(bone => (bone, skeleton.GetBoneName(bone).StartsWith("Jiggle_Bust", StringComparison.Ordinal) ? new Bounce(2.6f, 0.22f, 0.032f) : new Bounce(3.2f, 0.28f, 0.018f)))];
+            .Select(bone => (bone, skeleton.GetBoneName(bone).StartsWith("Jiggle_Bust", StringComparison.Ordinal) ? new Bounce(2.8f, 0.26f, 0.016f) : new Bounce(3.2f, 0.28f, 0.013f)))];
     }
 
     private readonly Skeleton3D skeleton;

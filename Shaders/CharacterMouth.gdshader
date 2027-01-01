@@ -13,7 +13,7 @@ void vertex() {
 
 void fragment() {
 	float glow = burn(place, FRAGCOORD.xy, IN_SHADOW_PASS);
-	ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * 0.85;
+	ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * vec3(1.12, 1.03, 0.9);
 	ROUGHNESS = 0.3;
 	SPECULAR = 0.4;
 	EMISSION = flash.rgb * flash.a + ember.rgb * glow * 6.0;

@@ -161,6 +161,77 @@ internal sealed class FigureTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>Hair that hangs down a back lies there at rest, and nothing that stands for the trunk pushes it off.</summary>
+    [Test]
+    public void LetsHairLieOnTheBack()
+    {
+        foreach (CastId who in new[] { CastId.Aurelia, CastId.Kessa, CastId.Sigrun, CastId.Selvira, CastId.Tamsin })
+        {
+            Figure figure = Make(who);
+            Skeleton3D skeleton = figure.Skeleton;
+            SpringBoneSimulator3D swing = skeleton.GetNode<SpringBoneSimulator3D>("Swing");
+            SpringBoneCollisionCapsule3D[] trunk = [.. swing.GetChildren().OfType<SpringBoneCollisionCapsule3D>().Where(guard => guard.BoneName is "Hips" or "Chest")];
+            int behind = 0;
+
+            for (int chain = 0; chain < swing.SettingCount; chain++)
+            {
+                int bone = skeleton.FindBone(swing.GetEndBoneName(chain));
+                int root = skeleton.FindBone(swing.GetRootBoneName(chain));
+
+                if (!swing.GetRootBoneName(chain).StartsWith("Hair_", StringComparison.Ordinal) || skeleton.GetBoneGlobalRest(bone).Origin.Z > -0.05f)
+                {
+                    continue;
+                }
+
+                behind++;
+                string[] spared = [.. Enumerable.Range(0, swing.GetExcludeCollisionCount(chain)).Select(index => swing.GetExcludeCollisionPath(chain, index).ToString())];
+
+                for (; bone != root; bone = skeleton.GetBoneParent(bone))
+                {
+                    Vector3 joint = skeleton.GetBoneGlobalRest(bone).Origin;
+
+                    foreach (SpringBoneCollisionCapsule3D guard in trunk.Where(guard => !spared.Contains(guard.Name.ToString())))
+                    {
+                        Transform3D place = skeleton.GetBoneGlobalRest(skeleton.FindBone(guard.BoneName)) * new Transform3D(new Basis(guard.RotationOffset), guard.PositionOffset);
+                        Vector3 half = Vector3.Up * ((guard.Height * 0.5f) - guard.Radius);
+                        joint.DistanceTo(Geometry3D.GetClosestPointToSegment(joint, place * -half, place * half)).ShouldBeGreaterThan(guard.Radius + swing.GetRadius(chain), $"{who}, {skeleton.GetBoneName(bone)}, {guard.Name}");
+                    }
+                }
+            }
+
+            behind.ShouldBeGreaterThan(0, $"{who}");
+            figure.Free();
+        }
+    }
+
+    /// <summary>Hair that falls in front is kept out of the bust: each side has a ball that moves as it bounces.</summary>
+    [Test]
+    public void KeepsHairOutOfTheBust()
+    {
+        foreach (CastId who in new[] { CastId.Aurelia, CastId.Kessa, CastId.Sigrun, CastId.Selvira, CastId.Tamsin })
+        {
+            Figure figure = Make(who);
+            SpringBoneCollisionSphere3D[] balls = [.. figure.Skeleton.GetNode("Swing").GetChildren().OfType<SpringBoneCollisionSphere3D>().Where(ball => ball.BoneName.StartsWith("Jiggle_Bust", StringComparison.Ordinal))];
+            string.Join(", ", balls.Select(ball => ball.BoneName).Order(StringComparer.Ordinal)).ShouldBe("Jiggle_BustLeft, Jiggle_BustRight", $"{who}");
+            balls.ShouldAllBe(ball => ball.Radius > 0.04f, $"{who}");
+            figure.Free();
+        }
+    }
+
+    /// <summary>Panels that hang behind are kept out of the seat: each side has a ball that moves as it bounces.</summary>
+    [Test]
+    public void KeepsPanelsOutOfTheSeat()
+    {
+        foreach (CastId who in new[] { CastId.Aurelia, CastId.Kessa, CastId.Sigrun, CastId.Selvira, CastId.Hespera, CastId.Tamsin })
+        {
+            Figure figure = Make(who);
+            SpringBoneCollisionSphere3D[] balls = [.. figure.Skeleton.GetNode("Swing").GetChildren().OfType<SpringBoneCollisionSphere3D>().Where(ball => ball.BoneName.StartsWith("Jiggle_Seat", StringComparison.Ordinal))];
+            string.Join(", ", balls.Select(ball => ball.BoneName).Order(StringComparer.Ordinal)).ShouldBe("Jiggle_SeatLeft, Jiggle_SeatRight", $"{who}");
+            balls.ShouldAllBe(ball => ball.Radius > 0.06f, $"{who}");
+            figure.Free();
+        }
+    }
+
     /// <summary>The chest of the champion is evened out where his arms are spread or raised, and stays as it was sculpted while he stands.</summary>
     [Test]
     public void DrawsOutTheChampionsChest()

@@ -7,12 +7,12 @@ import finery
 import garments as g
 import juggle
 import surface
-import tresses
+import waves
 from decals import Decal
-from fitting import buckled, jiggle_bones, tuck
+from fitting import buckled, even_cups, jiggle_bones, tuck
 from skin import rgb
-from surface import Noise, Piece, catmull, lerp, smoothstep, sweep, unit
-from women import dressed, face, figure, makeup, shape_of_face, small_cloth, thong, woman
+from surface import Noise, catmull, lerp, smoothstep, sweep, unit
+from women import dressed, face, figure, grinning, makeup, small_cloth, thong, woman
 
 brown, dark, light, brass, steel = "#6a3f22", "#3c2415", "#8a5830", "#c09038", "#8f959c"
 bright, deep = "#c8ff30", "#4aa010"
@@ -22,12 +22,12 @@ def make(source, aim):
     p = woman(source, aim, "hespera",
               dict(cup=1.0, firmness=1.0, weight=0.4, muscle=0.62, height=0.6, details={
                   **figure, "hip/hip-scale-horiz": 0.38, "stomach/stomach-tone": 0.6, "legs/measure-thigh-circ": 0.0,
-                  **face, "head/head-invertedtriangular": 0.34, "head/head-scale-horiz": -0.22, "chin/chin-width": -0.55, "cheek/cheek-bones": 0.12, "cheek/cheek-volume": 0.04, "eyes/eye-corner2": 0.42, "eyes/eye-scale": 0.9, "eyebrows/eyebrows-angle": 0.45, "nose/nose-point": 0.3, "nose/nose-scale-horiz": -0.28,
-                  "mouth/mouth-scale-horiz": 0.3, "mouth/mouth-angles": 0.0, "mouth/mouth-upperlip-volume": 0.4}),
-              dict(skin="#d69a70", brow=dict(color="#2c2a10", width=0.088, amount=0.96, grain=0.004, tail=0.24, line=((-0.66, 0.56), (-0.2, 0.74), (0.36, 0.94), (0.98, 0.76))), lips="#6a2432", lips_amount=0.92, lips_rough=0.4, blush=0.1, nose=0.14, eyeshadow="#4a3a22", eyeshadow_amount=0.5, socket=0.06, liner=1.0,
-                   lower_liner=0.8, side_teeth=0.2, face_shine=0.2, face_cavity=0.38, layers=[makeup(lid="#2e3016", brow_bone="#56602a", below="#3c3a20", lip="#38101a", lip_edge="#481822", lip_light="#c07a80"), finery.bare_thighs(0.9, 0.55)],
+                  **face, "head/head-invertedtriangular": 0.34, "head/head-scale-horiz": -0.22, "chin/chin-width": -0.55, "cheek/cheek-bones": 0.12, "cheek/cheek-volume": 0.04, "eyes/eye-corner2": 0.42, "eyes/eye-scale": 1.02, "eyebrows/eyebrows-angle": 0.45, "nose/nose-point": 0.3, "nose/nose-scale-horiz": -0.28,
+                  "mouth/mouth-scale-horiz": 0.12, "mouth/mouth-angles": 0.05, "mouth/mouth-upperlip-volume": 0.5}),
+              dict(skin="#d69a70", brow=dict(color="#1f1c0a", width=0.126, amount=1.0, grain=0.006, tail=0.24, head=0.68, line=((-0.70, 0.40), (-0.22, 0.58), (0.38, 0.84), (1.0, 0.68))), lips="#6a2432", lips_amount=0.92, lips_rough=0.4, blush=0.1, nose=0.14, eyeshadow="#6e5a34", eyeshadow_amount=0.36, socket=0.06, liner=1.0,
+                   lower_liner=0.6, side_teeth=0.2, face_shine=0.2, face_cavity=0.38, layers=[makeup(lid="#3a3a1a", brow_bone="#707a3c", below="#5a5430", lip="#38101a", lip_edge="#4e1a26", lip_light="#c8848a", smoke=0.62), finery.bare_thighs(0.9, 0.55)],
                    muscle=0.32, muscle_parts=("collar", "belly", "ribs", "back", "limbs"), nails="#3a4a1a"),
-              eyes=dict(iris="#6cc41e", radius=0.58, sclera="#ddd4c8"), head=1.02, sole=0.014, tall=1.76, mood={"Smirk": 0.9, "Smile": 0.12, "eye-left-slit": 0.2, "eye-right-slit": 0.28, "eyebrows-right-down": 0.35}, sculpt={**shape_of_face, "unfold": 14})
+              eyes=dict(iris="#6cc41e", radius=0.58, sclera="#ddd4c8"), head=1.13, sole=0.014, tall=1.76, mood={"Smirk": 0.55, "Smile": 0.06, "eye-left-slit": 0.16, "eye-right-slit": 0.2, "eyebrows-right-down": 0.35, "eyebrows-left-down": 0.15}, sculpt={**grinning, "unfold": 14})
     p.own_expressions = {"Wink": {"eye-left-closure": 1.12, "mouth-corner-puller": 0.7}, "Sly": {"mouth-corner-puller": 0.7, "mouth-part-later": 0.2, "eye-left-slit": 0.3, "eye-right-slit": 0.3, "eyebrows-left-up": 0.8}}
     p.eye_bones()
     p.weapon_bones()
@@ -63,6 +63,7 @@ def vest(p):
     fit = np.stack([a / 180, np.clip((v[:, 1] - low) / (high - low), 0, 1)], 1)
     s = p.shell(field, offset=0.0065, smooth=9, least=0.004, fit=fit, even=1, material="leather", decal=patches("hespera_vest"), contrast=0.9, wear=0.5, bump=0.5)
     tuck(p, field + 0.003, 0.008)
+    even_cups(p, s)
     finery.dome(s, p.apex)
     finery.sink(p, s, field)
     finery.piping(p, s, width=0.0085, thick=0.011, rounds=3, material="leather", color=dark)
@@ -200,11 +201,11 @@ def skirt(p):
     """The belt with its vials, the ragged panels and the strap around the thigh."""
     top = lambda a: p.y("hip+0.066") - 0.036 * np.cos(np.radians(a)) ** 3 * (np.abs(a) < 90) + 0.012 * smoothstep(60, 100, np.abs(a)) - 0.006 * np.sin(np.radians(a))
     thong(p, top, small_cloth("hespera_thong", "#5a3620", dark, light, metal=False, patterned=sewn), dict(material="leather", color=dark), material="suede", contrast=1.0)
-    b = g.belt(p, top, width=0.042, thick=0.0085, lift=0.008, count=96, material="leather", color=brown, wear=0.9)
+    b = g.belt(p, top, width=0.042, thick=0.0085, lift=0.004, count=96, snug=True, material="leather", color=brown, wear=0.9)
     turn = np.degrees(np.arctan2(b.path[:, 0], b.path[:, 2]))
     at = lambda angle: int(np.argmin(np.abs(turn - angle)))
     for edge in (0.0145, -0.0145):
-        g.studs(p, b.path + np.array([0, edge, 0]) - b.out * 0.0008, b.out, b.path_w, radius=0.0036, every=0.033, closed=True, material="gold", color=brass)
+        g.studs(p, b.path + b.up * edge - b.out * 0.0008, b.out, b.path_w, radius=0.0036, every=0.033, closed=True, material="gold", color=brass)
     hips = p.only("Hips")
     k = at(6)
     p.place(g.buckle(0.074, 0.068, 0.0078, material="gold", color=brass), b.path[k], out=b.out[k], snap=False, w=hips, lift=0.001)
@@ -225,17 +226,17 @@ def skirt(p):
     loop = np.stack([b.path[k] + b.out[k] * 0.002 + np.array([0, 0.018, 0]), spot + b.out[k] * 0.013 + np.array([0, 0.012, 0]), spot + b.out[k] * 0.013 + np.array([0, -0.004, 0]), b.path[k] + b.out[k] * 0.002 + np.array([0, -0.018, 0])])
     p.add(sweep(catmull(loop, 9), surface.strap_profile(0.013, 0.003), b.out[k], weights=np.tile(p.only("Hips"), (9, 1)), material="leather", color=dark))
     # Ragged cloth in front and behind.
-    path = (b.path - np.array([0, 0.012, 0]) - b.out * 0.010, b.out)
+    path = (b.path - np.array([0, 0.012, 0]) - b.around * 0.010, b.around)
 
     def angle(x, ahead):
         k = np.nonzero((b.path[:, 2] > 0) == ahead)[0]
         k = k[np.argmin(np.abs(b.path[k, 0] - x))]
-        return math.degrees(math.atan2(b.out[k, 0], b.out[k, 2])) % 360
+        return math.degrees(math.atan2(b.around[k, 0], b.around[k, 2])) % 360
 
     look = dict(material="suede", color="#a06030", color2="#5c402a", fade=(0.0, 0.42), contrast=1.0, bump=0.5)
     r = lambda u, seed, teeth: g.ragged(u * 0.96, 0.075, teeth, seed, 0.9)
     g.panel(p, "Front", (angle(-0.082, True) - 360, angle(0.112, True)), None, 0.46 * p.grown, flare=1.15, columns=39, rows=20, chains=2, joints=4, folds=1.6, fold_depth=0.012, path=path, hem=lambda u: 0.27 * np.abs(2 * u - 1.05) ** 1.15 + r(u, 5, 9), seed=1, out=0.012, sways=True, **look)
-    g.panel(p, "Back", (angle(0.128, False), angle(-0.128, False)), None, 0.66 * p.grown, flare=1.2, columns=51, rows=24, chains=3, joints=5, folds=2.4, fold_depth=0.018, path=path, hem=lambda u: 0.25 * np.abs(2 * u - 1.0) ** 1.2 + r(u, 8, 13), seed=2, out=0.05, sways=True, **{**look, "color": "#8a5630", "color2": "#4a3524"})
+    g.panel(p, "Back", (angle(0.128, False), angle(-0.128, False)), None, 0.66 * p.grown, flare=1.2, columns=51, rows=24, chains=3, joints=5, folds=2.4, fold_depth=0.018, path=path, hem=lambda u: 0.25 * np.abs(2 * u - 1.0) ** 1.2 + r(u, 8, 13), seed=2, out=0.05, clear=g.past_seat, sways=True, **{**look, "color": "#8a5630", "color2": "#4a3524"})
     # The strap around her right thigh, with vials of its own.
     leg = p.limb_body("Right", "leg")
     for t, wide in ((0.385, 0.026), (0.465, 0.026)):
@@ -327,41 +328,31 @@ def arms(p):
 
 
 def crop(p):
-    """Short layered hair, swept from the crown to her left, its ends flicking out at the cheeks and the nape."""
-    t = tresses.Tresses(p, "#5c8e14", tip="#93c832", root="#2c4c0a", seed=12, vary=0.07, cap=0.9, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (42, 40, 32, 18, 2, -8, 2, -14, -34, -40)))
-    t.cover.looks["least_light"] = 0.6
-    h, r = t.h, t.r
+    """A tousled bob, parted above her left eye: bangs swept over the brow to her right, long pieces that frame the cheeks to the chin, a little shorter toward the nape, its ends turned in."""
+    m = waves.Waves(p, ("#2f520b", "#64991a", "#a3d23c"), seed=12, vary=0.06, cap=0.6, part=(15, 43), crown=(172, 62))
+    r, chin = m.r, p.y("chin")
 
-    def layer(count, low, end, high, size):
-        """Locks from the roots above a height down to where this layer ends, first along the skull and then flicked out at their tips."""
-        for q in h.roots(count, low=low, jitter=0.3, margin=2):
-            az, el = (float(x[0]) for x in h.angles(q[None]))
-            az = az if q[0] > 0 else -az
-            front = smoothstep(80, 35, abs(az))
-            # It is parted above her right eye: in front it is swept over from there to her left, elsewhere it falls away from the crown.
-            side = 1 if az > -24 else -1
-            goal = az + side * lerp(10, 44 if side > 0 else 30, front) * r.uniform(0.8, 1.1) if abs(az) < 150 else az + r.normal() * 8
-            stop = np.interp(abs(goal), (0, 30, 50, 66, 84, 110, 180), (20, 17, 6, -20, -34, -38, -46)) + end + r.normal() * 4
-            if el < stop + 12 + 16 * front:
-                continue
-            lift = high * r.uniform(0.8, 1.2)
-            out, flick = r.uniform(0.002, 0.012), side * r.uniform(0, 9)
-            path = [(lerp(az, goal, s ** 0.8), lerp(el, stop, s) + 7 * front * math.sin(s * math.pi), lift * rise) for s, rise in ((0.0, -0.3), (0.12, 0.6), (0.38, 1.0), (0.64, 1.05), (0.85, 1.0))]
-            path.append((goal + flick, stop, lift + out))
-            t.guide(t.on_head(path), size=size)
+    def bob(s, x, up, short=0.0, out=0.0):
+        """From the parting down to where it is cut; out is how far its end stands off (in meters)."""
+        path = m.falling(m.side(s, x, up), x)
+        end, last = path[-1], lerp(chin - 0.030, chin - 0.010, smoothstep(0.1, 0.9, x)) + short
+        side = unit((end - m.h.center) * (1, 0, 1))
+        return m.hang(path, [(end + side * 0.003) * (1, 0, 1) + (0, lerp(end[1], last, 0.55), 0), (end + side * (out - 0.012)) * (1, 0, 1) + (0, last, 0)], 0.008 + up)
 
-    layer(80, None, 0, 0.009, 1.0)
-    layer(72, 30, 10, 0.014, 0.8)
-    layer(52, 45, 20, 0.018, 0.62)
-    t.clumps(children=(1, 3, 2), widths=(0.038, 0.020, 0.010), spread=0.032, wave=0.0045, wave_length=0.11, swell=0.08, flat=(0.34, 0.42, 0.55), sides=(6, 5, 4), segments=(12, 11, 10), least=0.004, close=0.7, pinch=0.5, loose=0.008, shades=(0.88, 1.0, 1.1), taper=(0.3, 0.2))
-    # Loose strands at the brow, before the ears and on top.
-    loose = [((-8, 56), ((8, 44, 0.020), (22, 30, 0.021), (32, 16, 0.024))), ((-20, 52), ((-12, 40, 0.018), (-2, 28, 0.020), (8, 16, 0.023))), ((-46, 36), ((-56, 20, 0.016), (-62, 0, 0.014), (-60, -28, 0.017))), ((50, 34), ((60, 18, 0.016), (65, -4, 0.016), (62, -34, 0.022))),
-             ((150, 72), ((100, 70, 0.022), (85, 52, 0.026), (80, 38, 0.038))), ((-140, 66), ((-110, 60, 0.022), (-95, 44, 0.026), (-88, 30, 0.038)))]
-    for (a, e), points in loose:
-        path = [h.spot(a, e)] + [h.spot(x, y) + unit(h.spot(x, y) - h.center) * z for x, y, z in points]
-        for k in range(3):
-            h.lock(np.array(path) + r.normal(size=(len(path), 3)) * np.linspace(0.002, 0.006, len(path))[:, None], 0.010, flat=0.45, segments=9, taper=(0.4, 0.3), shade=1.15)
-    t.add()
+    for up, thick, shade, short, detail in ((0.001, 0.010, 0.74, 0.004, dict(strand=0.014, rows=36)), (0.008, 0.017, 1.0, 0.0, dict(strand=0.0088, rows=50))):
+        for s in (1, -1):
+            for start, last in ((0.0, 0.46), (0.38, 1.0)):
+                m.sheet([bob(s, x, up, short) for x in np.linspace(start, last, 5)], 0.036, thick, wave=0.012, length=0.125, phase=s * 0.9 + up * 160, turn=1.8, split=0.50, point=0.42, ragged=0.15, calm=0.04 if start == 0 else 0.0, blunt=1.4, thin=1.2, loose=0.35, hook=0.012, flick=0.004, bent=1.5, first=0.40, shade=shade, **detail)
+    m.crowned(lambda s, x: bob(s, x, 0.011), 0.011, 0.125)
+    # Single locks that stand out a little keep it tousled.
+    for s in (1, -1):
+        for x in np.linspace(0.05, 0.95, 9) + r.uniform(-0.03, 0.03, 9):
+            m.waved(bob(s, x, 0.011, r.uniform(-0.012, 0.045), r.uniform(0.004, 0.022)), r.uniform(0.010, 0.017), 0.009, 0.115, start=0.3, thick=0.008, point=0.6, strand=0.006, segments=34, shade=r.uniform(1.0, 1.18))
+    # The bangs: most of them sweep to her right, a few to her left.
+    for up, shade, width, places in ((0.003, 0.86, 0.030, ((24, 36, 12), (14, 6, 20), (3, -15, 14), (-9, -32, 5), (-21, -45, -7), (-33, -55, -22))), (0.010, 1.05, 0.026, ((26, 46, -4), (16, 10, 16), (7, -14, 11), (-4, -30, 2), (-15, -43, -9), (-26, -52, -22), (-37, -58, -38)))):
+        ways = [m.over([(15 + (first - 15) * 0.15, 66, -0.002), (15 + (first - 15) * 0.5, 57, 0.006 + up * 0.6), (first, 46, 0.007 + up), (lerp(first, tip, 0.6), lerp(46, low, 0.55), 0.006 + up * 0.9), (tip, low, 0.006)], step=5) for first, tip, low in places]
+        m.sheet(ways, width, 0.009, strand=0.0060, rows=34, split=0.62, point=0.52, ragged=0.16, wave=0.007, length=0.12, phase=up * 90, loose=0.35, hook=0.010, first=0.6, blunt=1.3, dark=0.03, thin=1.1, shade=shade)
+    m.h.add()
 
 
 def blade(length=0.30):

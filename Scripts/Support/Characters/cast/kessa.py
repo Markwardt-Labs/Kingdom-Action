@@ -5,10 +5,10 @@ import numpy as np
 
 import garments as g
 import surface
-import tresses
-from fitting import both_sides, buckled, bump, fluff, hanging, hoop, jiggle_bones, relief, scales, soften, tuck
-from surface import catmull, lerp, polygon_field, smoothstep, sweep, unit
-from women import crown, drape, dressed, face, figure, makeup, shape_of_face, small_cloth, thong, woman
+import waves
+from fitting import both_sides, buckled, bump, fluff, hanging, hoop, jiggle_bones, nape, relief, scales, soften, tuck
+from surface import catmull, lerp, polygon_field, smoothstep, sweep
+from women import dressed, face, figure, grinning, makeup, small_cloth, thong, woman
 
 leather, dark, steel, brass = "#6e3b20", "#4c2715", "#b4b6bd", "#c8963c"
 
@@ -30,14 +30,14 @@ def freckles(painter):
 def make(source, aim):
     p = woman(source, aim, "kessa",
               dict(muscle=0.8, weight=0.46, height=0.66, cup=1.0, firmness=1.0, details={
-                  **figure, "torso/torso-scale-horiz": 0.15, "torso/measure-shoulder-dist": 0.25, "arms/upperarm-muscle": 0.3, "arms/upperarm-shoulder-muscle": 0.25, "arms/lowerarm-muscle": 0.2, "legs/upperleg-muscle": 0.3, "legs/lowerleg-muscle": 0.25,
+                  **figure, "torso/torso-scale-horiz": 0.15, "torso/measure-shoulder-dist": 0.25, "arms/upperarm-muscle": 0.55, "arms/upperarm-shoulder-muscle": 0.45, "arms/lowerarm-muscle": 0.4, "arms/measure-upperarm-circ": 0.0, "legs/upperleg-muscle": 0.3, "legs/lowerleg-muscle": 0.25,
                   "legs/measure-thigh-circ": 0.25, "legs/measure-calf-circ": 0.0, "stomach/stomach-tone": 1.0, "neck/neck-scale-horiz": -0.2,
-                  **face, "chin/chin-width": -0.35, "chin/chin-prominent": 0.12, "nose/nose-point": 0.15, "nose/nose-curve": -0.2, "eyes/eye-corner2": 0.12, "eyebrows/eyebrows-angle": 0.16,
-                  "mouth/mouth-scale-horiz": 0.3, "mouth/mouth-angles": 0.05, "mouth/mouth-lowerlip-volume": 0.5}),
-              dict(skin="#e0a37e", brow=dict(color="#6e2a10", width=0.1, amount=0.95, grain=0.006, tail=0.3, line=((-0.64, 0.68), (-0.22, 0.8), (0.32, 0.88), (0.92, 0.68))), lips="#b84a40", lips_amount=0.88, lips_rough=0.5, blush=0.16, nose=0.2, freckles=0.5, freckle_color="#a04e26",
-                   eyeshadow="#6a3424", eyeshadow_amount=0.35, liner=1.0, lower_liner=0.6, side_teeth=0.2, socket=0.05, face_shine=0.2, face_cavity=0.35, muscle=0.5, muscle_parts=("collar", "belly", "ribs", "back", "limbs"), cavity=0.5,
-                   layers=[freckles, makeup(lid="#4a2418", brow_bone="#7a4028", below="#5a3022", lip="#6a2018", lip_edge="#80302a", smoke=0.7, wing=0.7)]),
-              eyes=dict(iris="#4f9a48", radius=0.58, sclera="#ddd2cc"), head=1.03, tall=1.87, sole=0.024, hands=1.04, mood={"Smile": 0.42, "Teeth": 0.42, "eyebrows-left-up": 0.4}, sculpt={**shape_of_face, "unfold": 14})
+                  **face, "chin/chin-width": -0.3, "chin/chin-prominent": 0.15, "head/head-scale-horiz": -0.12, "nose/nose-point": 0.15, "nose/nose-curve": -0.2, "eyes/eye-corner2": 0.12, "eyebrows/eyebrows-angle": 0.16,
+                  "mouth/mouth-scale-horiz": 0.3, "mouth/mouth-angles": 0.1, "cheek/cheek-bones": 0.1}),
+              dict(skin="#e0a37e", brow=dict(color="#4e1c0a", width=0.130, amount=1.0, grain=0.008, tail=0.30, head=0.7, line=((-0.66, 0.55), (-0.22, 0.68), (0.34, 0.80), (0.95, 0.60))), lips="#b84a40", lips_amount=0.88, lips_rough=0.5, blush=0.16, nose=0.2, freckles=0.5, freckle_color="#a04e26",
+                   eyeshadow="#8a5038", eyeshadow_amount=0.28, liner=1.0, lower_liner=0.45, side_teeth=0.6, socket=0.05, face_shine=0.2, face_cavity=0.35, muscle=0.5, muscle_parts=("collar", "belly", "ribs", "back", "limbs"), cavity=0.5,
+                   layers=[freckles, makeup(lid="#5e3020", brow_bone="#945a40", below="#7a4632", lip="#6a2018", lip_edge="#8a342c", smoke=0.5, wing=0.6)]),
+              eyes=dict(iris="#4f9a48", radius=0.58, sclera="#ddd2cc"), head=1.15, tall=1.87, sole=0.024, hands=1.04, mood={"mouth-corner-puller": 0.48, "mouth-open": 0.20, "mouth-elevation": 0.22, "eyebrows-left-up": 0.35, "eye-left-slit": 0.08, "eye-right-slit": 0.08}, sculpt=grinning)
     p.own_expressions = {"Wink": {"eye-left-closure": 1.12, "mouth-corner-puller": 0.7}}
     p.eye_bones()
     p.weapon_bones()
@@ -48,7 +48,6 @@ def make(source, aim):
     boots(p)
     for s in (1, -1):
         hoop(p, s, 0.031, 0.0038, 0.002, color="#e0a840")
-    p.loose_below = p.y("chin")
     mane(p)
     axe(p)
     jiggle_bones(p)
@@ -64,16 +63,15 @@ def top(p):
     tuck(p, field, 0.008)
     soften(p, s, p.apex, 0.034, 140)
     inside = lambda a, y: float(polygon_field(points, np.radians([a]) * 0.15, np.array([y]))[0])
-    scales(p, s, inside, step=13, row=0.0205, tall=1.95, wide=0.98, tilt=0.24, round=True, bulge=0.0025, margin=0.0085, lift=0.0015, material="steel", color="#9b9ea6", contrast=0.8, wear=0.85, dirt=0.8, span=0.25)
+    scales(p, s, inside, step=11, row=0.0190, tall=2.25, wide=1.16, tilt=0.15, bulge=0.0045, margin=0.0045, lift=0.0015, material="steel", color="#9b9ea6", contrast=0.8, wear=0.85, dirt=0.8, span=0.25)
     p.trim(s, width=0.019, thick=0.013, lift=0.0065, material="leather", color=leather, wear=0.7)
     # From the upper tip of each cup a strap runs around the neck, with a ring where it is fastened.
     for sign in (1, -1):
         a = math.radians(32) * sign
         tip = p.spine(p.y("bust+0.080"))
         tip = tip + np.array([math.sin(a), 0, math.cos(a)]) * p.body.outer(tip, (math.sin(a), 0, math.cos(a)), 0.4)
-        nape = p.spine(p.y("neck+0.012")) + np.array([0, 0, -0.2])
         shoulder = np.array([0.074 * sign, p.y("neck-0.005"), 0.012])
-        p.strap([tip + (0, 0.018, 0), lerp(tip, shoulder, 0.5) + (0, 0.012, 0.05), shoulder, np.array([0.05 * sign, p.y("neck+0.022"), -0.05]), nape * (0, 1, 1) + (0.0, 0, 0)], width=0.018, thick=0.0055, lift=0.003, material="leather", color=leather, wear=0.7)
+        p.strap([tip + (0, 0.018, 0), lerp(tip, shoulder, 0.5) + (0, 0.012, 0.05), shoulder, *nape(p, sign, p.y("neck+0.012"))], width=0.018, thick=0.0055, lift=0.003, material="leather", color=leather, wear=0.7)
         ring = np.stack([np.cos(np.linspace(0, 6.283, 18, endpoint=False)) * 0.0135, np.sin(np.linspace(0, 6.283, 18, endpoint=False)) * 0.0135, np.zeros(18)], 1)
         p.place(sweep(ring, surface.circle(7, 0.0034), (0, 0, 1), closed=True, material="gold", color=brass), tip + (0, 0.006, 0), lift=0.011)
         # Below the arms a strap goes on around the back.
@@ -136,23 +134,22 @@ def skirt(p):
     """The studded belt with the lion and the straps in front and behind."""
     top = lambda a: p.y("hip+0.078") - 0.05 * np.cos(np.radians(a)) ** 3 * (np.abs(a) < 90) + 0.012 * smoothstep(60, 100, np.abs(a))
     thong(p, top, small_cloth("kessa_thong", dark, leather, brass, patterned=studded), dict(material="leather", color="#7a4325"), material="leather", contrast=0.9)
-    b = g.belt(p, top, width=0.074, thick=0.009, lift=0.007, count=96, material="leather", color=leather, wear=0.8)
-    tuck_line = np.array([0, 1.0, 0])
+    b = g.belt(p, top, width=0.074, thick=0.009, lift=0.004, count=96, snug=True, material="leather", color=leather, wear=0.8)
     for edge, size, tone in ((0.039, 0.011, dark), (0.0, 0.006, "#3a1d10"), (-0.039, 0.011, dark)):
-        p.add(sweep(b.path + tuck_line * edge - b.out * 0.002, surface.circle(6, size * 0.5), b.out, closed=True, weights=b.path_w, material="leather", color=tone))
+        p.add(sweep(b.path + b.up * edge - b.out * 0.002, surface.circle(6, size * 0.5), b.out, closed=True, weights=b.path_w, material="leather", color=tone))
     turn = np.degrees(np.arctan2(b.path[:, 0], b.path[:, 2]))
     for row in (0.019, -0.019):
-        g.studs(p, b.path + tuck_line * row, b.out, b.path_w, radius=0.0078, every=0.031, closed=True, material="gold", color="#b99a62")
+        g.studs(p, b.path + b.up * row, b.out, b.path_w, radius=0.0078, every=0.031, closed=True, material="gold", color="#b99a62")
     front = b.path[np.argmax(b.path[:, 2])]
-    p.place(relief(lion, 0.066, rings=30, sides=72, rim=0.012, material="gold", color="#c08a34", contrast=0.7, wear=1.0, dirt=1.0, folds=0.9), front, out=(0, 0.06, 1), lift=0.004, snap=False, w=p.only("Hips"))
+    p.place(relief(lion, 0.066, rings=30, sides=72, rim=0.012, material="gold", color="#c08a34", contrast=0.7, wear=1.0, dirt=1.0, folds=0.9), front, out=(0, 0.06, 1), lift=0.011, snap=False, w=p.only("Hips"))
     pick = lambda d, values: np.stack([np.interp(d, np.sort(turn), values[np.argsort(turn), k]) for k in range(3)], 1)
-    for name, spread, lengths, flare, away in (("Front", np.array([-30, -15.5, 0, 15.5, 30.0]), (0.28, 0.375, 0.43, 0.375, 0.28), 0.10, 0.03), ("Back", np.array([148, 164, 180.0, 196, 212]), (0.38, 0.46, 0.52, 0.46, 0.38), 0.06, 0.012)):
+    for name, spread, lengths, flare, away in (("Front", np.array([-34, -17.5, 0, 17.5, 34.0]), (0.28, 0.375, 0.43, 0.375, 0.28), 0.10, 0.03), ("Back", np.array([138, 159, 180.0, 201, 222]), (0.38, 0.46, 0.52, 0.46, 0.38), 0.06, 0.012)):
         d = np.where(spread > 180, spread - 360, spread)
         d = np.where(d == 180, 179.9, d)
         starts, outs = pick(d, b.path) - (0, 0.03, 0) - pick(d, b.out) * 0.006, pick(d, b.out)
         tall = np.array(lengths) * p.grown
         looks = dict(material="leather", color=leather if name == "Front" else "#5e321c", wear=0.8)
-        k = dict(studs=dict(count=[int(x / 0.066) for x in tall], radius=0.0098, material="gold", color="#a9a49a"), flare=flare, clear=away, joints=3, width=0.046, thick=0.007, rows=14)
+        k = dict(studs=dict(count=[int(x / 0.066) for x in tall], radius=0.0098, material="gold", color="#a9a49a"), flare=flare, clear=away, joints=3, width=0.052 if name == "Front" else 0.060, thick=0.007, rows=14)
         # Every second strap lies below its neighbors.
         order = [i for i in range(5)]
         lift = np.array([0.0, 0.0045, 0.009, 0.0045, 0.0])
@@ -175,7 +172,7 @@ def arms(p):
 
 def boots(p):
     """Heavy boots, four buckled straps on each, below thick cuffs of fur."""
-    g.boots(p, top=0.74, offset=0.019, rows=30, columns=28, wrinkle=0.014, color="#5b2f1a", material="leather", sole=0.024, heel_size=0.036, heel_tip=1.0, bulk=0.005, sole_color="#2a1a12", wear=0.8)
+    g.boots(p, top=0.74, offset=0.019, rows=30, columns=28, wrinkle=0.010, color="#5b2f1a", material="leather", sole=0.024, heel_size=0.036, heel_tip=1.0, bulk=0.005, sole_color="#2a1a12", wear=0.8)
     for side, sign in g.sides:
         for t, tilt in ((0.40, 0.004), (0.555, -0.004), (0.71, 0.005), (0.865, -0.006)):
             buckled(p, side, "LowerLeg", t, width=0.027, thick=0.006, lift=0.0255, turn=18, tilt=tilt, buckle=(0.044, 0.04, 0.0042), leather="#7a4325", metal=brass)
@@ -185,25 +182,45 @@ def boots(p):
             path, front, across, angle, r = p.rings(leg, np.stack([lerp(a, b, t - 0.03), lerp(a, b, t), lerp(a, b, t + 0.03)]), (0, 0, 1), 30, 0.02)
             out = front[1] * np.cos(angle)[:, None] + across[1] * np.sin(angle)[:, None]
             ring = path[1] + out * r[1][:, None]
-            fluff(p, ring, out, leg.nearest(ring)[2], height=wide, core=low, length=long, seed=3 + sign)
+            fluff(p, ring, out, leg.nearest(ring)[2], height=wide, core=low * 0.8, length=long * 0.8, width=0.0105, step=0.0082, rows=9, sag=0.7, wild=0.24, soft=0.75, sides=3, blunt=0.08, tones=(0.88, 1.08), color="#ab9069", tip="#d8c6a2", root="#7a6040", seed=3 + sign)
 
 
 def mane(p):
-    """A mass of red ringlets: smooth over the crown, winding from the temples down, falling behind the arms to the waist and in front of the shoulders to the bust."""
-    shoulder = p.joint["LeftUpperArm"]
-    t = tresses.Tresses(p, "#b23a10", tip="#c9551f", root="#7a240c", seed=5, cap=0.95, vary=0.08, line=((0, 8, 25, 45, 60, 72, 80, 92, 105, 130, 180), (45, 40, 39, 33, 20, 4, -10, 4, -14, -36, -42)),
-                        obstacles=[(shoulder, (0.1, 0.1, 0.105)), (shoulder * (-1, 1, 1), (0.1, 0.1, 0.105))])
-    t.cover.looks["least_light"] = 0.75
-    comb = tresses.parted(part=0.012, side=0.75, back=0.7)
-    # Below lies the body of the mane in broad waves, over it the ringlets.
-    drape(t, comb, dict(wave=0.036, wave_length=0.13, swell=0.2), length=0.8, body=58, bloom=0.13)
-    t.swing((180, 145, -145, 108, -108, 70, -70), joints=6, least=0.4, below=t.h.eye[1] - 0.15 * t.h.scale)
-    t.clumps(children=(1, 2, 1), widths=(0.062, 0.036, 0.016), spread=0.045, wave=0.034, wave_length=0.13, swell=0.3, turn=0.25, flat=(0.34, 0.46, 0.6), sides=(6, 5, 4), segments=(34, 30, 24), pinch=0.25, near=0.6, crowd=1.2, shades=(0.8, 0.95, 1.05), loose=0.012, taper=(0.3, 0.12))
-    t.guides = []
-    drape(t, comb, {}, length=0.78, body=52, bloom=0.17, volume=1.5)
-    t.curls(count=1, width=0.024, radius=0.022, pitch=0.075, sides=4, flat=0.6, vary=0.35, shades=(0.85, 1.25), detail=7, tip=0.25, least=0.004, near=0.35, swell=0.09)
-    crown(t, wave=1.6, fall=0.8)
-    t.add()
+    """A mountain of red curls: they spring from the crown, tumble over her brow, stand out beside the face and fall behind the arms to the waist and before the shoulders to the bust."""
+    m = waves.Waves(p, ("#6a1d09", "#b53a10", "#dc6a26"), seed=5, vary=0.10, part=(-10, 43), crown=(176, 62), full=3.0)
+    p.loose_below = p.y("chin")
+    waist, bust, r = p.y("waist"), p.y("bust"), m.r
+    back = lambda s, x, up, short=0.0: m.falls_behind(s, x, up, lerp(bust - 0.10, waist + 0.02, smoothstep(0.05, 0.7, x)) + short, wide=(0.215, 0.280, 0.285), wind=0.03, beside=0.100)
+    front = lambda s, x, up, short=0.0: m.falls_before(s, x, up, bust + 0.04 + short, near=(0.092, 0.118, 0.142), spread=(0.036, 0.052, 0.058))
+    # Coat over coat of waves, each thinner and more ragged than the one below it. The lower ones hardly show and are coarser.
+    for up, thick, shade, short, clump, ragged in ((0.002, 0.012, 0.58, 0.03, 0.050, 0.25), (0.009, 0.016, 0.78, 0.02, 0.046, 0.30), (0.016, 0.016, 0.92, 0.03, 0.038, 0.38), (0.022, 0.013, 1.06, 0.06, 0.028, 0.55)):
+        for s in (1, -1):
+            detail = dict(**(dict(strand=0.018, rows=48) if up < 0.012 else dict(strand=0.0115, rows=64)), bent=1.4, first=0.35, shade=shade, blunt=1.5, split=0.42, point=0.44, ragged=ragged * 0.85, loose=0.35, thin=1.2, hook=0.02, flick=0.015)
+            ways = [front(s, x, up * 0.8, short) for x in (0.0, 0.33, 0.67, 1.0)]
+            m.hanging += ways[1::2]
+            m.sheet(ways, clump * 0.8, thick * 0.9, wave=0.015, length=0.150, phase=s + up * 200, turn=2.5, calm=0.03, **{**detail, "hook": 0.006, "flick": 0.006})
+            for start, last in ((0.18, 0.60), (0.50, 1.0)):
+                ways = [back(s, x, up, short) for x in np.linspace(start, last, 5)]
+                m.hanging += ways[1::2]
+                m.sheet(ways, clump, thick, wave=0.029, length=0.140, phase=s * 0.9 + up * 200, turn=4.0, swell=(0.0, 0.26), **detail)
+
+    def curl(path, x, size=1.0, **more):
+        """A single one. Those that lie side by side wind alike, or they would look woven."""
+        m.curl(path, r.uniform(0.012, 0.019) * size, r.uniform(0.012, 0.018) * size, r.uniform(0.128, 0.142) * size, phase=7 * x + r.normal() * 0.35, **{**dict(thick=0.006, shade=r.uniform(0.95, 1.18)), **more})
+
+    for s in (1, -1):
+        for x in np.linspace(0.05, 0.95, 4):
+            m.waved(front(s, x, r.uniform(0.018, 0.022), r.uniform(-0.03, 0.08)), r.uniform(0.016, 0.024), 0.013, 0.150, start=0.20, phase=3 * x, thick=0.008, point=0.60, strand=0.008, segments=56, shade=r.uniform(1.0, 1.15))
+        for x in np.linspace(0.14, 0.97, 13) + r.uniform(-0.02, 0.02, 13):
+            curl(back(s, x, r.uniform(0.018, 0.024), r.uniform(-0.06, 0.20)), x, turns=s, start=0.10)
+    # From the crown some of it tumbles over the brow, more of it to her left.
+    for up, shade, places in ((0.003, 0.84, ((-46, -52, 4), (-32, -38, 15), (-19, -24, 21), (-7, -9, 24))), (0.010, 1.04, ((-50, -58, -8), (-36, -45, 9), (-22, -29, 18), (-9, -14, 20)))):
+        ways = [m.over([(-10 + first * 0.10, 72, 0.006 + up * 0.5), (-10 + first * 0.45, 60, 0.009 + up), (first, 43, 0.009 + up), (lerp(first, tip, 0.6), lerp(43, low, 0.55), 0.006 + up * 0.8), (tip, low, 0.007)], step=5) for first, tip, low in places]
+        m.sheet(ways, 0.021, 0.010, strand=0.0065, rows=34, split=0.30, point=0.60, ragged=0.35, wave=0.011, length=0.085, phase=up * 200, turn=1.5, loose=0.4, hook=0.016, first=0.6, blunt=1.2, dark=0.03, shade=shade)
+    for up, shade, places in ((0.003, 0.84, ((-4, 0, 27), (8, 15, 24), (21, 30, 17), (35, 44, 7))), (0.010, 1.04, ((-6, -2, 25), (8, 20, 20), (22, 36, 11), (36, 52, -4)))):
+        ways = [m.over([(-10 + first * 0.10, 72, 0.006 + up * 0.5), (-10 + (first + 10) * 0.5, 60, 0.009 + up), (first, 44, 0.009 + up), (lerp(first, tip, 0.6), lerp(44, low, 0.55), 0.006 + up * 0.8), (tip, low, 0.007)], step=5) for first, tip, low in places]
+        m.sheet(ways, 0.021, 0.010, strand=0.0065, rows=34, split=0.30, point=0.60, ragged=0.35, wave=0.011, length=0.085, phase=up * 200 + 2, turn=1.5, loose=0.4, hook=0.016, first=0.6, blunt=1.2, dark=0.03, shade=shade)
+    m.add((180, 145, -145, 112, -112, 80, -80, 40, -40), 5, m.shoulder + 0.01, loose=0.16, share=0.92, soft=0.25, before=0.35)
 
 
 def axe(p):
@@ -272,7 +289,7 @@ def acts(p, libraries):
 
     # Both fists on the end of the handle, the head of the axe up behind the right shoulder.
     ready = change(rest, hips=(0, -0.05, -0.012), turn=(-36, 5, 0), spine=(-6, 9, 0), look=(2, 3, 0),
-                   shaft=dict(at=(-0.085, 0.665, 0.165), along=(-0.52, 0.76, -0.36), edge=(-0.2, 0.3, 0.9), on="chest", left=-0.17, right_pole=(-0.9, -0.6, -0.2), left_pole=(0.6, -0.9, 0.0)),
+                   shaft=dict(at=(-0.074, 0.670, 0.151), along=(-0.64, 0.735, -0.23), edge=(-0.2, 0.3, 0.9), on="chest", left=-0.17, right_pole=(-0.9, -0.6, -0.2), left_pole=(0.6, -0.9, 0.0)),
                    left_foot=dict(at=(0.085, 0.135), yaw=2, pitch=0, lift=0.0), right_foot=dict(at=(-0.075, -0.125), yaw=-52, pitch=4, lift=0.0))
     ready = settled(who, ready)
     c.add("Ready", 2.4, ready, tune=with_shaft(who, lambda t, q: breathe(q, t, 2.4, 1.8, 0.8)))
@@ -319,23 +336,23 @@ def acts(p, libraries):
 
     # Two sweeps: from behind the right shoulder through to the left with a long step, and back again.
     wind = change(ready, hips=(-0.012, -0.075, -0.05), turn=(-62, 4, 0), spine=(-22, 8, 0), look=(4, 4, 0),
-                  shaft=dict(at=(-0.185, 0.65, 0.105), along=(-0.86, 0.22, -0.46), edge=(-0.46, 0.1, 0.86)), left_foot=dict(pitch=10), right_foot=dict(pitch=0))
-    coil = change(wind, hips=(-0.014, -0.092, -0.056), turn=(-66, 6, 0), spine=(-25, 10, 0), shaft=dict(along=(-0.82, 0.08, -0.56)))
+                  shaft=dict(at=(-0.177, 0.650, 0.092), along=(-0.916, 0.218, -0.337), edge=(-0.35, 0.1, 0.93), left_pole=(0.41, -0.87, -0.26)), left_foot=dict(pitch=10), right_foot=dict(pitch=0))
+    coil = change(wind, hips=(-0.014, -0.092, -0.056), turn=(-66, 6, 0), spine=(-25, 10, 0), shaft=dict(at=(-0.175, 0.649, 0.089), along=(-0.909, 0.084, -0.408), left_pole=(0.37, -0.88, -0.29)))
     free = change(coil, hips=(-0.008, -0.085, -0.02), turn=(-58, 7, 0), right_foot=dict(pitch=30))
     step = change(ready, hips=(0.0, -0.065, 0.03), turn=(-34, 8, 0), spine=(-26, 8, 0), look=(2, 4, 0),
-                  shaft=dict(at=(-0.17, 0.63, 0.14), along=(-0.97, -0.05, -0.1), edge=(-0.1, 0.0, 0.97)), left_foot=dict(pitch=0), right_foot=dict(at=(-0.10, 0.12), yaw=-20, pitch=-6, lift=0.06))
+                  shaft=dict(at=(-0.162, 0.630, 0.130), along=(-0.999, -0.05, -0.008), edge=(-0.01, 0.0, 1), left_pole=(0.46, -0.87, -0.16)), left_foot=dict(pitch=0), right_foot=dict(at=(-0.10, 0.12), yaw=-20, pitch=-6, lift=0.06))
     hit = change(ready, hips=(0.0, -0.105, 0.105), turn=(22, 12, 0), spine=(4, 12, 0), look=(0, -2, 0),
                  shaft=dict(at=(-0.03, 0.635, 0.185), along=(-0.36, 0.2, 0.92), edge=(0.92, 0.0, 0.36), right_pole=(-0.8, -0.7, 0.0), left_pole=(0.8, -0.6, 0.0)), left_foot=pivot(who, "Left", ready["left_foot"], 12, pitch=26), right_foot=dict(at=(-0.095, 0.30), yaw=2, pitch=0, lift=0.0))
     through = change(hit, hips=(0.012, -0.10, 0.11), turn=(50, 8, 0), spine=(16, 6, 0), look=(-6, 0, 0),
-                     shaft=dict(at=(0.015, 0.655, 0.17), along=(0.74, 0.16, 0.66), edge=(0.66, 0.0, -0.74), right_pole=(-0.6, -0.8, 0.3), left_pole=(1, -0.4, -0.2)), left_foot=pivot(who, "Left", ready["left_foot"], 30, pitch=32))
+                     shaft=dict(at=(0.0, 0.655, 0.158), along=(0.74, 0.16, 0.66), edge=(0.66, 0.0, -0.74), right_pole=(-0.63, -0.69, 0.37), left_pole=(1, -0.4, -0.2)), left_foot=pivot(who, "Left", ready["left_foot"], 30, pitch=32))
     around = change(through, hips=(0.018, -0.085, 0.10), turn=(60, 3, 0), spine=(24, 2, 0), look=(-6, 2, 0),
-                    shaft=dict(at=(0.035, 0.70, 0.155), along=(0.88, 0.42, -0.18), edge=(-0.18, 0.0, -0.98)))
-    load = change(around, hips=(0.018, -0.105, 0.09), turn=(64, 5, 0), spine=(25, 6, 0), shaft=dict(at=(0.035, 0.68, 0.15), along=(0.93, 0.30, -0.2)))
+                    shaft=dict(at=(0.031, 0.690, 0.136), along=(0.873, 0.478, -0.094), edge=(-0.11, 0.0, -0.99), right_pole=(-0.46, -0.88, 0.07), left_pole=(0.86, -0.41, -0.32)))
+    load = change(around, hips=(0.018, -0.105, 0.09), turn=(64, 5, 0), spine=(25, 6, 0), shaft=dict(at=(0.037, 0.673, 0.134), along=(0.926, 0.361, -0.109)))
     back = change(hit, hips=(0.0, -0.105, 0.10), turn=(10, 10, 0), spine=(-4, 8, 0),
                   shaft=dict(at=(-0.03, 0.645, 0.185), along=(0.10, 0.22, 1), edge=(1, 0, -0.10), right_pole=(-0.8, -0.7, 0.0), left_pole=(0.8, -0.6, 0.0)), left_foot=pivot(who, "Left", ready["left_foot"], 10, pitch=22))
     across = change(back, hips=(-0.008, -0.09, 0.075), turn=(-26, 4, 0), spine=(-18, 2, 0), look=(4, -2, 0),
-                    shaft=dict(at=(-0.09, 0.665, 0.19), along=(-0.86, 0.22, 0.42), edge=(0.42, 0.0, 0.86), right_pole=(-0.9, -0.5, -0.1), left_pole=(0.6, -0.9, 0.2)), left_foot=dict(ready["left_foot"], pitch=8))
-    rise = change(across, hips=(-0.004, -0.06, 0.04), turn=(-38, 4, 0), spine=(-14, 4, 0), look=(4, 0, 0), shaft=dict(at=(-0.10, 0.69, 0.16), along=(-0.72, 0.68, -0.12), edge=(-0.05, 0.1, 0.95)), left_foot=dict(ready["left_foot"]))
+                    shaft=dict(at=(-0.078, 0.664, 0.181), along=(-0.871, 0.222, 0.438), edge=(0.42, 0.0, 0.86), right_pole=(-0.9, -0.5, -0.1), left_pole=(0.6, -0.9, 0.2)), left_foot=dict(ready["left_foot"], pitch=8))
+    rise = change(across, hips=(-0.004, -0.06, 0.04), turn=(-38, 4, 0), spine=(-14, 4, 0), look=(4, 0, 0), shaft=dict(at=(-0.095, 0.690, 0.156), along=(-0.746, 0.661, -0.085), edge=(-0.05, 0.1, 0.95)), left_foot=dict(ready["left_foot"]))
     retreat = change(ready, hips=(0.0, -0.05, 0.0), right_foot=dict(at=(-0.085, 0.07), yaw=-28, lift=0.05, pitch=-4))
     leave = change(rise, hips=(-0.003, -0.055, 0.03), right_foot=dict(pitch=26))
     landed = change(ready, hips=(0.0, -0.06, -0.012))

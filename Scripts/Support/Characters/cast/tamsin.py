@@ -9,10 +9,10 @@ import juggle
 import surface
 import tresses
 from decals import Decal
-from fitting import hoop, jiggle_bones, tuck
+from fitting import even_cups, hoop, jiggle_bones, tuck, tuck_below
 from skin import rgb
 from surface import Noise, catmull, lerp, smoothstep, sweep, unit
-from women import dressed, face, figure, makeup, shape_of_face, small_cloth, thong, woman
+from women import dressed, face, figure, grinning, makeup, small_cloth, thong, woman
 
 teal, coral, mustard, gold, cream = "#17464c", "#b83c28", "#cf8d16", "#d8a238", "#c9bd9c"
 # How far the harpoon can fly from the hand, in meters.
@@ -29,11 +29,11 @@ def make(source, aim):
               dict(cup=1.0, firmness=1.0, weight=0.43, muscle=0.58, height=0.63, details={
                   **figure, "hip/hip-scale-horiz": 0.52, "stomach/stomach-tone": 0.45,
                   **face, "head/head-oval": 0.3, "cheek/cheek-bones": 0.12, "chin/chin-width": -0.42, "eyes/eye-corner2": 0.24, "nose/nose-scale-horiz": 0.02, "nose/nose-width2": 0.0, "nose/nose-width3": 0.15, "nose/nose-volume": -0.1, "nose/nose-point": 0.1, "eyebrows/eyebrows-angle": 0.24,
-                  "mouth/mouth-lowerlip-volume": 0.85, "mouth/mouth-upperlip-volume": 0.75, "mouth/mouth-scale-horiz": 0.32, "mouth/mouth-angles": 0.05}),
-              dict(skin="#8f5230", shade="#4a2212", brow=dict(color="#17100c", width=0.094, amount=0.98, grain=0.003, tail=0.28, line=((-0.64, 0.66), (-0.2, 0.8), (0.34, 0.92), (0.96, 0.7))), lips="#8a3a30", lips_amount=0.9, lips_rough=0.4, blush=0.12, blush_color="#a03c20", nose=0.08, eyeshadow="#3a1c12",
-                   eyeshadow_amount=0.45, socket=0.05, liner=1.0, liner_color="#0e0806", lower_liner=0.7, side_teeth=0.2, face_shine=0.3, face_cavity=0.38, muscle=0.24, muscle_parts=("collar", "belly", "back", "limbs"), nails="#c8902c", shine=0.4,
-                   layers=[makeup(lid="#24100c", brow_bone="#7a4a1e", below="#2c140e", blush="#a83c24", light="#d08a5c", shade="#4a2212", lip="#4a1812", lip_edge="#4e1c16", lip_light="#c8786a", crease="#5a2c1a"), finery.bare_thighs()]),
-              eyes=dict(iris="#6a4020", radius=0.6, sclera="#ddd4cc"), head=1.02, heel=0.052, sole=0.014, tall=1.79, mood={"mouth-corner-puller": 0.48, "mouth-elevation": 0.66, "mouth-depression": 0.26, "eye-left-slit": 0.12, "eye-right-slit": 0.12, "eyebrows-left-up": 0.3, "eyebrows-right-up": 0.2}, sculpt={**shape_of_face, "unfold": 14})
+                  "mouth/mouth-lowerlip-volume": 0.95, "mouth/mouth-upperlip-volume": 0.9, "mouth/mouth-scale-horiz": 0.25, "mouth/mouth-angles": 0.1}),
+              dict(skin="#995a34", shade="#5a2a14", form_shade="#6e3a22", brow=dict(color="#130b08", width=0.122, amount=1.0, grain=0.005, tail=0.26, head=0.68, line=((-0.66, 0.54), (-0.2, 0.70), (0.36, 0.84), (0.98, 0.60))), lips="#9a4036", lips_amount=0.9, lips_rough=0.4, blush=0.20, blush_color="#b04a26", nose=0.08, eyeshadow="#3a1c12",
+                   eyeshadow_amount=0.34, socket=0.05, liner=1.0, liner_color="#0e0806", lower_liner=0.5, side_teeth=0.6, face_shine=0.3, face_cavity=0.38, muscle=0.24, muscle_parts=("collar", "belly", "back", "limbs"), nails="#c8902c", shine=0.4,
+                   layers=[makeup(lid="#24100c", brow_bone="#7a4a1e", below="#2c140e", blush="#a83c24", light="#d08a5c", shade="#4a2212", lip="#4a1812", lip_edge="#4e1c16", lip_light="#c8786a", crease="#5a2c1a", smoke=0.6), finery.bare_thighs()]),
+              eyes=dict(iris="#6a4020", radius=0.6, sclera="#ddd4cc"), head=1.14, heel=0.052, sole=0.014, tall=1.79, mood={"mouth-corner-puller": 0.48, "mouth-open": 0.20, "mouth-elevation": 0.25, "eye-left-slit": 0.08, "eye-right-slit": 0.08, "eyebrows-left-up": 0.3, "eyebrows-right-up": 0.2}, sculpt=grinning)
     p.own_expressions = {"Wink": {"eye-left-closure": 1.12, "mouth-corner-puller": 0.7}, "Laugh": {"mouth-open": 0.7, "mouth-corner-puller": 0.35, "eye-left-slit": 0.35, "eye-right-slit": 0.35, "eyebrows-left-up": 0.4, "eyebrows-right-up": 0.4}}
     p.eye_bones()
     p.weapon_bones()
@@ -62,6 +62,7 @@ def bodice(p):
     fit = np.stack([a / 180, np.clip((v[:, 1] - low) / (high - low), 0, 1)], 1)
     s = p.shell(field, offset=0.0062, smooth=10, least=0.004, fit=fit, even=1, material="leather", decal=panels("tamsin_bodice"), contrast=0.6, wear=0.3, dirt=0.4, rough=0.36, bump=0.3)
     tuck(p, field + 0.003, 0.008)
+    even_cups(p, s)
     finery.dome(s, p.apex)
     finery.sink(p, s, field)
     finery.piping(p, s, width=0.0075, thick=0.010, rounds=4, material="leather", color="#103236")
@@ -147,7 +148,8 @@ def skirt(p):
         # It hangs longest before the slit and is cut away on both sides of it.
         return 0.205 * p.grown + 0.030 * np.exp(-((u - 0.90) / 0.09) ** 2) + 0.03 * np.exp(-((u - 0.12) / 0.12) ** 2) - torn - 0.10 * smoothstep(0.035, 0.0, u) - 0.09 * smoothstep(0.97, 1.0, u)
 
-    rag, _ = finery.wrap(p, lambda a: line(a) + 0.030, (52, 393), length, flare=0.012, folds=9, fold_depth=0.006, lift=0.005, rows=13, columns=160, legs=0.7, seed=2, front=look, back={**look, "contrast": 0.3}, thick=0.0028)
+    rag, _ = finery.wrap(p, lambda a: line(a) + 0.030, (52, 393), length, flare=0.012, folds=9, fold_depth=0.006, lift=0.007, rows=13, columns=160, legs=0.7, cling=True, seed=2, front=look, back={**look, "contrast": 0.3}, thick=0.0028)
+    tuck_below(p, rag, 0.007)
     cloth = dict(material="cloth", color=coral, contrast=0.8, folds=0.8, bump=0.5)
     under = finery.Over(p.limb_body("", "torso_legs"), rag)
     path, out, w, angles = finery.sash(p, line, wide=0.066, lift=0.003, thick=0.014, pleats=3, twist=2.2, rows=14, count=100, seed=1, body=under, **cloth)
@@ -214,58 +216,75 @@ def coins(p, path, out, angles, body, rag):
 def boots(p):
     """Sea boots with wide cuffs, wrinkled at the ankles."""
     look = dict(color="#143a3f", material="leather", rough=0.34, wear=0.35, dirt=0.4, contrast=0.7, bump=0.35, folds=0.9)
-    g.boots(p, top=0.80, offset=0.011, rows=36, columns=28, wrinkle=0.014, sole=0.014, heel=0.052, heel_size=0.030, heel_tip=0.85, bulk=0.002, toe=0.9, point=0.3, sole_color="#1a1c1c", **look)
+    g.boots(p, top=0.80, offset=0.011, rows=36, columns=28, wrinkle=0.010, sole=0.014, heel=0.052, heel_size=0.030, heel_tip=0.85, bulk=0.002, toe=0.9, point=0.3, sole_color="#1a1c1c", **look)
     for side, sign in g.sides:
-        g.fold_over(p, side, "LowerLeg", 0.185, 0.115, flare=0.034, offset=0.017, columns=36, wave=0.005, dip=0.03, rows=8, thick=0.007, **{**look, "color": "#164046"})
+        g.fold_over(p, side, "LowerLeg", 0.170, 0.105, flare=0.013, offset=0.016, columns=36, wave=0.003, dip=0.035, rows=8, thick=0.007, **{**look, "color": "#164046"})
 
 
 def braids(p):
     """The scarf over her head, and the many thin braids that come out from under it."""
-    t = tresses.Tresses(p, "#17100e", tip="#2a1a12", root="#0a0706", seed=4, cap=0.7, vary=0.10, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (44, 43, 36, 22, 4, -10, 4, -14, -36, -42)),
+    t = tresses.Tresses(p, "#1f130d", tip="#3a2216", root="#0e0806", seed=4, cap=0.7, vary=0.12, line=((0, 25, 45, 60, 72, 80, 92, 105, 130, 180), (44, 43, 36, 22, 4, -10, 4, -14, -36, -42)),
                         obstacles=[(p.joint["LeftUpperArm"], (0.095, 0.095, 0.10)), (p.joint["RightUpperArm"], (0.095, 0.095, 0.10))])
     h, r = t.h, t.r
     # The arms are left out of what the braids lie on.
     h.body = finery.Bodies(p.limb_body("", "torso"), p.limb_body("", "head"), p.limb_body("", "torso_legs"))
     comb = tresses.parted(part=0.0, side=0.55, back=0.9, down=0.4)
-    t.grown(96, 0.94, comb, lift=0.15, volume=0.014, gravity=0.42, front=62, back=180, high=26, layers=0.12, messy=0.25, spread=0.25)
+    t.grown(96, 0.94, comb, lift=0.06, volume=0.010, gravity=0.60, front=62, back=180, high=26, layers=0.12, messy=0.25, spread=0.25)
     # Some fall forward over the shoulders and beside the face.
     for s in (1, -1):
         for a, e, x, z, end in ((58, 22, 0.105, 0.125, 0.36), (66, 14, 0.125, 0.105, 0.52), (74, 6, 0.140, 0.085, 0.44), (52, 30, 0.088, 0.115, 0.22)):
             path = t.on_head([(s * a, e, 0.004), (s * (a + 3), e - 18, 0.010), (s * (a + 4), e - 40, 0.012)])
             y = p.y("shoulder")
-            chest = lambda q: np.array([q[0], q[1], finery.ahead(p, q[0], q[1], 0.022)[2]])
-            fall = [chest((s * x, y - 0.02)), chest((s * (x + 0.006), y - 0.10)), chest((s * (x + 0.012), y - 0.10 - (end - 0.10) * 0.5)), chest((s * (x + 0.010), y - end))] if end > 0.3 else [chest((s * x, y - 0.03)), chest((s * (x + 0.006), y - end))]
-            for q in fall[2:]:
-                q[2] = max(q[2], fall[1][2] - 0.02)
+            # They are laid over her step by step, or they would take the straight way through her bust. Below it they come back in only slowly.
+            fall = []
+            for down in np.linspace(0.02, end, max(int(end / 0.028), 4)):
+                out = s * (x + 0.012 * smoothstep(0.02, 0.2, down))
+                # Over the sash and its coins they stand farther off.
+                ahead = finery.ahead(p, out, y - down, 0.024 + 0.026 * smoothstep(p.y("hip+0.15"), p.y("hip+0.07"), y - down))[2]
+                fall.append(np.array([out, y - down, max(ahead, fall[-1][2] - 0.007) if fall else ahead]))
             t.guide(np.concatenate([path, np.array(fall)]))
     # They begin below the edge of the scarf.
     for k, (q, more) in enumerate(t.guides):
         turn = np.degrees(np.arctan2(q[:, 0] - h.center[0], q[:, 2] - h.center[2]))
         first = int(np.argmax(h.angles(q)[1] < np.array([scarf_edge(a) for a in turn]) + 7))
         t.guides[k] = (q[max(first, 0):], more)
-    t.swing((180, 145, -145, 105, -105, 35, -35), joints=6, least=0.3, below=h.eye[1] - 0.15 * h.scale)
+    def laid(path):
+        q = tresses.even(tresses.clear(h, surface.catmull(path, max(int(len(path) * 1.2), 16)), 0.010, t.obstacles), 8)
+        # Evening takes the bow out of what lies over her bust, which would leave it inside.
+        front = (q[:, 2] > 0.04) & (q[:, 1] < p.y("shoulder"))
+        q[front] = tresses.clear(h, q, 0.024, t.obstacles)[front]
+        return q
+
+    # The bones run where the braids are drawn, so that what keeps a bone out of her keeps its braid out.
+    t.guides = [(laid(path), more) for path, more in t.guides]
+    t.swing((180, 145, -145, 105, -105, 35, -35), joints=6, least=0.3, below=p.joint["LeftUpperArm"][1] + 0.02, parent="UpperChest")
     beads = []
-    for path, _ in t.guides:
-        q = tresses.even(tresses.clear(h, surface.catmull(path, max(int(len(path) * 1.2), 16)), 0.010, t.obstacles), 3)
+    for q, _ in t.guides:
         width = 0.0125 * r.uniform(0.85, 1.15)
-        c, wide = finery.plait(h, q, width=width, lump=0.0145, shade=r.uniform(0.85, 1.25), flat=0.75)
+        c, wide = finery.plait(h, q, width=width, lump=0.0120, sides=6, shade=r.uniform(0.85, 1.25), flat=0.75)
         long = len(c)
         for share in sorted(r.uniform(0.35, 0.97, 2)):
             k = min(int(share * (long - 3)), long - 3)
             beads.append((c[k], unit(c[k + 2] - c[k]), wide[k] * 0.74 + 0.0016))
-    bind = h.hang(t.chains)
+    swung, neck = h.hang(t.chains, hold="UpperChest"), p.joint["Neck"][1]
+
+    def bind(piece):
+        """The chest carries what hangs, or the braids would pass through her whenever she leans forward and keeps her head up. They pass over to the head along the neck."""
+        on_head = smoothstep(neck - 0.02, h.eye[1] - 0.05, piece.v[:, 1])[:, None]
+        return swung(piece) * (1 - on_head) + p.only("Head") * on_head
+
     for c, way, size in beads:
         side = unit(np.cross(way, (0.3, 0.1, 0.9)))
         bead = surface.lathe([(size * 0.72, -0.0085), (size * 1.05, -0.006), (size * 1.05, 0.006), (size * 0.72, 0.0085)], 7, surface="Hair", colors=rgb("#c98c22")).moved(np.stack([side, way, np.cross(side, way)], 1), c)
         bead.w = bind(bead)
         p.pieces.append(bead)
-    t.add()
+    h.add(bind)
     scarf(p, h)
 
 
 def scarf_edge(a):
     """How high the edge of the scarf lies for each direction, in degrees."""
-    return np.interp(abs(a), (0, 30, 50, 70, 90, 120, 150, 180), (38, 36, 29, 20, 11, 1, -8, -11)) - 6 * math.exp(-((a + 130) / 26) ** 2)
+    return np.interp(abs(a), (0, 30, 50, 70, 90, 120, 150, 180), (34, 32, 26, 18, 10, 0, -9, -12)) - 6 * math.exp(-((a + 130) / 26) ** 2)
 
 
 def scarf(p, h):
@@ -282,8 +301,8 @@ def scarf(p, h):
         turn = np.arctan2(d @ two, d @ one)
         away = np.linalg.norm(q - pin, axis=1)
         deep = np.sin(turn * 7 + 2.2 * noise(q * 8)) + 0.7 * np.sin(turn * 15 + 2.6 * noise(q * 13 + 4)) + 0.35 * np.sin(turn * 29 + 2 * noise(q * 20))
-        roll = 0.006 * np.exp(-((v - 0.09) / 0.07) ** 2) - 0.008 * np.exp(-(v / 0.03) ** 2)
-        return 0.0150 + roll + 0.0042 * deep * lerp(0.45, 1.0, smoothstep(0.30, 0.12, away)) + 0.012 * smoothstep(0.09, 0.02, away)
+        hem = -0.007 * np.exp(-(v / 0.05) ** 2)
+        return 0.0105 + hem + 0.0030 * deep * lerp(0.35, 1.2, smoothstep(0.30, 0.10, away)) + 0.016 * smoothstep(0.14, 0.02, away)
 
     look = dict(material="cloth", color=mustard, contrast=0.9, folds=0.25, bump=0.45)
     finery.head_cloth(p, h, scarf_edge, offset, **look)

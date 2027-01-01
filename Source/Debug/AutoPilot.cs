@@ -418,7 +418,7 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
                 CellHeight = ways.Step,
                 AgentRadius = 0.45f,
                 AgentHeight = 1.9f,
-                AgentMaxClimb = 0.4f,
+                AgentMaxClimb = 0.3f,
                 AgentMaxSlope = 48,
                 RegionMinSize = 12
             };

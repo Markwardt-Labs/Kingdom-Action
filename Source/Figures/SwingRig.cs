@@ -15,6 +15,15 @@ internal sealed class SwingRig
         ["RightArm"] = ("RightUpperArm", "RightLowerArm", 0.052f, member => member.ArmGirth)
     };
 
+    private readonly (string Name, string From, string To)[] trunk = [("Waist", "Hips", "Chest"), ("Breast", "Chest", "Neck")];
+    private readonly string[] avoided = ["Waist", "Breast", "LeftArm", "RightArm"];
+    private readonly float hairRadius = 0.022f;
+    private readonly float bustDepth = 0.032f;
+    private readonly float bustLeast = 0.042f;
+    private readonly float bustRadius = 0.062f;
+    private readonly float seatLeast = 0.065f;
+    private readonly float seatRadius = 0.085f;
+    private readonly float clothRadius = 0.02f;
     private readonly float hairWeight = 0.6f;
     private readonly float clothWeight = 2.2f;
     private readonly float silkWeight = 1.4f;
@@ -85,7 +94,7 @@ internal sealed class SwingRig
             swing.SetStiffness(index, isHair ? (member.HasFlowingHair ? 1.3f : 2.6f) : isSilk ? 0.5f : 0.9f);
             swing.SetDrag(index, isHair ? (member.HasFlowingHair ? 0.42f : 0.55f) : isSilk ? 0.28f : 0.42f);
             swing.SetGravity(index, isHair ? hairWeight : isSilk ? silkWeight : clothWeight);
-            swing.SetRadius(index, isHair ? 0.022f : 0.02f);
+            swing.SetRadius(index, isHair ? hairRadius : clothRadius);
             swing.SetEnableAllChildCollisions(index, true);
         }
 
@@ -94,6 +103,8 @@ internal sealed class SwingRig
             Guard(skeleton, swing, name, from, to, radius * girth(member) * tall / 1.6f);
         }
 
+        Rest(skeleton, swing, chains, tall);
+        Cover(skeleton, swing, chains);
         int head = skeleton.FindBone("Head");
         SpringBoneCollisionSphere3D skull = new() { Name = "Skull", BoneName = "Head", Radius = 0.1f * tall / 1.6f, PositionOffset = skeleton.GetBoneGlobalRest(head).Basis.Inverse() * new Vector3(0, 0.1f, 0.015f) };
         swing.AddChild(skull);
@@ -102,12 +113,76 @@ internal sealed class SwingRig
         return swing;
     }
 
+    // The trunk is round to whatever swings around it, and much deeper than a slim back is, and arms that hang beside it lift the hair off. Hair that lies there has the back it was laid on instead: three slimmer capsules side by side that it just touches at rest.
+    private void Rest(Skeleton3D skeleton, SpringBoneSimulator3D swing, List<List<string>> chains, float tall)
+    {
+        List<(int Index, List<Vector3> Joints)> lying = [.. chains
+            .Select((chain, index) => (Index: index, IsHair: chain[0].StartsWith("Hair_", StringComparison.Ordinal), Joints: chain.Skip(1).Select(name => skeleton.GetBoneGlobalRest(skeleton.FindBone(name)).Origin).ToList()))
+            .Where(chain => chain.IsHair && chain.Joints.Count > 0 && chain.Joints.Average(joint => joint.Z) < skeleton.GetBoneGlobalRest(skeleton.FindBone("Chest")).Origin.Z)
+            .Select(chain => (chain.Index, chain.Joints))];
+
+        if (lying.Count == 0)
+        {
+            return;
+        }
+
+        foreach ((int index, _) in lying)
+        {
+            swing.SetExcludeCollisionCount(index, avoided.Length);
+
+            for (int part = 0; part < avoided.Length; part++)
+            {
+                swing.SetExcludeCollisionPath(index, part, avoided[part]);
+            }
+        }
+
+        foreach ((string name, string from, string to) in trunk)
+        {
+            Vector3 start = skeleton.GetBoneGlobalRest(skeleton.FindBone(from)).Origin;
+            Vector3 end = skeleton.GetBoneGlobalRest(skeleton.FindBone(to)).Origin;
+
+            foreach (int side in new[] { -1, 0, 1 })
+            {
+                Vector3 aside = Vector3.Right * (side * 0.034f * tall);
+                float near = lying.SelectMany(chain => chain.Joints).Min(joint => joint.DistanceTo(Geometry3D.GetClosestPointToSegment(joint, start + aside, end + aside)));
+                Guard(skeleton, swing, $"{name}{side + 1}", from, to, Math.Clamp(near - hairRadius - 0.003f, 0.02f, 0.06f * tall), aside);
+            }
+        }
+    }
+
+    // No capsule reaches out as far as a bust, over which hair falls in front, or a seat, over which panels hang behind. A ball in each side, which bounces with it, keeps them out.
+    private void Cover(Skeleton3D skeleton, SpringBoneSimulator3D swing, List<List<string>> chains)
+    {
+        foreach ((string part, string hanging, float depth, float least, float most, float thick) in new[] { ("Bust", "Hair_", bustDepth, bustLeast, bustRadius, hairRadius), ("Seat", "Cloth_", 0f, seatLeast, seatRadius, clothRadius) })
+        {
+            List<Vector3> joints = [.. chains
+                .Where(chain => chain[0].StartsWith(hanging, StringComparison.Ordinal))
+                .SelectMany(chain => chain.Skip(1))
+                .Select(name => skeleton.GetBoneGlobalRest(skeleton.FindBone(name)).Origin)];
+
+            foreach (string side in new[] { "Left", "Right" })
+            {
+                int swell = skeleton.FindBone($"Jiggle_{part}{side}");
+
+                if (swell < 0 || joints.Count == 0)
+                {
+                    continue;
+                }
+
+                Transform3D rest = skeleton.GetBoneGlobalRest(swell);
+                Vector3 middle = rest.Origin + new Vector3(0, 0, depth);
+                float radius = Math.Clamp(joints.Min(joint => joint.DistanceTo(middle)) - thick - 0.003f, least, most);
+                swing.AddChild(new SpringBoneCollisionSphere3D() { Name = $"{part}{side}", BoneName = skeleton.GetBoneName(swell), Radius = radius, PositionOffset = rest.Basis.Inverse() * (middle - rest.Origin) });
+            }
+        }
+    }
+
     // The banner and other cloth keep their weight; only the panels that hang from the belt are light.
     private bool IsSilk(CastMember member, string root)
         => member.HasFlowingSkirt && (root.StartsWith("Cloth_Front", StringComparison.Ordinal) || root.StartsWith("Cloth_Back", StringComparison.Ordinal));
 
-    // A capsule from one joint to the next, carried by the first.
-    private void Guard(Skeleton3D skeleton, SpringBoneSimulator3D swing, string name, string from, string to, float radius)
+    // A capsule from one joint to the next, carried by the first, or beside them.
+    private void Guard(Skeleton3D skeleton, SpringBoneSimulator3D swing, string name, string from, string to, float radius, Vector3 aside = default)
     {
         Transform3D start = skeleton.GetBoneGlobalRest(skeleton.FindBone(from));
         Vector3 way = start.Basis.Inverse() * (skeleton.GetBoneGlobalRest(skeleton.FindBone(to)).Origin - start.Origin);
@@ -117,7 +192,7 @@ internal sealed class SwingRig
             BoneName = from,
             Radius = radius,
             Height = way.Length() + (radius * 1.4f),
-            PositionOffset = way * 0.5f,
+            PositionOffset = (way * 0.5f) + (start.Basis.Inverse() * aside),
             RotationOffset = new Quaternion(Vector3.Up, way.Normalized())
         };
         swing.AddChild(capsule);

@@ -3,14 +3,14 @@ import math
 
 import numpy as np
 
+import finery
 import garments as g
-import hair as hairs
 import surface
-import tresses
+import waves
 from decals import Decal
-from fitting import bust_tips, coarsen, jiggle_bones, soften, tuck
-from surface import Piece, catmull, lerp, smoothstep, sweep, unit
-from women import crown, drape, dressed, face, figure, makeup, shape_of_face, small_cloth, thong, woman
+from fitting import bust_tips, even_cups, jiggle_bones, soften, tuck
+from surface import Piece, lerp, smoothstep, sweep, unit
+from women import dressed, face, figure, makeup, shape_of_face, small_cloth, thong, woman
 
 blue, white, gold, silver, brown = "#1f45a8", "#ece6da", "#d9a13a", "#b9bfca", "#3c2014"
 
@@ -22,10 +22,10 @@ resolve = {"eyebrows-left-down": 0.22, "eyebrows-right-down": 0.22, "eye-left-sl
 def make(source, aim):
     p = woman(source, aim, "aurelia",
               dict(muscle=0.57, weight=0.43, height=0.65, cup=1.0, firmness=1.0, details={**figure, **face}),
-              dict(skin="#e0a27a", brow=dict(color="#3b2312", width=0.096, amount=0.98, grain=0.003, tail=0.34, line=((-0.68, 0.64), (-0.22, 0.74), (0.32, 0.82), (0.94, 0.68))),
-                   lips="#a6434a", lips_amount=0.9, lips_rough=0.55, blush=0.07, nose=0.12, eyeshadow="#4e2c2e", eyeshadow_amount=0.42, liner=1.0, lower_liner=0.75, side_teeth=0.2, socket=0.05, face_shine=0.18,
-                   face_cavity=0.4, layers=[makeup()]),
-              eyes=dict(iris="#3c7cb4", radius=0.58, sclera="#ddd2cc"), head=1.02, tall=1.83, heel=0.085, sole=0.014, mood=resolve, sculpt=shape_of_face)
+              dict(skin="#e0a27a", brow=dict(color="#3a1f0e", width=0.128, amount=1.0, grain=0.006, tail=0.30, head=0.7, line=((-0.68, 0.53), (-0.22, 0.63), (0.34, 0.74), (0.96, 0.56))),
+                   lips="#b84a48", lips_amount=0.9, lips_rough=0.55, blush=0.12, nose=0.12, eyeshadow="#7a4a3a", eyeshadow_amount=0.3, liner=1.0, lower_liner=0.5, side_teeth=0.2, socket=0.05, face_shine=0.18,
+                   face_cavity=0.4, layers=[makeup(lid="#5c3428", brow_bone="#8e5c48", below="#6a4034", smoke=0.62)]),
+              eyes=dict(iris="#3c7cb4", radius=0.58, sclera="#ddd2cc"), head=1.14, tall=1.83, heel=0.085, sole=0.014, mood=resolve, sculpt=shape_of_face)
     p.own_expressions = {"Wink": {"eye-left-closure": 1.12, "mouth-corner-puller": 0.7}}
     p.eye_bones()
     p.weapon_bones()
@@ -34,7 +34,6 @@ def make(source, aim):
     skirt(p)
     boots(p)
     metal(p)
-    p.loose_below = p.y("chin")
     mane(p)
     banner(p)
     jiggle_bones(p)
@@ -42,26 +41,32 @@ def make(source, aim):
 
 
 def mane(p):
-    """A great mane of golden waves from a parting in the middle: close to the head, clear of the face, spreading out below the shoulders and falling to the hips, more of it to her left."""
-    shoulder = p.joint["LeftUpperArm"]
-    t = tresses.Tresses(p, "#e0a838", tip="#fbdc8c", root="#b27a2c", seed=21, vary=0.05, cap=1.0, line=((0, 8, 25, 45, 60, 72, 80, 92, 105, 130, 180), (45, 40, 39, 33, 20, 4, -10, 4, -14, -36, -42)),
-                        obstacles=[(shoulder + (0.008, 0.008, 0.02), (0.095, 0.09, 0.098)), (shoulder * (-1, 1, 1) + (-0.01, -0.01, 0.0), (0.07, 0.075, 0.08))])
-    # The cover shows at the parting, where the shadow of the locks beside it would turn it black.
-    t.cover.looks["least_light"] = 0.75
-    # Beside the face the waves are shorter and begin sooner than in the body of the mane.
-    drape(t, tresses.parted(side=0.75, back=0.7), dict(wave=0.033, wave_length=0.17, swell=0.26), left=1.0)
-    # What the wind has taken out to her left.
-    for a, start, far, drop, deep in ((100, 46, 0.2, 0.36, -0.06), (112, 34, 0.26, 0.52, -0.1), (124, 40, 0.18, 0.66, -0.13)):
-        path = t.on_head([(a, start, 0.006), (a + 4, start - 18, 0.018), (a + 8, start - 42, 0.032)])
-        last = path[-1]
-        path = np.concatenate([path, [last + (far * 0.4, -0.1, deep * 0.4), last + (far * 0.8, -drop * 0.5, deep * 0.8), last + (far * 0.95, -drop * 0.78, deep), last + (far * 1.3, -drop, deep)]])
-        t.guide(path, size=1.0, spread=0.04, start=0.2)
-    # Only what hangs below the chin swings, so that the hair keeps to the head.
-    t.swing((180, 150, -150, 115, -115, 78, -78, 45, -45), joints=7, least=0.45, below=t.h.eye[1] - 0.15 * t.h.scale)
-    t.clumps(children=(1, 2, 2), widths=(0.06, 0.036, 0.016), spread=0.042, wave=0.029, wave_length=0.2, swell=0.4, turn=0.2, flat=(0.34, 0.46, 0.6), sides=(6, 5, 4), segments=(32, 28, 22), pinch=0.25, near=0.5, crowd=1.25,
-             shades=(0.93, 1.0, 1.07), loose=0.011, taper=(0.3, 0.1))
-    crown(t)
-    t.add()
+    """A great mane of golden waves from a parting in the middle: smooth over the crown, close to temple and cheek, falling to the waist behind her, more of it to her left, and on her right a part of it over the collarbone."""
+    m = waves.Waves(p, ("#a8701f", "#dfa234", "#f9da8a"), seed=21)
+    p.loose_below = p.y("chin")
+    waist, bust = p.y("waist"), p.y("bust")
+    # The foremost of it is the shortest.
+    back = lambda s, x, up, short=0.0: m.falls_behind(s, x, up, lerp(bust - 0.16, waist - 0.05, smoothstep(0.05, 0.7, x)) + short, wind=0.13 if s > 0 else 0.02)
+    front = lambda s, x, up, short=0.0: m.falls_before(s, x, up, bust + 0.03 + short)
+
+    for up, thick, clump, shade, short, detail in ((0.002, 0.012, 0.064, 0.80, 0.02, dict(strand=0.018, rows=52)), (0.011, 0.022, 0.060, 1.0, 0.0, dict(strand=0.0115, rows=78))):
+        detail |= dict(bent=1.6, first=0.26, thin=1.3, loose=0.25)
+        for s in (1, -1):
+            if s < 0:
+                ways = [front(s, x, up, short) for x in (0.0, 0.25, 0.5, 0.75, 1.0)]
+                m.hanging += ways[1::2]
+                m.sheet(ways, clump * 0.75, thick * 0.9, wave=0.018, length=0.20, phase=0.6 + up * 160, turn=1.2, split=0.50, point=0.40, ragged=0.22, calm=0.06, blunt=1.6, shade=shade, **detail)
+            first = 0.0 if s > 0 else 0.20
+            for start, last in ((first, 0.56), (0.48, 1.0)):
+                ways = [back(s, x, up, short) for x in np.linspace(start, last, 6)]
+                m.hanging += ways[1::2]
+                m.sheet(ways, clump, thick, wave=0.032, length=0.215, phase=s * 0.9 + up * 160, turn=2.0, split=0.52, point=0.38, ragged=0.24, calm=0.06 if start == 0 else 0.0, blunt=1.7, flick=0.02, shade=shade * (1.0 if start == first else 0.95), **detail)
+    # Loose locks over it, which the wind plays with.
+    for s in (1, -1):
+        for x in np.linspace(0.04 if s > 0 else 0.26, 0.97, 8 if s > 0 else 6):
+            m.waved(back(s, x, 0.013, m.r.uniform(-0.05, 0.12)), m.r.uniform(0.018, 0.030), 0.029, 0.21, start=0.22, thick=0.008, point=0.65, strand=0.008, segments=60, shade=m.r.uniform(0.96, 1.12))
+    m.crowned(lambda s, x: back(s, x, 0.014, 0.04), 0.024, 0.215)
+    m.add((180, 150, -150, 118, -118, 88, -88, -40), 6, m.shoulder + 0.01, loose=0.16, share=0.92, soft=0.3)
 
 
 def gore(p, s):
@@ -111,15 +116,22 @@ def bodice(p):
     edge = [(0.17, 0.0), (0.19, 0.2), (0.285, 0.40), (0.3, 0.52), (0.25, 0.64), (0.13, 0.76), (0.0, 0.8), (0, 0)]
     d.polygon(edge, white)
     d.line(edge[:6], gold, 0.012, metal=True)
+    # The edge of the window is gold on its inner side as well, where the cords on it do not reach.
+    rim = (np.abs(hole) < 0.008) & (v[:, 2] > 0) & (v[:, 1] > bottom) & (v[:, 1] < top)
+    steps = np.linspace(bottom, top, 14)
+    levels = [(rim & (np.abs(v[:, 1] - y) < 0.012)) for y in steps]
+    foot = np.clip((bottom - 0.004 - under) / (p.y("neck+0.03") - under), 0, 1)
+    d.line([(0, foot), *((fit[near, 0].mean(), fit[near, 1].mean()) for near in levels if near.any())], gold, 0.030, metal=True)
     s = p.shell(field, offset=0.0075, smooth=10, least=0.0045, fit=fit, material="cloth", decal=d.save(), span=0.3, contrast=0.5, wear=0.15)
     tuck(p, field, 0.007)
-    # The mesh is very fine at the tips, which shows in the cloth as dark specks and small forms.
-    edge = np.concatenate([loop["p"] for loop in s.loops])
-    coarsen(s, bust_tips(p), 0.03, 0.0045, edge)
-    for tip in bust_tips(p):
-        soften(p, s, np.abs(tip), radius=0.03, rounds=30, hold=edge)
+    edge = even_cups(p, s)
+    finery.dome(s, p.apex)
+    finery.sink(p, s, field)
     gore(p, s)
     cups = s
+    # Below the breasts the cloth is stretched and does not fold.
+    under_cups = cups.v[np.argmin(np.abs(cups.v[:, 0] - 0.05) + np.abs(cups.v[:, 1] - p.y("under+0.004")) - 0.2 * cups.v[:, 2])]
+    soften(p, cups, under_cups, radius=0.045, rounds=14, hold=edge)
     p.trim(s, width=0.0105, thick=0.0085, material="gold", color=gold)
     # A stiff collar stands around the neck; it is closed at the throat and opens upward.
     path, out = g.around(p, p.y("neck+0.02"), 0.004, 96, p.limb_body("", "head"), center=p.spine(p.y("neck+0.02")))
@@ -154,9 +166,10 @@ def skirt(p):
     """Belt, briefs and the long panels in front and behind."""
     top = lambda a: p.y("hip+0.075") - 0.045 * np.cos(np.radians(a)) ** 3 * (np.abs(a) < 90) + 0.012 * smoothstep(60, 100, np.abs(a))
     thong(p, top, small_cloth("aurelia_thong", blue, white, gold, patterned=lambda d: d.sun((0.5, 0.74), 0.15, gold)), dict(material="gold", color=gold), material="cloth", contrast=0.6)
-    b = g.belt(p, top, width=0.05, thick=0.008, lift=0.007, material="gold", color="#c08a30", image="filigree", span=0.12, contrast=1.0, wear=0.9)
+    b = g.belt(p, top, width=0.05, thick=0.008, lift=0.004, count=96, snug=True, material="gold", color="#a8742a", wear=0.5)
+    finery.scrolls(p, b.path, b.out, b.up, b.path_w, 0.0175, 12, 0.0030, skip=0.056, material="gold", color=gold, wear=0.5)
     for edge in (-1, 1):
-        ring = b.path + np.array([0, 0.024 * edge, 0])
+        ring = b.path + b.up * 0.024 * edge
         p.add(sweep(ring, surface.circle(6, 0.0058), b.out, closed=True, weights=b.path_w, material="gold", color=gold))
     front = b.path[np.argmax(b.path[:, 2])]
     for piece in (g.disc(0.052, 0.018, sides=32, material="gold", color=gold), g.gem(0.024, 0.026, 12, material="gold", color="#e8b850")):
@@ -164,29 +177,30 @@ def skirt(p):
     d = Decal("aurelia_panel", blue, 512, 1024)
     for s in (0, 1):
         x = lambda q: q if s == 0 else 1 - q
-        d.polygon([(x(0), 0), (x(0.2), 0), (x(0.17), 1), (x(0), 1)], white)
-        d.line([(x(0.2), 0), (x(0.17), 1)], gold, 0.034, metal=True)
+        d.polygon([(x(0), 0), (x(0.17), 0), (x(0.15), 1), (x(0), 1)], white)
+        d.line([(x(0.17), 0), (x(0.15), 1)], gold, 0.034, metal=True)
     d.border(gold, 0.045, sides="lrb")
-    path = (b.path - np.array([0, 0.012, 0]), b.out)
+    path = (b.path - np.array([0, 0.022, 0]) - b.around * 0.006, b.around)
     picture = d.save()
     hem = lambda u: 0.05 * np.sin(u * math.pi) * -1 + 0.03 * np.sin(u * 9)
-    g.panel(p, "Front", (-27, 27), None, 0.76 * p.grown, flare=2.0, columns=25, rows=22, chains=3, joints=5, folds=2.6, fold_depth=0.026, path=path, hem=hem, seed=1, material="cloth", decal=picture, contrast=0.45, folds_paint=0, sways=True)
-    g.panel(p, "Back", (142, 218), None, 0.78 * p.grown, flare=1.6, columns=27, rows=22, chains=3, joints=5, folds=3.2, fold_depth=0.028, path=path, hem=hem, seed=2, material="cloth", decal=picture, contrast=0.45, sways=True)
+    g.panel(p, "Front", (-41, 41), None, 0.78 * p.grown, flare=1.85, columns=31, rows=22, chains=4, joints=5, folds=2.6, fold_depth=0.026, path=path, hem=hem, clear=lambda v: lerp(0.016, 0.052, smoothstep(0.08, 0.24, v)), seed=1, material="cloth", decal=picture, contrast=0.45, sways=True)
+    g.panel(p, "Back", (126, 234), None, 0.79 * p.grown, flare=1.7, columns=35, rows=22, chains=4, joints=5, folds=3.2, fold_depth=0.028, path=path, hem=hem, seed=2, material="cloth", decal=picture, contrast=0.45, sways=True)
 
 
 def boots(p):
     """Glossy brown boots over the knee, with wide turned down cuffs and heels."""
-    g.boots(p, top=1.42, offset=0.007, rows=44, columns=28, wrinkle=0.015, color=brown, material="gloss", sole=0.012, heel=0.085, heel_size=0.026, heel_tip=0.45, point=0.55, sole_color="#24140c")
+    g.boots(p, top=1.42, offset=0.007, rows=44, columns=28, wrinkle=0.009, color=brown, material="gloss", sole=0.012, heel=0.085, heel_size=0.026, heel_tip=0.45, point=0.55, sole_color="#24140c")
     for side, _ in g.sides:
-        cuff = g.fold_over(p, side, "UpperLeg", 0.52, 0.10, flare=0.024, offset=0.012, wave=0.003, material="gloss", color="#452617")
+        g.fold_over(p, side, "UpperLeg", 0.50, 0.125, flare=0.006, offset=0.0105, wave=0.002, dip=0.03, rows=8, hug=0.85, material="gloss", color="#452617")
         g.cuff_ring(p, side, "LowerLeg", 0.06, width=0.016, thick=0.006, lift=0.010, material="gloss", color="#472818")
 
 
 def metal(p):
     """Circlet, shoulder plate and bracers."""
-    look = dict(material="gold", color="#c8923a", image="filigree", span=0.16, contrast=0.9)
     for side, _ in g.sides:
-        g.bracer(p, side, 0.36, 0.92, offset=0.008, flare=0.012, trim=dict(width=0.012, thick=0.013, material="gold", color=gold), **look)
+        g.bracer(p, side, 0.36, 0.92, offset=0.008, flare=0.012, trim=dict(width=0.012, thick=0.013, material="gold", color=gold), material="gold", color="#a8742a", wear=0.5)
+        for t in (0.53, 0.75):
+            finery.scrolls(p, *finery.ring(p, side, t, 0.0085), 0.0185, 4, 0.0028, material="gold", color=gold, wear=0.5)
     pauldron(p)
     # The circlet crosses the forehead below the hairline and hides in the hair.
     eye = p.h.joint("joint-l-eye")
@@ -297,7 +311,7 @@ def acts(p, libraries):
     butt = (1.14 + 0.05 - 0.004) / tall
     # The spear stands on the ground beside her, her left hand rests on the hip.
     stand = change(rest, hips=(0.022, -0.006, 0), turn=(-7, 0, -5), spine=(5, -4, 8), look=(3, -3, -3), shoulders=(3, 0),
-                   left=dict(at=(0.123, 0.572, -0.022), pole=(1, 0.12, -0.45), fingers=(-0.42, -0.5, 0.76), thumb=(-0.75, 0.3, -0.45), grip=0.22, thumb_grip=0.4, on="hips"),
+                   left=dict(at=(0.136, 0.572, -0.022), pole=(1, 0.12, -0.45), fingers=(-0.42, -0.5, 0.76), thumb=(-0.75, 0.3, -0.45), grip=0.22, thumb_grip=0.4, on="hips"),
                    shaft=dict(at=(-0.215, butt, 0.095), along=(-0.015, 1, -0.01), edge=(0, 0, 1), on="world", right_pole=(-0.75, -0.75, -0.25)),
                    left_foot=dict(at=(0.092, 0.03), yaw=24), right_foot=dict(at=(-0.052, -0.012), yaw=-12))
 
@@ -354,7 +368,6 @@ def acts(p, libraries):
     set_feet = dict(left_foot=dict(at=(0.085, -0.115), yaw=58, pitch=5), right_foot=dict(at=(-0.06, 0.135), yaw=0))
     gather = change(ready, hips=(0, -0.10, -0.012), turn=(48, 16, 0), spine=(14, 14, 0), look=(10, 12, 0),
                     shaft=dict(at=(-0.03, 0.575, 0.205), along=(-0.62, 0.02, 0.78), edge=(0, -1, 0), left=-0.36))
-    from moves import two_hands
     free = lambda q: change({**q, "shaft": {k: v for k, v in q["shaft"].items() if not k.startswith("left")}}, left=respace(who, q, "Left", "chest"))
     ready_free, gather_free = free(ready), free(gather)
     high = change(ready_free, hips=(0, 0.006, 0.03), turn=(12, -5, 0), spine=(-8, -15, -5), look=(0, -20, 0), shoulders=(4, 16), left_foot=dict(pitch=28),

@@ -34,7 +34,7 @@ Every woman companion is young, beautiful and in a very revealing costume. Their
 
 ### Selvira, the sorceress
 
-- **Look:** a mass of long black curls, dark eyes, red lips and a haughty tilt of the head, full-busted and curvy. A tall flared collar of violet edged in gold, a cropped violet and black bodice worked in gold scrolls and open in a deep plunge, long black bracers and violet drop earrings. A gold belt set with a violet gem holds a short black panel in front and a longer one at the back, with bare hips, over glossy black thigh boots with high heels. A tall black and gold staff topped with a violet crystal, and violet fire in her open hand.
+- **Look:** a mass of long black curls, dark eyes, red lips and a haughty tilt of the head, full-busted and curvy. A flared collar of violet edged in gold, a cropped violet and black bodice worked in gold scrolls and open in a deep plunge, long black bracers and violet drop earrings. A gold belt set with a violet gem holds a short black panel in front and a longer one at the back, with bare hips, over glossy black thigh boots with high heels. A tall black and gold staff topped with a violet crystal, and violet fire in her open hand.
 - **Story:** court mage of Highcrown until she was banished to a lonely tower on the Greywater for reading what Orvane had sealed. She was right about everything, warned nobody kindly and is still angry. She knew where the relic was and wanted it for herself.
 - **Wants:** power, and to stand beside whoever holds the most of it. She finds the hero a disappointing choice for a champion, then an interesting one.
 - **The Homefire rite:** when the first tier 1 tyrant falls she works the rite that lets the hero travel back to any base (see [Upgrades.md](Upgrades.md)). She says it is for her own convenience.
@@ -113,7 +113,7 @@ Every woman companion is young, beautiful and in a very revealing costume. Their
 
 ### Sigrun, beast tamer
 
-- **Look:** tall, slender, full-busted and lovely, with rosy cheeks, blue eyes, a soft smile and one thick pale blonde braid down to her hips. A small brown leather top with white fur trim, laced across a deep opening, a studded collar, a necklace of fangs and studded bracers. A belt of silver discs holds a fur-edged leather panel at the front and back, with bare hips, over brown boots with white fur cuffs and studded crossed straps. A great curved war horn hangs at her hip. No cloak. At her side is a huge, blue-eyed white tiger, its back as high as her hip.
+- **Look:** tall, slender, full-busted and lovely, with rosy cheeks, blue eyes, a soft smile and long wavy pale blonde hair, parted in the middle. A small brown leather top with white fur trim, laced across a deep opening, a studded collar, a necklace of fangs and studded bracers. A belt of silver discs holds a fur-edged leather panel at the front and back, with bare hips, over brown boots with white fur cuffs and studded crossed straps. A great curved war horn hangs at her hip. No cloak. At her side is a huge, blue-eyed white tiger, its back as high as her hip.
 - **Story:** warden of the northern wall and tamer of its beasts. She raised her tiger from a cub. When the ward went dark she stayed at her post alone for a season. Castellan Hroth froze her for refusing to kneel, and the tiger stood guard over the ice. Speaks little, means all of it and is very good with animals.
 - **Wants:** the wall manned again.
 - **Strike:** at a blast of her horn the tiger pounces and mauls.
