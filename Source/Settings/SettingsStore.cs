@@ -24,6 +24,9 @@ internal interface ISettingsStore
     /// <summary>How much the camera shakes at blows, from zero to one.</summary>
     float CameraShake { get; set; }
 
+    /// <summary>How hard a gamepad vibrates at blows, from zero to one.</summary>
+    float Vibration { get; set; }
+
     /// <summary>The keys and buttons the player has changed, as <see cref="IInputBindings.Overrides"/> writes them.</summary>
     string Bindings { get; set; }
 
@@ -81,6 +84,7 @@ internal sealed class SettingsStore : ISettingsStore
         StickSpeed = Within(file, "stick_speed", StickSpeed, 0.2f, 3);
         IsLookInverted = Flag(file, "inverts_look", IsLookInverted);
         CameraShake = Within(file, "camera_shake", CameraShake, 0, 1);
+        Vibration = Within(file, "vibration", Vibration, 0, 1);
         Bindings = file.GetValue(section, "bindings", Bindings).AsString();
         TextPace = Choice(file, "text_pace", TextPace);
         HasHints = Flag(file, "hints", HasHints);
@@ -117,6 +121,9 @@ internal sealed class SettingsStore : ISettingsStore
 
     /// <inheritdoc />
     public float CameraShake { get; set; }
+
+    /// <inheritdoc />
+    public float Vibration { get; set; }
 
     /// <inheritdoc />
     public string Bindings { get; set; } = "";
@@ -166,6 +173,7 @@ internal sealed class SettingsStore : ISettingsStore
         file.SetValue(section, "stick_speed", StickSpeed);
         file.SetValue(section, "inverts_look", IsLookInverted);
         file.SetValue(section, "camera_shake", CameraShake);
+        file.SetValue(section, "vibration", Vibration);
         file.SetValue(section, "bindings", Bindings);
         file.SetValue(section, "text_pace", (int)TextPace);
         file.SetValue(section, "hints", HasHints);
@@ -177,14 +185,27 @@ internal sealed class SettingsStore : ISettingsStore
         file.SetValue(section, "field_of_view", FieldOfView);
         file.SetValue(section, "brightness", Brightness);
         file.SetValue(section, "developer_mode", IsDeveloper);
-        file.Save(path);
+
+        // Written beside the old ones first, so that a crash or a full disk never costs them.
+        string draft = $"{path}.new";
+        string written = file.EncodeToText();
+
+        using (FileAccess? place = FileAccess.Open(draft, FileAccess.ModeFlags.Write))
+        {
+            place?.StoreString(written);
+        }
+
+        if (!FileAccess.FileExists(draft) || FileAccess.GetFileAsString(draft) != written || DirAccess.RenameAbsolute(draft, path) != Error.Ok)
+        {
+            GD.PushError("The settings could not be written.");
+        }
     }
 
     private bool Flag(ConfigFile file, string key, bool usual)
         => file.GetValue(section, key, usual).AsBool();
 
     private float Within(ConfigFile file, string key, float usual, float low, float high)
-        => Math.Clamp(file.GetValue(section, key, usual).AsSingle(), low, high);
+        => file.GetValue(section, key, usual) is { VariantType: Variant.Type.Float or Variant.Type.Int } read && float.IsFinite(read.AsSingle()) ? Math.Clamp(read.AsSingle(), low, high) : usual;
 
     private T Choice<T>(ConfigFile file, string key, T usual)
         where T : struct, Enum

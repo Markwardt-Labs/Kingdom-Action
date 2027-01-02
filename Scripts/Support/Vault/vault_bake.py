@@ -98,7 +98,7 @@ def probes(mesh, ao):
     small = mid + (t[faces] - mid) * 0.05
     n = np.cross(t[faces][:, 1] - t[faces][:, 0], t[faces][:, 2] - t[faces][:, 0])
     n /= np.linalg.norm(n, axis=1, keepdims=True)
-    small = small + n[:, None] * 0.004
+    small = small + n[:, None] * 0.02                         # above whatever is inlaid in a floor
     m = Mesh(small.reshape(-1, 3), np.arange(len(faces) * 3).reshape(-1, 3), np.repeat(n, 3, 0))
     return (use, back.reshape(-1)), m
 

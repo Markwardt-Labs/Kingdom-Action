@@ -9,12 +9,14 @@ internal sealed partial class PausePanel : Control
     /// <param name="isKept">Whether the campaign is being saved.</param>
     /// <param name="resumed">What to do when the player goes on.</param>
     /// <param name="restarted">What to do when the player wants to begin again at the last safe point.</param>
+    /// <param name="eased">What to do when the player picks another difficulty.</param>
     /// <param name="skipped">What to do when a developer wants to go to another part of the story.</param>
     /// <param name="left">What to do when the player wants to go back to the main menu.</param>
-    public PausePanel(GameKit kit, Campaign campaign, bool isKept, Action resumed, Action restarted, Action<StoryPoint> skipped, Action left)
+    public PausePanel(GameKit kit, Campaign campaign, bool isKept, Action resumed, Action restarted, Action<Difficulty> eased, Action<StoryPoint> skipped, Action left)
     {
         this.kit = kit;
         this.resumed = resumed;
+        level = campaign.Difficulty;
         Theme = kit.Ui.Theme;
         ColorRect dark = new() { Color = new Color(0.02f, 0.01f, 0.02f, 0.45f) };
         AddChild(dark);
@@ -27,7 +29,7 @@ internal sealed partial class PausePanel : Control
         AddChild(front);
         front.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterLeft);
         front.OffsetLeft = 70;
-        front.OffsetTop = -280;
+        front.OffsetTop = -310;
         front.AddThemeConstantOverride("separation", 2);
         HBoxContainer top = new();
         top.AddThemeConstantOverride("separation", 18);
@@ -44,6 +46,11 @@ internal sealed partial class PausePanel : Control
             kit.Bench.Line("Resume", resumed),
             kit.Bench.Line("Restart from Safe Point", () => Open(new AskPanel(kit, "Restart", "Go back to the last safe point? Nothing you have found is lost.", "Restart", restarted, Close))),
             skip,
+            kit.Bench.Line("Difficulty", () => Open(new DifficultyPanel(kit, level, picked =>
+            {
+                level = picked;
+                eased(picked);
+            }, Close))),
             kit.Bench.Line("Settings", () => Open(new SettingsPanel(kit, Close))),
             kit.Bench.Line("Main Menu", () => Open(new AskPanel(kit, "Main Menu", leaving, "Leave", left, Close)))
         ];
@@ -56,6 +63,7 @@ internal sealed partial class PausePanel : Control
     private readonly VBoxContainer front;
     private readonly List<MenuLine> lines;
     private readonly MenuLine skip;
+    private Difficulty level;
     private Control? panel;
     private MenuLine? before;
 

@@ -13,6 +13,7 @@ internal sealed class QuarryBeat : IBeat
     public void Prepare(Stage stage)
     {
         stage.Kit.Sounds.Play(Tune.Escape);
+        new RebornBeat().Abandon(stage);
         stage.Dressing.Life.IsQuaking = true;
         stage.Post(stage.Ambushes.Pillars);
     }

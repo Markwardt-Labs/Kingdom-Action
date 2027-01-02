@@ -180,8 +180,8 @@ internal sealed partial class HallStage : Node3D
         shown.Face.Gaze = new Vector2(Math.Clamp(-Mathf.Wrap(yawNow, -MathF.PI, MathF.PI), -0.4f, 0.4f), 0);
         shown.Advance(step * Pace);
 
-        // Whoever walks on the spot has the wind against them that they would have on their way.
-        float pace = shown.Motion.Act is null && shown.Motion.Loop is "Walk" or "Run" or "Sprint" ? shown.Motion.PaceOf(shown.Motion.Loop) : 0;
+        // Whoever walks on the spot has the wind against them that they would have on their way, but none so hard that cloth would be torn up.
+        float pace = shown.Motion.Act is null && shown.Motion.Loop is "Walk" or "Run" or "Sprint" ? MathF.Min(shown.Motion.PaceOf(shown.Motion.Loop), 6.5f) : 0;
         wind = Mathf.Lerp(wind, pace, 1 - MathF.Exp(-3 * step));
         shown.Blow(shown.GlobalBasis.Z.Normalized() * -wind);
 

@@ -23,8 +23,26 @@ internal sealed partial class Effects : Node3D
     private readonly List<(OmniLight3D Lamp, float Left, float Length, float Energy)> lamps = [];
     private readonly List<(MeshInstance3D Ring, float Age, float Length)> rings = [];
     private readonly Dictionary<Color, ShaderMaterial> ringPaints = [];
+    private readonly List<(MeshInstance3D Star, Figure Figure, float Age, float Length)> glints = [];
+    private readonly QuadMesh starMesh = new() { Size = Vector2.One * 0.8f };
     private readonly QuadMesh ringMesh = new() { Size = Vector2.One, Orientation = PlaneMesh.OrientationEnum.Y };
+    private ShaderMaterial? starPaint;
     private int nextLamp;
+    private float pace = 1;
+
+    /// <summary>How fast time passes for what flies.</summary>
+    public float Pace
+    {
+        get => pace;
+        set
+        {
+            if (value != pace)
+            {
+                pace = value;
+                pools.Values.SelectMany(pool => pool).ToList().ForEach(puff => puff.SpeedScale = value);
+            }
+        }
+    }
 
     /// <summary>Lets something fly.</summary>
     /// <param name="kind">What.</param>
@@ -106,6 +124,17 @@ internal sealed partial class Effects : Node3D
         rings.Add((ring, 0, seconds));
     }
 
+    /// <summary>Lets a star flash on a weapon, and go along with it.</summary>
+    /// <param name="figure">Whoever holds the weapon.</param>
+    /// <param name="seconds">How long it is seen.</param>
+    public void Glint(Figure figure, float seconds)
+    {
+        starPaint ??= new ShaderMaterial { Shader = ResourceLoader.Load<Shader>("res://Shaders/Glint.gdshader") };
+        MeshInstance3D star = new() { Mesh = starMesh, MaterialOverride = starPaint, Position = GlintPlace(figure), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 4 };
+        AddChild(star);
+        glints.Add((star, figure, 0, seconds));
+    }
+
     /// <summary>Lets time pass.</summary>
     /// <param name="step">The seconds.</param>
     public void Advance(float step)
@@ -137,7 +166,27 @@ internal sealed partial class Effects : Node3D
                 rings.RemoveAt(index);
             }
         }
+
+        for (int index = glints.Count - 1; index >= 0; index--)
+        {
+            (MeshInstance3D star, Figure figure, float age, float length) = glints[index];
+            age += step;
+            glints[index] = (star, figure, age, length);
+
+            if (age >= length || !IsInstanceValid(figure))
+            {
+                star.QueueFree();
+                glints.RemoveAt(index);
+                continue;
+            }
+
+            star.Position = GlintPlace(figure);
+            star.SetInstanceShaderParameter("strength", MathF.Sin(MathF.PI * MathF.Sqrt(age / length)));
+        }
     }
+
+    private Vector3 GlintPlace(Figure figure)
+        => figure.WeaponPlace * new Vector3(0, figure.WeaponLength * 0.8f, 0);
 
     private Color Usual(Burst kind)
         => kind switch
@@ -146,7 +195,7 @@ internal sealed partial class Effects : Node3D
             Burst.Flecks => new Color(0.95f, 0.3f, 0.16f),
             Burst.Dust => new Color(0.5f, 0.44f, 0.4f, 0.42f),
             Burst.Chips => new Color(0.34f, 0.31f, 0.33f),
-            Burst.Drops => new Color(0.55f, 0.75f, 0.85f),
+            Burst.Drops => new Color(0.34f, 0.46f, 0.52f),
             _ => new Color(0.7f, 0.5f, 1)
         };
 
@@ -167,8 +216,15 @@ internal sealed partial class Effects : Node3D
         Gradient fade = new() { Colors = [Colors.White, new Color(1, 1, 1, 0.8f), new Color(1, 1, 1, 0)], Offsets = [0, 0.35f, 1] };
         ParticleProcessMaterial motion = new()
         {
-            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Sphere,
+            // Dust is pushed aside all around, and does not rise between the feet.
+            EmissionShape = kind == Burst.Dust ? ParticleProcessMaterial.EmissionShapeEnum.Ring : ParticleProcessMaterial.EmissionShapeEnum.Sphere,
             EmissionSphereRadius = radius,
+            EmissionRingAxis = Vector3.Up,
+            EmissionRingRadius = radius * 2,
+            EmissionRingInnerRadius = radius,
+            EmissionRingHeight = 0.05f,
+            RadialAccelMin = kind == Burst.Dust ? 3.4f : 0,
+            RadialAccelMax = kind == Burst.Dust ? 5 : 0,
             Direction = Vector3.Up,
             Spread = spread,
             InitialVelocityMin = speed * 0.35f,
@@ -181,15 +237,16 @@ internal sealed partial class Effects : Node3D
             ScaleCurve = new CurveTexture { Curve = shrink },
             Color = color,
             ColorRamp = new GradientTexture1D { Gradient = fade },
+            ParticleFlagAlignY = kind is Burst.Sparks or Burst.Flecks or Burst.Drops,
             AngleMin = -180,
             AngleMax = 180
         };
         Mesh mesh = kind switch
         {
-            Burst.Sparks => fires.Dot(0.075f, 5),
-            Burst.Flecks => fires.Dot(0.1f, 2.6f),
+            Burst.Sparks => fires.Dot(0.04f, 7, 6),
+            Burst.Flecks => fires.Dot(0.065f, 3.2f, 2.6f),
             Burst.Motes => fires.Dot(0.09f, 5),
-            Burst.Drops => fires.Dot(0.07f, 1),
+            Burst.Drops => fires.Dot(0.055f, 1.2f, 2),
             Burst.Chips => new BoxMesh { Size = Vector3.One * 0.075f, Material = new StandardMaterial3D { AlbedoColor = color, Roughness = 1 } },
             _ => new QuadMesh { Size = Vector2.One * 0.95f, Material = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>("res://Shaders/Puff.gdshader") } }
         };
@@ -203,6 +260,7 @@ internal sealed partial class Effects : Node3D
             ProcessMaterial = motion,
             DrawPass1 = mesh,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            SpeedScale = pace,
             VisibilityAabb = new Aabb(new Vector3(-4, -4, -4), new Vector3(8, 8, 8))
         };
     }

@@ -22,6 +22,7 @@ SET = {
     "Stone": ("stone", 1.6, 0.6, 0.92, "plain"),
     "Rock": ("rock", 2.6, 0.66, 0.95, "plain"),
     "Mountain": ("mountain", 2.6, 0.75, 0.97, "plain"),
+    "Hewn": ("hewn", 2.6, 0.72, 0.96, "plain"),
     "Rubble": ("rubble", 2.4, 0.7, 0.95, "joints"),
     "Dirt": ("dirt", 1.8, 0.85, 1.0, "plain"),
     "Moss": ("moss", 2.0, 0.85, 1.0, "plain"),
@@ -113,7 +114,7 @@ def save_maps(name, a, strength, low, high, kind, wrap="wrap"):
     l = np.clip((l - np.quantile(l, 0.02)) / (np.quantile(l, 0.98) - np.quantile(l, 0.02)), 0, 1)
     rough = high + (low - high) * ndimage.gaussian_filter(l, 1.0, mode=wrap)
     metal = {"Iron": np.ones_like(l), "Gold": np.ones_like(l), "Bronze": np.ones_like(l)}.get(name, gold_mask(a))
-    if name in ("Bark", "Dirt", "Moss", "Meadow", "Bones", "Wood", "Mountain", "Stone", "Rock"):
+    if name in ("Bark", "Dirt", "Moss", "Meadow", "Bones", "Wood", "Mountain", "Hewn", "Stone", "Rock"):
         metal = np.zeros_like(l)
     rough = rough * (1 - 0.45 * metal * (name not in ("Iron", "Gold", "Bronze")))
     m = np.stack([rough, h, metal], -1)
@@ -216,6 +217,8 @@ def main(raw=None, *only):
                 if sy > 3.0:
                     a = blend(a, 0)
                 a = resize(flatten(a), 1024, 1024)
+                if name == "Hewn":
+                    a = a.mean((0, 1)) + (a - a.mean((0, 1))) * 0.72          # calmer: people fight in front of it
                 note += f" -> {seam(a, 1):.2f} {seam(a, 0):.2f}"
             Image.fromarray(np.round(a * 255).astype(np.uint8)).save(path, quality=93, subsampling=0)
             print(name, a.shape, note)

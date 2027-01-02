@@ -35,6 +35,9 @@ internal sealed partial class HallScreen : Control
         names.AddChild(bench.Heading("Hall of Heroes", 46));
         people = new ScrollContainer { CustomMinimumSize = new Vector2(370, 560), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
         names.AddChild(people);
+
+        // Longer words about whoever was called up leave less room, and would hide their name again.
+        people.GetVScrollBar().Changed += Reveal;
         VBoxContainer list = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         list.AddThemeConstantOverride("separation", 0);
         people.AddChild(list);
@@ -74,7 +77,8 @@ internal sealed partial class HallScreen : Control
         VBoxContainer moves = new();
         AddChild(moves);
         moves.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
-        moves.OffsetLeft = -356;
+        moves.OffsetLeft = -364;
+        moves.OffsetRight = -44;
         moves.OffsetTop = 34;
         moves.AddThemeConstantOverride("separation", 6);
         moves.AddChild(bench.Heading("Movements", 32));
@@ -83,8 +87,9 @@ internal sealed partial class HallScreen : Control
         actList = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         actList.AddThemeConstantOverride("separation", 3);
         acts.AddChild(actList);
-        moves.AddChild(Switch("Slow motion", isOn => stage.Pace = isOn ? 0.3f : 1));
-        moves.AddChild(Switch("Turn by itself", isOn => stage.IsTurning = isOn));
+        moves.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
+        switches = [Switch("Slow motion", isOn => stage.Pace = isOn ? 0.3f : 1), Switch("Turn by itself", isOn => stage.IsTurning = isOn)];
+        switches.ForEach(button => moves.AddChild(button));
         hint = new KeyHints(bench.Ui, keys);
         AddChild(hint);
         hint.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
@@ -106,6 +111,7 @@ internal sealed partial class HallScreen : Control
     private readonly NoiseCues cues = new();
     private readonly List<MenuLine> lines = [];
     private readonly List<(string Clip, Button Button)> buttons = [];
+    private readonly List<Button> switches;
     private readonly VBoxContainer names;
     private readonly ScrollContainer people;
     private readonly ScrollContainer acts;
@@ -223,7 +229,7 @@ internal sealed partial class HallScreen : Control
         people.CustomMinimumSize = people.CustomMinimumSize with { Y = about.Position.Y - names.Position.Y - people.Position.Y - 14 };
         float turn = Input.GetAxis(keys.LookLeft, keys.LookRight);
         float tilt = Input.GetAxis(keys.LookUp, keys.LookDown);
-        float near = Input.GetJoyAxis(0, JoyAxis.TriggerRight) - Input.GetJoyAxis(0, JoyAxis.TriggerLeft);
+        float near = Input.GetConnectedJoypads().Select(pad => Input.GetJoyAxis(pad, JoyAxis.TriggerRight) - Input.GetJoyAxis(pad, JoyAxis.TriggerLeft)).DefaultIfEmpty().MaxBy(MathF.Abs);
         Stage.Turn(turn * step * 3);
         Stage.Raise(tilt * step * -0.9f);
 
@@ -313,12 +319,39 @@ internal sealed partial class HallScreen : Control
         Mark();
     }
 
+    private void Reveal()
+    {
+        if (chosen >= 0)
+        {
+            people.EnsureControlVisible(lines[chosen]);
+        }
+    }
+
     private void Mark()
     {
         foreach ((string clip, Button button) in buttons)
         {
             button.SetPressedNoSignal(clip == playing);
         }
+
+        Lead();
+    }
+
+    // To the side lie the movements. The engine would go to a wider name instead, and call up somebody else.
+    private void Lead()
+    {
+        Button? now = buttons.Find(button => button.Clip == playing).Button ?? buttons.FirstOrDefault().Button;
+        NodePath aside = now?.GetPath() ?? "";
+
+        foreach (MenuLine line in lines)
+        {
+            line.FocusNeighborRight = aside;
+            line.FocusNeighborLeft = line.GetPath();
+        }
+
+        NodePath home = lines[chosen].GetPath();
+        buttons.ForEach(button => button.Button.FocusNeighborLeft = home);
+        switches.ForEach(button => button.FocusNeighborLeft = home);
     }
 
     // Blows are heard here as well.

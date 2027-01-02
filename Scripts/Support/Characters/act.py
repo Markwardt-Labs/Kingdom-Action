@@ -392,7 +392,7 @@ class Clips:
         count = len(rig.names)
         # A person may name further bones that a pose turns, such as the limbs of a bow.
         held = [n for n in ("WeaponR", "WeaponL", *getattr(self.person, "moving", ())) if n in sk.names]
-        rotations, roots, hands = [], [], []
+        rotations, roots, hands, solved = [], [], [], []
         for time in times:
             now = pose(time) if callable(pose) else pose
             if tune:
@@ -401,7 +401,8 @@ class Clips:
             if base:
                 at = base_time(time) if base_time else time
                 below = self.actor.library_pose(base, at)
-            D, root = self.actor.solve(now, below)
+            solved.append((now, below))
+        for now, D, root in self.cleared(solved):
             G = [D[i] @ R[i] for i in range(count)]
             rotations.append(np.stack([G[i] if p < 0 else G[p].T @ G[i] for i, p in enumerate(rig.parents)]))
             roots.append(root / sk.hip_height)
@@ -420,6 +421,108 @@ class Clips:
         bones = list(range(count)) + [sk.names.index(h) for h in held]
         self.made.append((name, times, glb.matrices_to_quats(rotations), np.stack(roots), bones))
         return self
+
+    def cleared(self, moments):
+        """Solves the poses of a clip, given with what lies below each, and keeps the arms out of a bust. Where swinging the elbows is not enough the hands move a few centimeters away from it, both of them when they hold the same thing."""
+        actor = self.actor
+        moved = np.zeros((len(moments), 2, 3))
+        for turn in range(6):
+            out = []
+            for (now, below), (left, right) in zip(moments, moved):
+                shaft = now.get("shaft") or {}
+                if shaft.get("left") is not None and now.get("clasp", 1.0) > 0.5:
+                    left = right = left + right
+                more = {}
+                for side, by in (("left", left), ("right", right)):
+                    if side in now and np.abs(by).max() > 1e-5:
+                        # The way is told on the chest, the place of the hand wherever the pose tells it.
+                        D, root = actor.solve(now, below)
+                        bend, _, _ = actor.space(D, actor.spots(D, root), now[side])
+                        more[side] = dict(at=tuple(np.asarray(now[side]["at"], float) + np.linalg.inv(bend) @ D[I["UpperChest"]] @ by / actor.tall))
+                out.append((now, *actor.solve(change(now, **more) if more else now, below)))
+            if "Jiggle_BustLeft" not in self.person.sk.names:
+                return out
+            left = self.clear_bust([D for _, D, _ in out], [root for _, _, root in out])
+            if turn == 5 or np.linalg.norm(left, axis=2).max() < 0.002:
+                return out
+            soft = np.pad(left, ((6, 6), (0, 0), (0, 0)), mode="edge")
+            kernel = np.exp(-np.linspace(-1.7, 1.7, 13) ** 2)
+            # The hand keeps its way, it only goes a little around.
+            moved += np.stack([[np.convolve(soft[:, a, b], kernel / kernel.sum() * 1.4, mode="valid") for b in range(3)] for a in range(2)]).transpose(2, 0, 1)
+            size = np.linalg.norm(moved, axis=2, keepdims=True)
+            moved *= np.minimum(1, 0.07 / np.maximum(size, 1e-9))
+
+    def clear_bust(self, turns, roots, slack=0.008):
+        """Swings the elbows around the line from the shoulder to the wrist wherever an arm would go into the bust, as far as needed and no faster than it can be done well. The hands stay where they are. Gives back how far each of them (left, right) would have to move, on the chest, for what is left."""
+        sk, actor = self.person.sk, self.actor
+        rest = np.zeros((len(turns), 2, 3))
+        ball, chest = getattr(self.person, "bust_ball", 0.060), I["UpperChest"]
+        middles = [sk.t[sk.names.index(f"Jiggle_Bust{s}")] + (-0.007 * k, -0.006, 0.042) - actor.t[chest] for s, k in (("Left", 1), ("Right", -1))]
+        angles = np.radians(np.arange(-80, 81, 4))
+        zero = len(angles) // 2
+
+        def gap(m, a, b):
+            d = b - a
+            return np.linalg.norm(m - a - d * np.clip(((m - a) * d).sum(-1, keepdims=True) / np.maximum((d * d).sum(-1, keepdims=True), 1e-9), 0, 1), axis=-1)
+
+        for side in ("Left", "Right"):
+            upper, lower, hand = (I[f"{side}{x}"] for x in ("UpperArm", "LowerArm", "Hand"))
+            deep, lines = np.zeros((len(turns), len(angles))), []
+            for f, (D, root) in enumerate(zip(turns, roots)):
+                P = actor.spots(D, root)
+                line = unit(P[hand] - P[upper])
+                lines.append(line)
+                elbow = P[lower] - P[upper]
+                flat = elbow - line * (elbow @ line)
+                c, s = np.cos(angles)[:, None], np.sin(angles)[:, None]
+                elbows = P[upper] + line * (elbow @ line) + flat * c + np.cross(line, flat) * s
+                for middle in middles:
+                    m = P[chest] + D[chest] @ middle
+                    start = P[upper] * 0.6 + elbows * 0.4
+                    deep[f] = np.maximum(deep[f], np.maximum(ball + 0.042 - gap(m, start, elbows), ball + 0.040 - gap(m, elbows, np.broadcast_to(P[hand], elbows.shape))))
+            if deep[:, zero].max() <= slack:
+                self.left_over(turns, roots, side, ball, middles, slack, rest)
+                continue
+            # The cheapest way through all frames: out of the bust first, then little turning, and none of it sudden.
+            price = (np.maximum(deep - slack, 0) * 100) ** 2 * 6 + np.degrees(angles) ** 2 * 0.0006
+            turn = (np.degrees(angles)[:, None] - np.degrees(angles)[None]) ** 2 * 0.012
+            total, came = price[0], []
+            for row in price[1:]:
+                ways = total[None] + turn
+                came.append(ways.argmin(1))
+                total = ways.min(1) + row
+            path = [int(total.argmin())]
+            for back in reversed(came):
+                path.append(int(back[path[-1]]))
+            way = np.pad(angles[np.array(path[::-1])], 4, mode="edge")
+            way = np.convolve(way, np.array([1, 4, 8, 11, 12, 11, 8, 4, 1]) / 60, mode="valid")
+            for D, line, angle in zip(turns, lines, way):
+                x, y, z = line
+                k = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+                swing = np.eye(3) + math.sin(angle) * k + (1 - math.cos(angle)) * k @ k
+                D[upper], D[lower] = swing @ D[upper], swing @ D[lower]
+            self.left_over(turns, roots, side, ball, middles, slack, rest)
+        return rest
+
+    def left_over(self, turns, roots, side, ball, middles, slack, rest):
+        """Notes how far a hand would have to move for its arm to be out of the bust."""
+        actor, chest, s = self.actor, I["UpperChest"], 1 if side == "Left" else -1
+        for f, (D, root) in enumerate(zip(turns, roots)):
+            P = actor.spots(D, root)
+            a, b, c = (P[I[f"{side}{x}"]] for x in ("UpperArm", "LowerArm", "Hand"))
+            palm = c + D[I[f"{side}Hand"]] @ (0.085 * s, 0, 0)
+            for middle in middles:
+                m = P[chest] + D[chest] @ middle
+                for start, end, thick, near, far in ((a * 0.6 + b * 0.4, b, 0.042, 0.2, 0.5), (b, c, 0.040, 0.5, 1.0), (c, palm, 0.032, 1.0, 1.0)):
+                    d = end - start
+                    t = float(np.clip((m - start) @ d / max(d @ d, 1e-9), 0, 1))
+                    way = start + d * t - m
+                    deep = ball + thick - np.linalg.norm(way) - slack
+                    if deep > 0:
+                        push = D[chest].T @ unit(way) * min(deep / (near + (far - near) * t), 0.04)
+                        i = 0 if s > 0 else 1
+                        if np.linalg.norm(push) > np.linalg.norm(rest[f, i]):
+                            rest[f, i] = push
 
     def moment(self, name, time):
         """How far each bone has turned since the body was shaped, and where its joint is, at a moment of a clip that was made."""

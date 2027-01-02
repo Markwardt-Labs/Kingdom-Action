@@ -42,6 +42,8 @@ internal sealed partial class World : Node3D
     private readonly List<IFixture> fixtures = [];
     private readonly List<Hook> hooks = [];
     private readonly PhysicsRayQueryParameters3D ray = new() { CollisionMask = 1 };
+    private readonly PhysicsRayQueryParameters3D border = new() { CollisionMask = 16, HitFromInside = true };
+    private readonly Color ripple = new(0.32f, 0.42f, 0.46f, 0.1f);
     private float hold;
     private VaultArea? area;
     private bool isAiry;
@@ -193,6 +195,9 @@ internal sealed partial class World : Node3D
         foes.RemoveAll(foe => foe == who);
         comrades.RemoveAll(comrade => comrade == who);
         Ring.Leave(who);
+        Camera.Forget(who);
+        foes.ForEach(foe => foe.Forget(who));
+        comrades.ForEach(comrade => comrade.Forget(who));
         who.QueueFree();
     }
 
@@ -206,7 +211,7 @@ internal sealed partial class World : Node3D
     /// <param name="strength">How heavy it is, where one is a man who has leaped from high above.</param>
     public void Pound(Vector3 place, float strength)
     {
-        Effects.Dust(place, 1.6f * strength);
+        Scuff(place, 1.6f * strength);
         Effects.Play(Burst.Chips, place + new Vector3(0, 0.1f, 0), Vector3.Up, null, 0.8f * strength);
         Kit.Sounds.Play(strength > 1.5f ? Noise.Quake : Noise.LandHeavy, place, MathF.Min(6, (strength - 1) * 3));
 
@@ -246,7 +251,7 @@ internal sealed partial class World : Node3D
             float turn = far < 0.05f ? 0 : off.AngleTo(way);
             float score = far + (turn * 2.2f) - (other == Camera.Target ? 4 : 0);
 
-            if ((turn < 1.9f || far < 1.2f) && score < least)
+            if ((turn < 1.9f || far < 1.2f) && score < least && Sees(from, other))
             {
                 (best, least) = (other, score);
             }
@@ -269,7 +274,7 @@ internal sealed partial class World : Node3D
             Vector3 off = from.WayTo(other.GlobalPosition);
             float far = off.Length();
 
-            if (!other.IsAlive || far - other.Radius > blow.Reach || MathF.Abs(other.GlobalPosition.Y - from.GlobalPosition.Y) > 1.9f || (far > 0.8f && Mathf.RadToDeg(off.AngleTo(from.Ahead)) > blow.Arc * 0.5f))
+            if (!other.IsAlive || far - other.Radius > blow.Reach || MathF.Abs(other.GlobalPosition.Y - from.GlobalPosition.Y) > 1.9f || (far > 0.8f && Mathf.RadToDeg(off.AngleTo(from.Ahead)) > blow.Arc * 0.5f) || !Sees(from, other))
             {
                 continue;
             }
@@ -359,12 +364,31 @@ internal sealed partial class World : Node3D
         return found.Count == 0 ? null : (found["position"].AsVector3(), found["normal"].AsVector3(), found["collider"].AsGodotObject());
     }
 
+    /// <summary>Whether a border that the hero is not to cross for now lies between two places, or around the first of them.</summary>
+    /// <param name="from">The one place.</param>
+    /// <param name="to">The other place.</param>
+    /// <returns>Whether one does.</returns>
+    public bool IsBarred(Vector3 from, Vector3 to)
+    {
+        border.From = from;
+        border.To = to;
+        return GetWorld3D().DirectSpaceState.IntersectRay(border).Count > 0;
+    }
+
     /// <summary>Whether there is ground under a place.</summary>
     /// <param name="place">The place.</param>
     /// <param name="depth">How far below it may be.</param>
     /// <returns>Whether there is.</returns>
     public bool HasGround(Vector3 place, float depth)
         => Ray(place + new Vector3(0, 0.5f, 0), place - new Vector3(0, depth, 0)) is not null;
+
+    /// <summary>Whether something low is in the way that one can hop over, such as a stone or the sill of a hollow.</summary>
+    /// <param name="feet">Where the feet stand.</param>
+    /// <param name="way">Which way.</param>
+    /// <returns>Whether there is.</returns>
+    public bool HasSill(Vector3 feet, Vector3 way)
+        => Ray(feet + Vector3.Up, feet + Vector3.Up + (way * 0.9f)) is null
+            && new[] { 0.5f, 0.7f, 0.9f }.Any(far => Ray(feet + (way * far) + new Vector3(0, 0.6f, 0), feet + (way * far) + new Vector3(0, 0.1f, 0)) is not null);
 
     /// <summary>Whether somebody can see somebody else.</summary>
     /// <param name="who">Who looks.</param>
@@ -424,10 +448,17 @@ internal sealed partial class World : Node3D
     /// <returns>Its edge and which way it faces, or null.</returns>
     public (Vector3 Place, Vector3 Out)? FindLedge(Vector3 feet, Vector3 way, float hands)
     {
-        Vector3 above = feet + (way * 0.85f) + new Vector3(0, hands + 0.5f, 0);
+        Vector3 over = feet + new Vector3(0, hands + 0.5f, 0);
+        Vector3 above = over + (way * 0.85f);
+
+        // Under a lintel the rays would begin within the stone, where they see nothing of it, and lead him right through the wall.
+        if (Ray(feet + new Vector3(0, 1, 0), over) is not null)
+        {
+            return null;
+        }
 
         // The top must lie within reach of the hands, be flat, and have room above it.
-        if (Ray(above, above - new Vector3(0, 1.15f, 0)) is not { Normal.Y: > 0.8f } top || Ray(feet + new Vector3(0, hands + 0.5f, 0), above) is not null)
+        if (Ray(above, above - new Vector3(0, 1.15f, 0)) is not { Normal.Y: > 0.8f } top || Ray(over, above) is not null)
         {
             return null;
         }
@@ -455,7 +486,32 @@ internal sealed partial class World : Node3D
     /// <param name="isHeavy">Whether somebody heavy goes there.</param>
     /// <returns>The sound.</returns>
     public Noise StepNoiseAt(Vector3 place, bool isHeavy)
-        => place.Z > 24.5f ? Noise.StepDirt : isHeavy ? Noise.StepHeavy : Noise.StepStone;
+        => place.Z > 24.5f ? Noise.StepDirt : Shell.WaterAt(place) is not null ? Noise.StepWater : isHeavy ? Noise.StepHeavy : Noise.StepStone;
+
+    /// <summary>Stirs up what lies on the ground, which is dust where it is dry and water where it is not.</summary>
+    /// <param name="place">Where.</param>
+    /// <param name="size">How much.</param>
+    public void Scuff(Vector3 place, float size)
+    {
+        if (Shell.WaterAt(place) is { } surface)
+        {
+            Ripple(place with { Y = surface }, size);
+            return;
+        }
+
+        Effects.Dust(place, size);
+    }
+
+    /// <summary>Lets a foot come down, which splashes where the ground is flooded.</summary>
+    /// <param name="place">Where.</param>
+    /// <param name="share">How hard, from walking at zero to running at one.</param>
+    public void Tread(Vector3 place, float share)
+    {
+        if (Shell.WaterAt(place) is { } surface)
+        {
+            Ripple(place with { Y = surface }, 0.3f + (0.2f * share));
+        }
+    }
 
     /// <summary>Shows the light of the place the hero is in at once.</summary>
     public void Refresh()
@@ -474,6 +530,7 @@ internal sealed partial class World : Node3D
 
         float real = MathF.Min((float)delta, 0.1f);
         float share = Pace;
+        Effects.Pace = Pace;
 
         if (hold > 0)
         {
@@ -496,13 +553,27 @@ internal sealed partial class World : Node3D
             .Select(actor => new Vector4(actor.GlobalPosition.X, actor.GlobalPosition.Y, actor.GlobalPosition.Z, actor.Radius + 0.25f)));
     }
 
+    private void Ripple(Vector3 surface, float size)
+    {
+        Effects.Play(Burst.Drops, surface, Vector3.Up, null, size);
+        Effects.Ring(surface, 1.1f + (size * 1.6f), ripple, 0.9f);
+    }
+
     private void Advance(float step)
     {
         Step = step;
+
+        // The story goes on first. What it changes together with the picture has to be seen in that very picture, and nobody in the pose of the one before.
+        Clock.Advance(step);
         Ring.Most = IsFrenzied ? int.MaxValue : Hero.IsChampion ? Rules.Attackers : 1;
         Ring.Apart = IsFrenzied ? 0.06 : 0.35;
         Hero.Advance(step);
-        Path.Add(Hero.GlobalPosition);
+
+        // Nobody is to walk after him to where he jumped or fell.
+        if (Hero.IsOnFloor())
+        {
+            Path.Add(Hero.GlobalPosition);
+        }
 
         foreach (Actor actor in comrades.Cast<Actor>().Concat(foes).Where(actor => !actor.IsFrozen).ToArray())
         {
@@ -530,22 +601,20 @@ internal sealed partial class World : Node3D
             Dismiss(gone);
         }
 
-        Part();
+        Part(step);
         Effects.Advance(step);
         int count = foes.Count(foe => foe.IsAlive && foe.State != FoeState.Idle && foe.WayTo(Hero.GlobalPosition).Length() < 16);
         Hero.IsAlert = count > 0;
         Camera.Retreat = Mathf.Lerp(Camera.Retreat, MathF.Min(1.3f, count * 0.24f), 1 - MathF.Exp(-1.5f * step));
 
-        if (Hero.IsAlive && Hero.State != HeroState.Acting && (IsLost(Hero.GlobalPosition) || Hero.Fallen > 11))
+        if (Hero.IsAlive && Hero.State != HeroState.Acting && (IsLost(Hero.GlobalPosition) || Hero.Fallen > 11 || Hero.IsWedged))
         {
             Lost?.Invoke();
         }
-
-        Clock.Advance(step);
     }
 
     // Nobody stands in the same place as somebody else.
-    private void Part()
+    private void Part(float step)
     {
         Actor[] all = [.. Friends.Concat(foes).Where(actor => actor.IsAlive && !actor.IsFlying)];
 
@@ -563,7 +632,7 @@ internal sealed partial class World : Node3D
                 }
 
                 Vector3 way = far > 0.01f ? off / far : Vector3.Right;
-                float over = (least - far) * 0.35f;
+                float over = (least - far) * (1 - MathF.Exp(-26 * step));
                 float share = all[first] == Hero ? Hero.State == HeroState.Dodge ? 0 : 0.12f : 0.5f;
 
                 if (all[first] is not MaximumMight.Hero { State: HeroState.Hang or HeroState.Climb })

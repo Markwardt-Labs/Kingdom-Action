@@ -18,7 +18,7 @@ internal sealed class RebornBeat : IBeat
     public void Prepare(Stage stage)
     {
         stage.Kit.Sounds.Play(Tune.Champion);
-        stage.Dressing.Relic.Lay(relic, new Vector3(0.5f, 0.4f, 1.3f));
+        Drop(stage);
     }
 
     /// <inheritdoc />
@@ -60,6 +60,18 @@ internal sealed class RebornBeat : IBeat
             heavies += blow.IsHeavy ? 1 : 0;
         }
     }
+
+    /// <summary>Leaves the chamber as it is once he is out of it: the relic on the floor, the way in buried, and the door in pieces.</summary>
+    /// <param name="stage">What the story is told with.</param>
+    public void Abandon(Stage stage)
+    {
+        Drop(stage);
+        stage.Dressing.Entrance.Shut();
+        stage.Dressing.Door.Smash(true);
+    }
+
+    private void Drop(Stage stage)
+        => stage.Dressing.Relic.Lay(relic, new Vector3(0.5f, 0.4f, 1.3f));
 
     private async Task<Foe[]> Meet(Stage stage)
     {
@@ -139,6 +151,9 @@ internal sealed class RebornBeat : IBeat
         await stage.Wait(0.5f);
         stage.Send(hero, new Vector3(34.4f, -36, -279.4f), hero.JogSpeed * 1.3f, Compass.South);
         await stage.Until(() => entrance.IsShut);
+
+        // Whoever skips the scene while the rocks still fall must not run back under them and be shut out.
+        entrance.Shut();
         await stage.Wait(0.9f);
         stage.Film(new Shot(new Vector3(33.2f, -34.3f, -276.6f), new Vector3(34.4f, -34, -279.4f)) { Seconds = 7, Fov = 42 });
         await stage.Say(hero, "All right. Not that way.", Mood.Calm);

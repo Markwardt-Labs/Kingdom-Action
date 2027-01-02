@@ -20,8 +20,12 @@ internal sealed partial class EndPanel : Control
         TextureRect logo = kit.Bench.Emblem("Title", 420);
         AddChild(logo);
         logo.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft, LayoutPresetMode.KeepSize, 48);
-        logo.OffsetTop -= 72; // Clear of the bar that a scene draws along the bottom.
-        logo.OffsetBottom -= 72;
+
+        // Clear of the bar that a scene draws along the bottom, which is a share of the picture's height.
+        logo.SetAnchor(Godot.Side.Top, 0.895f, true);
+        logo.SetAnchor(Godot.Side.Bottom, 0.895f, true);
+        logo.OffsetTop += 22;
+        logo.OffsetBottom += 22;
         VBoxContainer list = new();
         AddChild(list);
         list.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight);

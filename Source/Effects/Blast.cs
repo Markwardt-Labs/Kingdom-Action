@@ -54,6 +54,11 @@ internal sealed partial class Blast : Node3D, IFixture
     {
         age += step;
 
+        foreach (GpuParticles3D each in GetChildren().OfType<GpuParticles3D>())
+        {
+            each.SpeedScale = world.Pace;
+        }
+
         if (age > 7)
         {
             world.Remove(this);

@@ -20,7 +20,7 @@ internal partial class SheetPanel : Control
         CenterContainer middle = new() { MouseFilter = MouseFilterEnum.Ignore };
         AddChild(middle);
         middle.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        PanelContainer frame = new();
+        frame = new PanelContainer();
         middle.AddChild(frame);
         Body = new VBoxContainer { CustomMinimumSize = new Vector2(wide, 0) };
         Body.AddThemeConstantOverride("separation", 14);
@@ -31,6 +31,7 @@ internal partial class SheetPanel : Control
     }
 
     private readonly Action left;
+    private readonly PanelContainer frame;
 
     /// <summary>Everything the screens share.</summary>
     protected GameKit Kit { get; }
@@ -50,6 +51,11 @@ internal partial class SheetPanel : Control
             Leave();
         }
     }
+
+    /// <summary>Hides what is in the panel while another one lies over it, or the cursor could wander off to what is behind.</summary>
+    /// <param name="isCovered">Whether another one lies over it.</param>
+    protected void Cover(bool isCovered)
+        => frame.Visible = !isCovered;
 
     /// <summary>Goes back.</summary>
     protected void Leave()

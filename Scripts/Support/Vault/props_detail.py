@@ -613,6 +613,10 @@ def make(names=()):
         else:
             nodes = [(n, p, own(ps)) for n, p, ps in many[name]()]
         shade(nodes)
+        if name.startswith("Boulder"):                         # by itself it lies in the open, but it falls in the dark
+            for _, _, ps in nodes:
+                for _, g in ps:
+                    g.c[:, 0] *= 0.45
         out[name] = [(n, p, gather(ps), grey[name][0][3] if name in one else []) for n, p, ps in nodes]
         if name == "Chandelier":
             out[name] += [(f"Candle_{i + 1}", p, [], []) for i, p in enumerate(CANDLES)]

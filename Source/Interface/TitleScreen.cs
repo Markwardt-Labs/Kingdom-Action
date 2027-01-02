@@ -10,7 +10,7 @@ internal sealed partial class TitleScreen : Control
         this.kit = kit;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Theme = kit.Ui.Theme;
-        int? latest = kit.Campaigns.Latest;
+        latest = kit.Campaigns.Latest;
         Shade shade = new(false);
         AddChild(shade);
         shade.SetAnchorsAndOffsetsPreset(LayoutPreset.LeftWide);
@@ -35,7 +35,8 @@ internal sealed partial class TitleScreen : Control
 
         lines.Add(kit.Bench.Line("New Campaign", Create));
 
-        if (latest is not null)
+        // One that cannot be read can still be deleted there.
+        if (Enumerable.Range(0, kit.Campaigns.Count).Any(slot => !kit.Campaigns.IsFree(slot)))
         {
             lines.Add(kit.Bench.Line("Load Campaign", () => Open(new SlotsPanel(kit, false, picked => Continued?.Invoke(picked), Close))));
         }
@@ -51,6 +52,7 @@ internal sealed partial class TitleScreen : Control
     }
 
     private readonly GameKit kit;
+    private readonly int? latest;
     private readonly Control front;
     private readonly List<MenuLine> lines = [];
     private Control? panel;
@@ -64,6 +66,9 @@ internal sealed partial class TitleScreen : Control
 
     /// <summary>The player wants to see the characters.</summary>
     public event Action? Visited;
+
+    /// <summary>The campaign that was played last has been deleted, so that the menu and the hero behind it have to be made anew.</summary>
+    public event Action? Outdated;
 
     /// <summary>The player wants to end the game.</summary>
     public event Action? Quit;
@@ -83,7 +88,7 @@ internal sealed partial class TitleScreen : Control
     private void Create()
     {
         // A free place is taken without a question. Only when there is none does the player have to say which campaign goes.
-        if (Enumerable.Range(0, kit.Campaigns.Count).Where(slot => kit.Campaigns.Read(slot) is null).Cast<int?>().FirstOrDefault() is { } free)
+        if (Enumerable.Range(0, kit.Campaigns.Count).Where(kit.Campaigns.IsFree).Cast<int?>().FirstOrDefault() is { } free)
         {
             Created?.Invoke(free);
         }
@@ -109,5 +114,10 @@ internal sealed partial class TitleScreen : Control
         front.Visible = true;
         (before ?? lines[0]).GrabFocus();
         kit.Sounds.Play(Noise.UiClose);
+
+        if (kit.Campaigns.Latest != latest)
+        {
+            Outdated?.Invoke();
+        }
     }
 }

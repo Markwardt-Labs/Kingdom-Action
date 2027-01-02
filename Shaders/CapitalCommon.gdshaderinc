@@ -23,7 +23,7 @@ vec3 horizon(vec3 way) {
 	vec2 flat_way = normalize(way.xz + vec2(0.00001));
 	float sun = clamp(0.5 + 0.5 * dot(flat_way, normalize(SUN.xz)), 0.0, 1.0);
 	float city = smoothstep(0.35, 1.0, -flat_way.y);
-	vec3 night = mix(vec3(0.048, 0.030, 0.066), vec3(0.200, 0.062, 0.056), city * (0.55 + 0.45 * sun));
+	vec3 night = mix(vec3(0.048, 0.030, 0.066), vec3(0.135, 0.046, 0.052), city * (0.55 + 0.45 * sun));
 	vec3 light = mix(vec3(0.34, 0.24, 0.30), vec3(0.62, 0.36, 0.27), city * (0.55 + 0.45 * sun));
 	return mix(night, light, morning);
 }

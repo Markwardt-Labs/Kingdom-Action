@@ -585,6 +585,7 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
         Tell("paused");
         await Hold(Key(Godot.Key.Down), 0.05f);
         await Hold(Key(Godot.Key.Down), 0.05f);
+        await Hold(Key(Godot.Key.Down), 0.05f);
         await Hold(Key(Godot.Key.Enter), 0.05f);
         await Wait(0.4f);
         Tell("paused_settings");
@@ -627,6 +628,11 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
             await Wait(0.3f);
         }
 
+        await Hold(Key(Godot.Key.Escape), 0.05f);
+        await Wait(0.3f);
+        ((PausePanel)game.Menu!).Choose("Difficulty");
+        await Wait(0.3f);
+        Tell("difficulty");
         await Hold(Key(Godot.Key.Escape), 0.05f);
         await Wait(0.3f);
         ((PausePanel)game.Menu!).Choose("Main Menu");
@@ -709,7 +715,7 @@ internal sealed partial class AutoPilot(Screens screens, LaunchOptions options, 
 
         picture.SaveJpg(path, 0.9f);
         Rid view = GetViewport().GetViewportRid();
-        GD.Print($"Shot {path}, {Engine.GetFramesPerSecond()} pictures per second, drawn in {RenderingServer.ViewportGetMeasuredRenderTimeGpu(view):0.0} ms by the card and {RenderingServer.ViewportGetMeasuredRenderTimeCpu(view) + RenderingServer.GetFrameSetupTimeCpu():0.0} ms by the processor, the game itself {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0.0} ms");
+        GD.Print($"Shot {path}, {Engine.GetFramesPerSecond()} pictures per second, drawn in {RenderingServer.ViewportGetMeasuredRenderTimeGpu(view):0.0} ms by the card and {RenderingServer.ViewportGetMeasuredRenderTimeCpu(view) + RenderingServer.GetFrameSetupTimeCpu():0.0} ms by the processor, {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0.0} ms with the wait for the display");
     }
 }
 #endif

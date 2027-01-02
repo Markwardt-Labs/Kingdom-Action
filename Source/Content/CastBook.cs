@@ -42,6 +42,7 @@ internal sealed class CastBook : ICastBook
             Pitch = 0.88f,
             LegGirth = 1.5f,
             TrunkGirth = 1.15f,
+            HasCloak = true,
             HairSheen = 0.6f,
             HairRelief = 0.7f
         },

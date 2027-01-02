@@ -18,7 +18,7 @@ void fragment() {
 	ALBEDO = tint;
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.0;
-	EMISSION = flash.rgb * flash.a + ember.rgb * glow * 6.0;
+	EMISSION = flare(ALBEDO, dot(NORMAL, VIEW)) + ember.rgb * glow * 6.0;
 	strand = vec3(0.0);
 }
 

@@ -64,6 +64,54 @@ clips = [
 ]
 
 
+# The library rolls with an empty hand, so a sword in it would go through the head, the floor and the knee. At these seconds the right arm is turned out
+# by so many degrees, the blade points so far to the left (below zero to the right), and it trails the turn of the body by so many degrees.
+roll_keys = np.array([
+    (0.0, 0, 0.3, 0), (0.1, 6, 0.0, 0), (0.2, 10, -0.1, 0), (0.367, 9, -0.2, 0), (0.433, 6, -0.3, 10), (0.467, 5, -0.42, 20), (0.5, 4, -0.6, 25), (0.533, 4, -0.72, 15),
+    (0.6, 4, -0.68, 0), (0.7, 10, -0.25, 0), (0.85, 11, -0.1, 0), (1.15, 9, -0.05, 0), (1.35, 0, 0.15, 0)])
+
+
+def between(a, b, share=1.0):
+    """The shortest turn that brings one direction toward another, as a matrix."""
+    axis = np.cross(a, b)
+    length = np.linalg.norm(axis)
+    if length < 1e-6:
+        return np.eye(3)
+    half = np.arctan2(length, a @ b) * share / 2
+    return rig.quat_matrix(np.array([*(axis / length * np.sin(half)), np.cos(half)]))
+
+
+def clear_roll(rotations, rate=30):
+    """Leads the sword of somebody who rolls past their own body and the floor. All other bones stay as they are."""
+    rotations = rotations.copy()
+    shoulder, arm, hand = (rig.index[n] for n in ("RightShoulder", "RightUpperArm", "RightHand"))
+    times = np.arange(len(rotations)) / rate
+    outs, sides, lags = (np.interp(times, roll_keys[:, 0], roll_keys[:, i]) for i in (1, 2, 3))
+    # Keys meet in corners; a short average rounds them off.
+    outs, sides, lags = (np.convolve(np.pad(v, 1, mode="edge"), (0.25, 0.5, 0.25), "valid") for v in (outs, sides, lags))
+    share = np.clip(np.minimum(times / 0.1, (times[-1] - times) / 0.25), 0, 1)
+    share = share * share * (3 - 2 * share)
+
+    def turned(frame, bone):
+        own = rig.quat_matrix(rotations[frame, bone])
+        return own if rig.parents[bone] < 0 else turned(frame, rig.parents[bone]) @ own
+
+    for f in range(len(rotations)):
+        blade = turned(f, hand)[:, 2]
+        above, now = turned(f, shoulder), turned(f, arm)
+        along = now[:, 1]
+        out = np.array((-1.0, 0, 0))
+        reach = np.arccos(np.clip(along @ out, -1, 1))
+        rotations[f, arm] = rig.matrix_quat(above.T @ between(along, out, min(np.radians(outs[f]) * share[f] / max(reach, 1e-3), 1)) @ now)
+        lag = np.radians(lags[f])
+        y, z = blade[1] * np.cos(lag) + blade[2] * np.sin(lag), blade[2] * np.cos(lag) - blade[1] * np.sin(lag)
+        goal = np.array((sides[f], *(np.array((y, z)) / np.hypot(y, z) * np.sqrt(1 - sides[f] ** 2))))
+        now = turned(f, hand)
+        blade = between(blade, goal, share[f]) @ blade
+        rotations[f, hand] = rig.matrix_quat(turned(f, rig.parents[hand]).T @ between(now[:, 2], blade) @ now)
+    return rotations
+
+
 def cut(times, rotations, roots, start, end, rate=30):
     """A part of a clip, backward when it ends before it begins."""
     count = max(int(round(abs(end - start) * rate)), 1) + 1
@@ -96,6 +144,8 @@ def write(path, libraries, rate=30):
             turned.append(rotations)
             places.append(roots)
         rotations, roots = np.concatenate(turned), np.concatenate(places)
+        if name == "Roll":
+            rotations = clear_roll(rotations, rate)
         out.clip(name, np.arange(len(roots)) / rate, rotations, roots)
     out.save(path)
     print(f"common: {len(clips)} clips")

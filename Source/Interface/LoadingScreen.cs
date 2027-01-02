@@ -29,6 +29,9 @@ internal sealed partial class LoadingScreen : Control
     /// <summary>Everything has been loaded.</summary>
     public event Action? Loaded;
 
+    /// <summary>What still has to be done once everything is loaded, or null: how much of that is done, from zero to one. It gets the last quarter of the bar, for a full bar that goes on waiting looks like a crash.</summary>
+    public Func<float>? Rest { get; set; }
+
     /// <inheritdoc />
     public override void _Process(double delta)
     {
@@ -50,7 +53,8 @@ internal sealed partial class LoadingScreen : Control
         Vector2 middle = Size * 0.5f;
         Rect2 bar = new(middle + new Vector2(-230, 210), new Vector2(460, 14));
         DrawRect(bar, new Color(0.07f, 0.045f, 0.05f));
-        DrawRect(new Rect2(bar.Position + new Vector2(2, 2), new Vector2((bar.Size.X - 4) * shown, bar.Size.Y - 4)), ui.Ember);
+        float full = Rest is { } rest ? (shown * 0.75f) + (rest() * 0.25f) : shown;
+        DrawRect(new Rect2(bar.Position + new Vector2(2, 2), new Vector2((bar.Size.X - 4) * full, bar.Size.Y - 4)), ui.Ember);
         DrawRect(bar, new Color(0.6f, 0.58f, 0.64f), false, 2);
         ui.Write(this, ui.Text, middle + new Vector2(-600, 266), words, 24, ui.Ash, HorizontalAlignment.Center, 1200);
     }

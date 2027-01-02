@@ -3,8 +3,8 @@
 Everything in `Assets/Vault`, `Assets/Props` and `Assets/Sky` and the shaders `Shaders/Level*` was made for this game. No model, texture or picture of anybody else is in it.
 
 - **Geometry** (areas, props, collision): original, written as code in `Scripts/Support/Vault/`. Blender only bakes the occlusion and does the voxel work of the statues.
-- **Pictures**: made with an AI image generator on 2026-12-28 (`Meadow` and `Plants` on 2026-12-29) from the prompts below. `textures.py`, `sculpt_sources.py` and `sky.py` turn them into tileable albedo maps, normal and mask maps, heights and panoramas.
-- `Noise.png` and `Ripples_n.png`: computed in `textures.py`. `Hewn` and `Rope`: computed in `hewn.py`, the first one out of `Stone.jpg`.
+- **Pictures**: made with an AI image generator on 2026-12-28 (`Meadow` and `Plants` on 2026-12-29, `Hewn` on 2027-01-01) from the prompts below. `textures.py`, `sculpt_sources.py` and `sky.py` turn them into tileable albedo maps, normal and mask maps, heights and panoramas.
+- `Noise.png` and `Ripples_n.png`: computed in `textures.py`. `Rope`: computed in `rope.py`.
 - The raw pictures are not in the repository. The finished maps are, and so are the heights of the reliefs and statues (`Scripts/Support/Vault/Heights/`), so that every model can be built again without them.
 
 ## Tools and models
@@ -43,6 +43,10 @@ Seamless tileable hand-painted game texture of rough natural cavern rock face, c
 ### `Mountain`
 
 Seamless tileable hand-painted game texture of rugged mountain cliff rock, grey-brown stone with big fractured angular strata and ledges, cool shadows, warm light edges, painterly brush strokes, soft baked shading, stylized early-2000s fantasy action game, flat front view, even lighting, no perspective, no plants, no objects, no text
+
+### `Hewn`, the walls of the masons' way
+
+Seamless tileable hand-painted video game texture, flat orthographic front view of a raw solid rock face inside a mine, one continuous massive rock that was split with wedges and picks. Jagged angular faceted planes like broken flint or cleaved basalt, running diagonally and vertically, overlapping shards and stepped cleavage planes of very different sizes from large to tiny, sharp straight broken edges catching light, only a few short dark fractures that start and end inside the rock. It must NOT look like separate stones, cobblestones, paving, cells or a masonry wall: no closed outlines around shapes, no rounded shapes, no mortar lines. Stylized painterly cel-shaded fantasy look like hand painted rock in a 2000s heavy metal fantasy action game, visible angular brush facets. Warm grey-brown stone, muted ochre on the lit edges, slightly violet shade in the recesses. Even overall lighting, same density everywhere, no ledges with flat tops, no moss, no text, no objects.
 
 ### `Rubble`
 

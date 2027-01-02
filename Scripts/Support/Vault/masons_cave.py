@@ -14,6 +14,24 @@ def smooth(e0, e1, x):
     return t * t * (3 - 2 * t)
 
 
+def facets(p, seed=0):
+    """-1 to 1: every cell of the noise is one plane, each at its own height and with its own tilt."""
+    i = np.floor(p).astype(np.int64)
+    best, height = np.full(len(p), 1e9), np.zeros(len(p))
+    for off in np.stack(np.meshgrid(*[[-1, 0, 1]] * 3, indexing="ij"), -1).reshape(-1, 3):
+        c = i + off
+        h = c[:, 0] * 374761393 + c[:, 1] * 668265263 + c[:, 2] * 1440662683 + seed * 1274126177
+        h = (h ^ (h >> 13)) * 1274126177
+        h = h ^ (h >> 16)
+        bits = np.stack([(h >> k) & 0x3F for k in (0, 6, 12, 18, 24, 30, 36)], 1) / 63.0
+        away = p - c - bits[:, :3]
+        d = (away ** 2).sum(1)
+        closer = d < best
+        best = np.where(closer, d, best)
+        height = np.where(closer, (bits[:, 3] - 0.5) * 0.7 + ((bits[:, 4:] - 0.5) * 1.7 * away).sum(1), height)
+    return np.clip(height, -1, 1)
+
+
 class Tunnel:
     """A way along points (x, floor, z), w wide and h high."""
 
@@ -140,13 +158,11 @@ class Cave:
         return d, above, rough
 
     def crags(self, q):
-        """-0.35 (into the way) to 1 (into the rock)."""
-        p = q / 1.9
-        w = p + fbm(p * 0.9, 2, self.seed + 3)[:, None] * 0.35
-        value, d1, d2 = cells(w * [1.0, 1.3, 1.0], self.seed)
-        small, e1, e2 = cells(q / 0.8 + 5.1, self.seed + 11)
-        h = 0.55 * value * np.clip((d2 - d1) / 0.25, 0, 1) + 0.55 * fbm(q / 6.5, 3, self.seed + 7) + 0.20 * small * np.clip((e2 - e1) / 0.2, 0, 1)
-        return np.clip(h * 0.75 + 0.33, -0.35, 1.0)
+        """-0.35 (into the way) to 1 (into the rock): planes of split stone, large ones with smaller ones broken out of them."""
+        p = q / 2.3
+        w = p + fbm(p * 0.9, 2, self.seed + 3)[:, None] * 0.25
+        h = 0.60 * facets(w * [1.0, 1.25, 1.0], self.seed) + 0.13 * facets(q / 1.05 + 5.1, self.seed + 11) + 0.45 * fbm(q / 6.5, 3, self.seed + 7)
+        return np.clip(h * 0.85 + 0.33, -0.35, 1.0)
 
     def seen(self, q):
         d, above, rough = self.field(q)

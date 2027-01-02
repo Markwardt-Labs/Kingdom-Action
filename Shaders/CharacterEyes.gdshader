@@ -19,7 +19,7 @@ void fragment() {
 	ALBEDO = mix(painted.rgb, painted.rgb * iris_tint, iris);
 	ROUGHNESS = 0.12;
 	SPECULAR = 0.5;
-	EMISSION = painted.rgb * 0.05 + glow_color.rgb * glow_color.a * iris + flash.rgb * flash.a + ember.rgb * glow * 6.0;
+	EMISSION = painted.rgb * 0.05 + glow_color.rgb * glow_color.a * iris + flare(ALBEDO, dot(NORMAL, VIEW)) + ember.rgb * glow * 6.0;
 	strand = vec3(0.0);
 }
 

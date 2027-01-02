@@ -14,6 +14,12 @@ internal sealed partial class BubblePanel(GameKit kit, World world, string heroN
     /// <summary>How much of the picture is taken above and below by the bars of a scene.</summary>
     public float Bars { get; set; }
 
+    /// <summary>Whether a scene is shown, in which nobody has to see what the hero does.</summary>
+    public bool IsScene { get; set; }
+
+    /// <summary>What else is written in the picture and has to stay readable, or null.</summary>
+    public Rect2? Written { get; set; }
+
     /// <summary>What the hero is called.</summary>
     public string HeroName { get; set; } = heroName;
 
@@ -83,9 +89,14 @@ internal sealed partial class BubblePanel(GameKit kit, World world, string heroN
         List<Rect2> taken = [.. world.Friends.Concat(world.Foes).Where(IsShown).Select(actor => Find(actor, picture)).Where(anchor => anchor.IsSeen && anchor.Radius > 9).Select(anchor => anchor.Face)];
 
         // Whoever plays has to see what the hero does.
-        if (Bars <= 0)
+        if (!IsScene)
         {
             taken.Add(Find(world.Hero, picture).Body);
+        }
+
+        if (Written is { } written)
+        {
+            taken.Add(written);
         }
 
         float edge = 26;
@@ -102,7 +113,7 @@ internal sealed partial class BubblePanel(GameKit kit, World world, string heroN
             }
 
             bubble.Advance(delta);
-            bubble.Who.Figure.Face.IsTalking = !bubble.IsWritten && !bubble.IsOver && bubble.Shape != BubbleShape.Thought;
+            bubble.Who.Figure.Face.IsTalking = bubbles.Any(each => each.Who == bubble.Who && !each.IsSaid && each.Shape != BubbleShape.Thought);
 
             if (bubble.HasVoice && bubble.Shape != BubbleShape.Thought)
             {
@@ -111,7 +122,6 @@ internal sealed partial class BubblePanel(GameKit kit, World world, string heroN
 
             if (bubble.IsGone)
             {
-                Quiet(bubble);
                 bubbles.RemoveAt(index);
                 continue;
             }

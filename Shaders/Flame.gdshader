@@ -11,6 +11,7 @@ instance uniform float seed = 0.0;
 instance uniform float strength = 1.0;
 
 varying float far;
+varying float large;
 
 // Of whole numbers and exact: in fractions, neighboring cells disagree about their shared corner and leave straight edges.
 float hash(vec2 p) {
@@ -37,6 +38,7 @@ void vertex() {
 	vec3 place = MODEL_MATRIX[3].xyz + side * VERTEX.x * wide + up * VERTEX.y * size + ahead * 0.08 * size;
 	vec4 seen = VIEW_MATRIX * vec4(place, 1.0);
 	far = length(seen.xyz);
+	large = clamp(size, 1.0, 2.0);
 	POSITION = PROJECTION_MATRIX * seen;
 }
 
@@ -52,9 +54,13 @@ void fragment() {
 	float inside = 1.0 - abs(bent) / max(wide, 0.001);
 	float tall = 1.0 - smoothstep(0.35, 0.98, y + (0.5 - slow) * 0.55);
 	float heat = clamp(inside, 0.0, 1.0) * tall * strength;
+	// Right before the camera the coarse noise is one smooth blob, so finer tongues show there.
+	float near = 1.0 - smoothstep(2.5, 8.0, far);
+	float strands = noise(vec2(bent * 9.0 + seed * 3.0, y * 4.5 - t * 3.6)) * 0.65 + noise(vec2(bent * 19.0 - seed * 7.0, y * 9.0 - t * 5.2)) * 0.35;
+	heat *= mix(1.0, smoothstep(0.1, 0.75, strands) * 0.75 + 0.25, near);
 	float glow = exp(-dot(vec2(x * 1.7, (y - 0.3) * 2.2), vec2(x * 1.7, (y - 0.3) * 2.2)) * 2.4) * 0.12 * strength;
 	vec3 color = mix(tail, body, smoothstep(0.05, 0.4, heat));
 	color = mix(color, core, smoothstep(0.42, 0.95, heat * (1.15 - y * 0.55)));
 	float edge = smoothstep(0.0, 0.05, 0.5 - abs(UV.x - 0.5)) * smoothstep(0.0, 0.06, 1.0 - UV.y) * smoothstep(0.0, 0.05, UV.y);
-	ALBEDO = (color * smoothstep(0.02, 0.35, heat) * energy + body * glow) * edge * smoothstep(0.9, 3.0, far);  // nobody looks through a fire that is right before the lens
+	ALBEDO = (color * smoothstep(0.02, 0.35, heat) * energy * mix(1.0, 0.7, near) + body * glow) * edge * smoothstep(0.9, 2.2 * large, far);  // nobody looks through a fire that is right before the lens
 }

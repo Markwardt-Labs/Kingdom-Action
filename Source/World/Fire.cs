@@ -5,10 +5,11 @@ internal sealed partial class Fire : Node3D
 {
     /// <summary>Lights it.</summary>
     /// <param name="kind">What burns.</param>
+    /// <param name="sheet">What the flames are drawn on.</param>
     /// <param name="material">What draws the flames.</param>
     /// <param name="sparks">The sparks above it.</param>
     /// <param name="sounds">Where the sounds go.</param>
-    public Fire(FireKind kind, ShaderMaterial material, GpuParticles3D sparks, ISounds sounds)
+    public Fire(FireKind kind, Mesh sheet, ShaderMaterial material, GpuParticles3D sparks, ISounds sounds)
     {
         (float wide, float tall, float energy, float range, Noise? noise, float heard) = kind switch
         {
@@ -25,7 +26,7 @@ internal sealed partial class Fire : Node3D
         {
             MeshInstance3D flame = new()
             {
-                Mesh = new QuadMesh { Size = Vector2.One, CenterOffset = new Vector3(0, 0.46f, 0) },
+                Mesh = sheet,
                 MaterialOverride = material,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 Position = index == 0 ? Vector3.Zero : new Vector3(index == 1 ? wide * 0.24f : wide * -0.26f, 0, index == 1 ? 0.1f : -0.12f),

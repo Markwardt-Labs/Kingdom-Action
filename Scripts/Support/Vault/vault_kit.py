@@ -79,7 +79,6 @@ def hexas(corners, bevel=0.06, seed=0, tone=None, skip=(), wear=0.5, uv="block",
             a, e = a + (e - a) * inset, e - (e - a) * inset
             normal = np.stack([np.stack([a, v1], -1), np.stack([e, v1], -1), np.stack([e, v0], -1), np.stack([a, v0], -1)], 1)
             turn = np.stack([np.stack([a, v0], -1), np.stack([a, v1], -1), np.stack([e, v1], -1), np.stack([e, v0], -1)], 1)
-            turn = turn[:, [1, 2, 3, 0]]
             tex[:, f] = np.where(turned[:, None, None], turn, normal)
         else:
             o = shift[:, f]
@@ -896,9 +895,9 @@ def column(x, z, y0, y1, r=0.72, seed=0, ornament="chain", plinth=None, broken=N
     p = plinth or r * 1.32
     top = y1 if broken is None else broken
     out.append(("WallBlocks", hexas(corners_of(x - p, x + p, y0 - 0.05, y0 + 0.42, z - p, z + p)[None], 0.07, seed, skip=(BOTTOM,), tone=0.45)))
-    out.append(("Trim", run(square(x, z, p * 0.9), y0 + 0.42, [(0, 0.16), (0.02, 0.16), (0.05, 0.10), (0.05, 0), (0, 0)], "fillet", closed=True)))
+    out.append(("Trim", run(square(x, z, p * 0.9), y0 + 0.42, [(-0.3, 0.16), (0.02, 0.16), (0.05, 0.10), (0.05, 0), (0, 0)], "fillet", closed=True)))
     b = y0 + 0.5
-    base = [(r * 0.98, 0.62), (r * 1.05, 0.60), (r * 1.05, 0.54)] + arc(r * 1.06, 0.44, 0.10, 85, -85, 6) + [(r * 1.08, 0.31), (r * 1.10, 0.27)] + arc(r * 1.12, 0.14, 0.13, 85, -85, 7) + [(r * 1.0, 0.0)]
+    base = [(r * 0.8, 0.63), (r * 0.98, 0.62), (r * 1.05, 0.60), (r * 1.05, 0.54)] + arc(r * 1.06, 0.44, 0.10, 85, -85, 6) + [(r * 1.08, 0.31), (r * 1.10, 0.27)] + arc(r * 1.12, 0.14, 0.13, 85, -85, 7) + [(r * 1.0, 0.0)]
     out.append(("Trim", lathe_trim(base, "roll", 32, x=x, z=z, y=b)))
     s0 = b + 0.6
     cap_h = 1.25 if capital else 0.0

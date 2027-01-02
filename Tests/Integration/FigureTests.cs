@@ -133,6 +133,28 @@ internal sealed class FigureTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The champion rolls with his sword in hand, and it goes neither through the floor nor through himself.</summary>
+    [Test]
+    public void RollsPastTheSword()
+    {
+        Figure figure = Make(CastId.Champion);
+
+        for (float time = 0.14f; time < 1.2f; time += 0.02f)
+        {
+            Transform3D hold = figure.Motion.JointAt("Roll", time, "WeaponR");
+            Vector3 tip = hold * new Vector3(0, figure.WeaponLength, 0);
+            tip.Y.ShouldBeGreaterThan(0, $"{time:0.00}");
+
+            foreach ((string from, string to, float room) in new[] { ("Neck", "Head", 0.2f), ("RightUpperLeg", "RightLowerLeg", 0.11f), ("RightLowerLeg", "RightFoot", 0.11f) })
+            {
+                Vector3[] near = Geometry3D.GetClosestPointsBetweenSegments(hold * new Vector3(0, 0.12f, 0), tip, figure.Motion.JointAt("Roll", time, from).Origin, figure.Motion.JointAt("Roll", time, to).Origin);
+                near[0].DistanceTo(near[1]).ShouldBeGreaterThan(room, $"{time:0.00}, {to}");
+            }
+        }
+
+        figure.Free();
+    }
+
     /// <summary>What is soft on the women bounces when they are moved, and comes to rest again.</summary>
     [Test]
     public void BouncesWhatIsSoft()
@@ -255,11 +277,95 @@ internal sealed class FigureTests(Node testScene) : TestClass(testScene)
         figure.Free();
     }
 
+    /// <summary>Head and eyes turn to what somebody looks at without a jerk, no neck is twisted, and both come back again.</summary>
+    [Test]
+    public void TurnsTheHeadToWhatItLooksAt()
+    {
+        foreach (CastId who in new[] { CastId.Soldier, CastId.Fenn, CastId.Wat, CastId.Hob, CastId.Jory, CastId.Tam, CastId.Champion })
+        {
+            Figure figure = Make(who);
+            figure.Motion.Repeat("Idle", 0);
+            figure.Advance(1f / 60);
+            Vector3 eyes = figure.HeadPlace;
+
+            foreach ((float degrees, float least, float most) in new[] { (50f, 20f, 65f), (-50, -65, -20), (80, 30, 75), (175, -50, 50) })
+            {
+                float turn = Mathf.DegToRad(degrees);
+                figure.Watched = eyes + (new Vector3(MathF.Sin(turn), 0, MathF.Cos(turn)) * 3);
+                float before = Aside(figure);
+
+                for (int frame = 0; frame < 180; frame++)
+                {
+                    figure.Advance(1f / 60);
+                    float now = Aside(figure);
+                    MathF.Abs(now - before).ShouldBeLessThan(11, $"{who}, {degrees}, {frame}");
+                    before = now;
+                }
+
+                before.ShouldBeInRange(least, most, $"{who}, {degrees}");
+            }
+
+            figure.Free();
+        }
+    }
+
+    /// <summary>A shout opens and shuts the mouth, while a roar without words keeps it open.</summary>
+    [Test]
+    public void ShoutsInWords()
+    {
+        Figure figure = Make(CastId.Soldier);
+        MeshInstance3D face = figure.FindChildren("Face", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().Single();
+        int open = face.FindBlendShapeByName("Open");
+        figure.Face.Mood = Mood.Roaring;
+
+        foreach ((bool isTalking, float least) in new[] { (false, 0.9f), (true, 0) })
+        {
+            figure.Face.IsTalking = isTalking;
+            figure.Advance(1);
+            List<float> seen = [];
+
+            for (int frame = 0; frame < 120; frame++)
+            {
+                figure.Advance(1f / 60);
+                seen.Add(face.GetBlendShapeValue(open));
+            }
+
+            seen.Min().ShouldBeInRange(least, isTalking ? 0.5f : 1);
+            seen.Max().ShouldBeGreaterThan(0.85f);
+        }
+
+        figure.Free();
+    }
+
+    // How far the head is turned to the left, in degrees.
+    private float Aside(Figure figure)
+    {
+        int head = figure.Skeleton.FindBone("Head");
+        Vector3 way = figure.Skeleton.GetBoneGlobalPose(head).Basis * figure.Skeleton.GetBoneGlobalRest(head).Basis.Inverse() * Vector3.Back;
+        return Mathf.RadToDeg(MathF.Atan2(way.X, way.Z));
+    }
+
     private Figure Make(CastId who)
     {
         Figure figure = house.Kit.Figures.Make(who);
         TestScene.AddChild(figure);
         return figure;
+    }
+
+    /// <summary>Models that nobody needs any more are let go of, and can be had again.</summary>
+    [Test]
+    public void LetsGoOfModels()
+    {
+        FigureStore figures = new(new CastBook(), new Palette());
+        figures.Make(CastId.Soldier).Free();
+        figures.Make(CastId.Tiger).Free();
+        figures.Keep(CastId.Soldier);
+        figures.IsReady(CastId.Soldier).ShouldBeTrue();
+        figures.IsReady(CastId.Tiger).ShouldBeFalse();
+        figures.Order(CastId.Tiger);
+        Figure again = figures.Make(CastId.Tiger);
+        again.Motion.Knows("Sit").ShouldBeTrue();
+        again.Free();
     }
 
     private void Check(CastId who, params Blow[] blows)

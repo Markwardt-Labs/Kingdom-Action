@@ -63,6 +63,10 @@ internal sealed class Graphics(ISettingsStore settings) : IGraphics
         RenderingServer.DirectionalShadowAtlasSetSize(Shadows == Detail.Low ? 2048 : 4096, true);
         screen.PositionalShadowAtlasSize = Shadows switch { Detail.Low => 2048, Detail.Medium => 4096, _ => 6144 };
         RenderingServer.EnvironmentSetSsaoQuality(Effect == Detail.High ? RenderingServer.EnvironmentSsaoQuality.Medium : RenderingServer.EnvironmentSsaoQuality.Low, true, 0.5f, 2, 50, 300);
+
+        // The haze of the great halls is soft enough to be worked out coarsely.
+        int grain = Effect == Detail.High ? 64 : 32;
+        RenderingServer.EnvironmentSetVolumetricFogVolumeSize(grain, grain);
         Changed?.Invoke();
     }
 
@@ -88,7 +92,7 @@ internal sealed class Graphics(ISettingsStore settings) : IGraphics
     {
         sky.GlowEnabled = Effect != Detail.Low;
         sky.SsaoEnabled = Effect != Detail.Low;
-        sky.VolumetricFogEnabled = Effect == Detail.High && sky.VolumetricFogDensity > 0;
+        sky.VolumetricFogEnabled = Effect != Detail.Low && sky.VolumetricFogDensity > 0;
         float brightness = IsHeld ? 1 : settings.Brightness;
         sky.AdjustmentEnabled = true;
         sky.AdjustmentBrightness = brightness;

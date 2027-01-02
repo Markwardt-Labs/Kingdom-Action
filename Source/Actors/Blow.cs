@@ -33,6 +33,9 @@ internal sealed record Blow(string Clip, float[] Impacts, float Harm)
     /// <summary>How far whoever strikes goes along to reach somebody.</summary>
     public float Stride { get; init; } = 1.4f;
 
+    /// <summary>How many seconds of the movement before it strikes the blade has been drawn back and is swung, from when on it leaves a trail.</summary>
+    public float Sweep { get; init; } = 0.17f;
+
     /// <summary>What is heard when it is swung.</summary>
     public Noise Noise { get; init; } = Noise.Swing;
 }

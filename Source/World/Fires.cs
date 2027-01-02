@@ -6,6 +6,7 @@ internal sealed class Fires(ISounds sounds)
 {
     private readonly Dictionary<Color, ShaderMaterial> flames = [];
     private readonly Dictionary<string, ParticleProcessMaterial> motions = [];
+    private QuadMesh? flame;
     private QuadMesh? spark;
 
     /// <summary>Lights a fire.</summary>
@@ -13,17 +14,18 @@ internal sealed class Fires(ISounds sounds)
     /// <param name="color">The color of the flame, or null for that of wood.</param>
     /// <returns>The fire, with its foot at its origin.</returns>
     public Fire Light(FireKind kind, Color? color = null)
-        => new(kind, Material(color ?? Colors.White), Sparks(kind, color), sounds);
+        => new(kind, flame ??= new QuadMesh { Size = Vector2.One, CenterOffset = new Vector3(0, 0.46f, 0) }, Material(color ?? Colors.White), Sparks(kind, color), sounds);
 
     /// <summary>Makes a dot of light for particles.</summary>
     /// <param name="size">How large it is, in meters.</param>
     /// <param name="energy">How bright.</param>
+    /// <param name="stretch">How many times longer than wide it is, along the way it flies.</param>
     /// <returns>The mesh.</returns>
-    public QuadMesh Dot(float size, float energy = 3)
+    public QuadMesh Dot(float size, float energy = 3, float stretch = 1)
         => new()
         {
             Size = Vector2.One * size,
-            Material = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>("res://Shaders/Spark.gdshader") }.With("energy", energy)
+            Material = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>("res://Shaders/Spark.gdshader") }.With("energy", energy).With("stretch", stretch)
         };
 
     private ShaderMaterial Material(Color color)

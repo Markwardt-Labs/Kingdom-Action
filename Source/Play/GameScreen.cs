@@ -34,6 +34,8 @@ internal sealed partial class GameScreen : Node
     private Control? menu;
     private double deadFor = -1;
     private bool isWaiting;
+    private bool isAway;
+    private bool isRetrying;
 
     /// <summary>The player wants to go back to the main menu.</summary>
     public event Action? Left;
@@ -65,18 +67,22 @@ internal sealed partial class GameScreen : Node
     {
         if (menu is null && !isWaiting && !veil.IsClosing && deadFor < 0)
         {
+            isAway = false;
             kit.Sounds.Play(Noise.UiOpen);
+            kit.Sounds.IsStill = true;
             GetTree().Paused = true;
             Session.World.IsStill = true;
-            Show(new PausePanel(kit, Campaign, slot is not null, Resume, Restart, Skip, Leave));
+            Show(new PausePanel(kit, Campaign, slot is not null, Resume, Restart, level => Campaign = Campaign with { Difficulty = level }, Skip, Leave));
         }
     }
 
     /// <summary>Goes on after a pause.</summary>
     public void Resume()
     {
+        isAway = false;
         Hide();
         GetTree().Paused = false;
+        kit.Sounds.IsStill = false;
         Session.World.IsStill = false;
         Session.World.Rules = kit.Levels[Campaign.Difficulty];
         player.Clear();
@@ -100,11 +106,28 @@ internal sealed partial class GameScreen : Node
         });
 
     private void Retry(Action first)
-        => veil.Close(() =>
+    {
+        // Whoever presses twice still gets one new world.
+        if (isRetrying && veil.IsClosing)
         {
+            return;
+        }
+
+        isRetrying = true;
+        veil.Close(() =>
+        {
+            isRetrying = false;
+
+            // Whoever had already chosen to leave is on the title screen by now.
+            if (!IsInsideTree())
+            {
+                return;
+            }
+
             first();
             Hide();
             GetTree().Paused = false;
+            kit.Sounds.IsStill = false;
             Session.Close();
             RemoveChild(Session);
             Session.QueueFree();
@@ -113,10 +136,22 @@ internal sealed partial class GameScreen : Node
             Begin();
             veil.Open(0.6f);
         }, 0.35f);
+    }
+
+    /// <summary>Writes the campaign down as it is now, which goes on from the last safe point.</summary>
+    public void Keep()
+    {
+        if (slot is { } place)
+        {
+            kit.Campaigns.Write(place, Campaign with { Saved = DateTimeOffset.Now });
+        }
+    }
 
     /// <inheritdoc />
     public override void _EnterTree()
     {
+        Input.JoyConnectionChanged += Plug;
+
         if (menu is null && !isWaiting)
         {
             Input.MouseMode = Input.MouseModeEnum.Captured;
@@ -126,7 +161,9 @@ internal sealed partial class GameScreen : Node
     /// <inheritdoc />
     public override void _ExitTree()
     {
+        Input.JoyConnectionChanged -= Plug;
         Input.MouseMode = Input.MouseModeEnum.Visible;
+        kit.Sounds.IsStill = false;
         Session.Close();
     }
 
@@ -136,6 +173,23 @@ internal sealed partial class GameScreen : Node
         if (menu is null && !isWaiting)
         {
             Campaign = Campaign with { Seconds = Campaign.Seconds + Math.Min(delta, 0.25) };
+        }
+
+        if (menu is not null)
+        {
+            Session.World.Camera.Widen();
+        }
+
+        if (isAway)
+        {
+            // It could not be paused at once, behind the black sheet.
+            Pause();
+        }
+
+        if (Session.Stage.IsScene)
+        {
+            // Nothing pressed just before a scene happens after it.
+            player.Clear();
         }
 
         if (deadFor >= 0)
@@ -172,8 +226,15 @@ internal sealed partial class GameScreen : Node
     /// <inheritdoc />
     public override void _Notification(int what)
     {
+        if (what is not (int)NotificationApplicationFocusOut and not (int)NotificationApplicationFocusIn || !IsInsideTree() || pilot != player)
+        {
+            return;
+        }
+
+        isAway = what == NotificationApplicationFocusOut;
+
         // Nobody wants to be struck while looking at another window.
-        if (what == NotificationApplicationFocusOut && IsInsideTree() && pilot == player)
+        if (isAway)
         {
             Pause();
         }
@@ -195,12 +256,12 @@ internal sealed partial class GameScreen : Node
 
         if (slot is { } place)
         {
-            kit.Campaigns.Write(place, Campaign);
-        }
+            bool isKept = kit.Campaigns.Write(place, Campaign);
 
-        if (isNew && slot is not null)
-        {
-            Session.Overlay.Notes.Save();
+            if (isNew || !isKept)
+            {
+                Session.Overlay.Notes.Save(isKept);
+            }
         }
     }
 
@@ -228,11 +289,17 @@ internal sealed partial class GameScreen : Node
         Left?.Invoke();
     }
 
-    private void Keep()
+    // A gamepad with an empty battery must not leave the hero standing among his enemies.
+    private void Plug(long device, bool isThere)
     {
-        if (slot is { } place)
+        if (pilot == player && !isWaiting && kit.Keys.IsPad)
         {
-            kit.Campaigns.Write(place, Campaign with { Saved = DateTimeOffset.Now });
+            isAway = !isThere;
+
+            if (isAway)
+            {
+                Pause();
+            }
         }
     }
 

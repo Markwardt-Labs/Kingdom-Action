@@ -16,19 +16,26 @@ internal sealed partial class Hook : Node3D
         this.way = way;
         this.harm = harm;
         Position = start;
-        StandardMaterial3D iron = new() { AlbedoColor = new Color(0.32f, 0.26f, 0.24f), Metallic = 0.8f, Roughness = 0.45f };
+        StandardMaterial3D iron = new() { AlbedoColor = new Color(0.32f, 0.26f, 0.24f), Metallic = 0.8f, Roughness = 0.45f, EmissionEnabled = true, Emission = new Color(1, 0.4f, 0.15f), EmissionEnergyMultiplier = 0.12f };
         TorusMesh bow = new() { InnerRadius = 0.1f, OuterRadius = 0.15f, Rings = 18, RingSegments = 8, Material = iron };
         spinner = new Node3D();
         AddChild(spinner);
         spinner.AddChild(new MeshInstance3D { Mesh = bow });
         spinner.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.022f, BottomRadius = 0.022f, Height = 0.3f, Material = iron }, Position = new Vector3(0, 0, -0.24f), RotationDegrees = new Vector3(90, 0, 0) });
         spinner.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0, BottomRadius = 0.05f, Height = 0.2f, Material = iron }, Position = new Vector3(0.12f, 0, 0.1f), RotationDegrees = new Vector3(60, 0, 40) });
+
+        // What it draws behind it in the air, or nobody would see it coming out of the dark.
+        streak = new MeshInstance3D { Mesh = world.Fires.Dot(0.34f, 0.55f, 4), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 1 };
+        ((ShaderMaterial)((QuadMesh)streak.Mesh).Material).With("color", new Color(1, 0.62f, 0.36f));
+        AddChild(streak);
+        Trail();
     }
 
     private readonly World world;
     private readonly Actor from;
     private readonly float harm;
     private readonly Node3D spinner;
+    private readonly MeshInstance3D streak;
     private Vector3 way;
     private float age;
 
@@ -74,5 +81,13 @@ internal sealed partial class Hook : Node3D
         Position = next;
         spinner.Rotation = new Vector3(0, age * 21, 0);
         IsSpent = age > 3;
+        Trail();
+    }
+
+    private void Trail()
+    {
+        Vector3 ahead = way.Normalized();
+        streak.Position = ahead * -0.45f;
+        streak.Basis = new Basis(new Quaternion(Vector3.Up, ahead));
     }
 }

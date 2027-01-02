@@ -13,7 +13,10 @@ internal sealed class CampBeat : IBeat
 
     /// <inheritdoc />
     public void Prepare(Stage stage)
-        => stage.Kit.Sounds.Play(Tune.Camp, 3);
+    {
+        stage.Kit.Sounds.Play(Tune.Camp, 3);
+        stage.Dressing.Gate.Shut();
+    }
 
     /// <inheritdoc />
     public async Task Play(Stage stage)
@@ -57,7 +60,7 @@ internal sealed class CampBeat : IBeat
 
         hero.Figure.Arm(true);
         stage.Put(hero, camp.Hearth + new Vector3(0, 0, 1.5f), Compass.North);
-        stage.Film(new Shot(camp.Hearth + new Vector3(-3, 0.6f, 2.6f), camp.Hearth + new Vector3(0, 0.7f, 0)) { To = camp.Hearth + new Vector3(-2.6f, 0.7f, 2.9f), Seconds = 6, Fov = 44 });
+        stage.Film(new Shot(camp.Hearth + new Vector3(-3, 0.6f, 2.6f), camp.Hearth + new Vector3(0, 1.15f, 0.3f)) { To = camp.Hearth + new Vector3(-2.7f, 0.7f, 2.85f), AtEnd = camp.Hearth + new Vector3(0, 0.7f, 0), Seconds = 2.4f, Fov = 48 });
         _ = stage.Perform(hero, "Kneel", true, 1, 0.3f);
         await stage.Wait(1.1f);
 
@@ -79,7 +82,7 @@ internal sealed class CampBeat : IBeat
         hero.Figure.Motion.Rest(0.4f);
         hero.Figure.Face.Mood = Mood.Calm;
         stage.Put(hero, camp.Hearth + new Vector3(0.4f, 0, 3), Compass.North);
-        stage.Close(1.2f, Compass.North);
+        stage.Close(0, Compass.North);
     }
 
     private async Task Raise(Stage stage, Camp camp, CastId who, string words)
@@ -184,6 +187,10 @@ internal sealed class CampBeat : IBeat
         await stage.Wait(0.8f);
         await stage.Say(hero, "I'm the only one who came out. And I'm not even sure I'm still me.", Mood.Calm);
         await stage.Wait(1.4f);
+
+        // What is written about the end stands on the right, so he moves over to the left.
+        stage.Film(new Shot(camp.Hearth + new Vector3(-5.4f, 2.6f, 5.6f), camp.Hearth + new Vector3(3.1f, -0.1f, 1.8f)) { Fov = 46, Blend = 2.6f });
+        await stage.Wait(1.6f);
         await stage.End();
         hero.Figure.Position = Vector3.Zero;
         hero.Figure.Arm(true);

@@ -66,6 +66,9 @@ internal sealed partial class Overlay : CanvasLayer
         Foes.Visible = !isScene;
         Bars.Advance(delta);
         Bubbles.Bars = Bars.Tall;
+        Bubbles.IsScene = Bars.Share > 0;
+        world.Camera.Framed = Bars.Share;
+        Bubbles.Written = Notes.Place;
         Bubbles.Advance(delta);
         Health.Advance(delta);
         Foes.Advance(delta);

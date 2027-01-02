@@ -16,7 +16,7 @@ void fragment() {
 	ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * vec3(1.12, 1.03, 0.9);
 	ROUGHNESS = 0.3;
 	SPECULAR = 0.4;
-	EMISSION = flash.rgb * flash.a + ember.rgb * glow * 6.0;
+	EMISSION = flare(ALBEDO, dot(NORMAL, VIEW)) + ember.rgb * glow * 6.0;
 	bared = COLOR.a;
 	strand = vec3(0.0);
 }

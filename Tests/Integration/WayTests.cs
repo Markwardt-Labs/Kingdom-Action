@@ -101,13 +101,16 @@ internal sealed class WayTests(Node testScene) : TestClass(testScene)
 
             for (int index = 0; index < sent.Length; index++)
             {
+                // Or whoever is there first goes off to the hero while the others are still on their way.
+                sent[index].IsActing = true;
                 sent[index].Send(to + new Vector3((index % 2 * 1.4f) - 0.7f, 0, (index / 2 * 1.4f) - 0.7f), world.Hero.JogSpeed);
             }
 
             double begin = world.Clock.Now;
             bool isThere = await house.Until(TestScene, () => sent.All(who => who.Errand is null) || world.Clock.Now > begin + 60, 60);
             isThere.ShouldBeTrue();
-            sent.ShouldAllBe(who => who.GlobalPosition.DistanceTo(to) < 2, $"{from} to {to}: {string.Join(", ", sent.Select(who => who.GlobalPosition))}");
+            // Four of them crowd around one spot, and whoever is kept out by the others stops beside it.
+            sent.ShouldAllBe(who => who.GlobalPosition.DistanceTo(to) < 2.5f, $"{from} to {to}: {string.Join(", ", sent.Select(who => who.GlobalPosition))}");
             sent.ToList().ForEach(world.Dismiss);
         }
 

@@ -31,6 +31,8 @@ internal sealed partial class Slab : Node3D, IFixture, IPeril
     private readonly List<(Node3D Chunk, Vector3 Speed, Vector3 Spin)> chunks = [];
     private float trodden = -1;
     private float gone = -1;
+    private float risen;
+    private bool isRising;
 
     /// <summary>Whether somebody can stand on it.</summary>
     public bool IsThere => gone < 0;
@@ -116,16 +118,29 @@ internal sealed partial class Slab : Node3D, IFixture, IPeril
         }
 
         // The Vault puts itself back together, slowly. It was made to last.
-        if (gone > 3.4f && world.Hero.GlobalPosition.DistanceTo(home.Origin) > 2.6f)
+        Vector3 off = world.Hero.GlobalPosition - home.Origin;
+        isRising |= gone > 3.4f && off.Length() > 2.6f;
+
+        if (isRising)
         {
-            float rise = Math.Clamp((gone - 3.4f) / 0.7f, 0, 1);
+            risen += step;
+            float rise = Math.Clamp(risen / 0.7f, 0, 1);
             whole!.Visible = true;
             whole.Position = new Vector3(0, -2.2f * (1 - rise) * (1 - rise), 0);
 
-            if (rise >= 1)
+            // It bears him as soon as it looks as if it did, unless he is falling past it at that moment.
+            bool isInside = MathF.Abs(off.X) < 1.9f && MathF.Abs(off.Z) < 1.9f && off.Y is > -2.3f and < -0.05f;
+
+            if (rise > 0.6f && !isInside)
+            {
+                ground.CollisionLayer = 1;
+            }
+
+            if (rise >= 1 && ground.CollisionLayer == 1)
             {
                 whole.Position = Vector3.Zero;
-                ground.CollisionLayer = 1;
+                isRising = false;
+                risen = 0;
                 trodden = -1;
                 gone = -1;
             }

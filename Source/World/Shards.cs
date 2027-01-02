@@ -75,7 +75,7 @@ internal sealed partial class Shards : Node3D, IFixture
 
                 if (bounces == 1 && landed++ < 5 && !isHidden)
                 {
-                    world.Effects.Dust(piece.GlobalPosition, 0.8f);
+                    world.Scuff(piece.GlobalPosition, 0.8f);
                 }
             }
 

@@ -3,47 +3,17 @@ namespace Markwardt.MaximumMight;
 /// <summary>What burns, drips, crumbles and shines in the temple all the time.</summary>
 internal sealed partial class VaultLife : Node3D, IFixture
 {
-    /// <summary>Brings the temple to life.</summary>
+    /// <summary>Makes it, with nothing in it yet.</summary>
     /// <param name="world">The world it stands in.</param>
     public VaultLife(World world)
     {
         this.world = world;
         Name = "Life";
-
-        foreach (VaultMark mark in world.Shell.Marks)
-        {
-            switch (mark.Kind)
-            {
-                case "Torch" or "Brazier":
-                    Fire fire = world.Fires.Light(mark.Kind == "Torch" ? FireKind.Torch : giants.Contains(mark.Name) ? FireKind.Colossus : FireKind.Brazier);
-                    fire.Position = mark.Place.Origin;
-                    world.Add(fire, mark.Area);
-                    fires.Add((fire, mark));
-                    break;
-
-                case "Fall":
-                    falls.Add((mark.Place.Origin, mark.Area, 1 + (Random.Shared.NextSingle() * 6)));
-                    break;
-
-                case "Drip":
-                    drips.Add((mark.Place.Origin, mark.Area, Random.Shared.NextSingle() * 3));
-                    break;
-
-                case "Shaft":
-                    world.Add(Beam(mark.Place.Origin), mark.Area);
-                    break;
-
-                case "Dawn":
-                    SpotLight3D dawn = world.Add(Dawn(mark.Place.Origin), mark.Area);
-                    dawn.LookAt(new Vector3(0, 21, -36));
-                    break;
-            }
-        }
     }
 
     private readonly World world;
     private readonly HashSet<string> giants = ["Brazier_41", "Brazier_42", "Brazier_43", "Brazier_44"];
-    private readonly List<(Fire Fire, VaultMark Mark)> fires = [];
+    private readonly Dictionary<VaultMark, Node3D> lit = [];
     private readonly List<(Vector3 Place, VaultArea Area, float In)> falls = [];
     private readonly List<(Vector3 Place, VaultArea Area, float In)> drips = [];
     private float quakeIn = 9;
@@ -52,11 +22,32 @@ internal sealed partial class VaultLife : Node3D, IFixture
     /// <summary>Whether the temple shakes and comes down.</summary>
     public bool IsQuaking { get; set; }
 
-    /// <summary>The fires in a part of the temple.</summary>
-    /// <param name="area">Which part.</param>
-    /// <returns>The fires and where they are.</returns>
-    public IEnumerable<Fire> FiresOf(VaultArea area)
-        => fires.Where(each => each.Mark.Area == area).Select(each => each.Fire);
+    /// <summary>Brings the state to life that the temple is in now. What shines in both stays as it is, since to light everything anew takes longer than a picture may.</summary>
+    public void Enter()
+    {
+        VaultMark[] marks = [.. world.Shell.Marks];
+
+        foreach ((VaultMark mark, Node3D old) in lit.Where(each => !marks.Contains(each.Key)).ToArray())
+        {
+            world.Remove(old);
+            lit.Remove(mark);
+        }
+
+        foreach (VaultMark mark in marks.Where(mark => !lit.ContainsKey(mark)))
+        {
+            if (Kindle(mark) is { } light)
+            {
+                lit.Add(mark, light);
+            }
+        }
+
+        falls.Clear();
+        falls.AddRange(marks.Where(mark => mark.Kind == "Fall").Select(mark => (mark.Place.Origin, mark.Area, 1 + (Random.Shared.NextSingle() * 6))));
+        drips.Clear();
+        drips.AddRange(marks.Where(mark => mark.Kind == "Drip").Select(mark => (mark.Place.Origin, mark.Area, Random.Shared.NextSingle() * 3)));
+        IsQuaking = false;
+        quakeIn = 9;
+    }
 
     /// <summary>Lets the whole temple shake once.</summary>
     /// <param name="strength">How hard.</param>
@@ -134,19 +125,45 @@ internal sealed partial class VaultLife : Node3D, IFixture
         }
     }
 
+    private Node3D? Kindle(VaultMark mark)
+    {
+        switch (mark.Kind)
+        {
+            case "Torch" or "Brazier":
+                Fire fire = world.Fires.Light(mark.Kind == "Torch" ? FireKind.Torch : giants.Contains(mark.Name) ? FireKind.Colossus : FireKind.Brazier);
+                fire.Position = mark.Place.Origin;
+                return world.Add(fire, mark.Area);
+
+            case "Shaft":
+                return world.Add(Beam(mark.Place.Origin), mark.Area);
+
+            case "Dawn":
+                SpotLight3D dawn = world.Add(Dawn(mark.Place.Origin), mark.Area);
+                dawn.LookAt(new Vector3(0, 21, -36));
+                return dawn;
+
+            default:
+                return null;
+        }
+    }
+
     // Every shadow draws the walls around its fire again, so only the nearest fires throw any.
     private void Shade()
     {
-        foreach ((Fire fire, VaultMark mark) in fires)
+        foreach ((VaultMark mark, Node3D light) in lit)
         {
-            fire.Visible = world.Shell.Has(mark);
+            if (light is Fire fire)
+            {
+                fire.Visible = world.Shell.Has(mark);
+            }
         }
 
         Vector3 eye = world.Camera.GlobalPosition;
         int most = world.Kit.Graphics.Shadows switch { Detail.Low => 1, Detail.Medium => 3, _ => 5 };
-        HashSet<Fire> near = [.. fires.Select(each => each.Fire).Where(fire => fire.IsVisibleInTree()).Select(fire => (Fire: fire, Far: fire.GlobalPosition.DistanceTo(eye) - (fire.HasShadow ? 1.5f : 0))).Where(each => each.Far < 26).OrderBy(each => each.Far).Take(most).Select(each => each.Fire)];
+        Fire[] fires = [.. lit.Values.OfType<Fire>()];
+        HashSet<Fire> near = [.. fires.Where(fire => fire.IsVisibleInTree()).Select(fire => (Fire: fire, Far: fire.GlobalPosition.DistanceTo(eye) - (fire.HasShadow ? 1.5f : 0))).Where(each => each.Far < 26).OrderBy(each => each.Far).Take(most).Select(each => each.Fire)];
 
-        foreach ((Fire fire, _) in fires)
+        foreach (Fire fire in fires)
         {
             fire.HasShadow = near.Contains(fire);
         }

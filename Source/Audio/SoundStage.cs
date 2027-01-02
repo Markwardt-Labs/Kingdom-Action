@@ -9,6 +9,9 @@ internal interface ISounds
     /// <summary>The seconds since the piece began.</summary>
     double MusicTime { get; }
 
+    /// <summary>Whether the game stands still. The sounds of the world wait as it does. The music plays on, but a piece that the pictures keep to waits for them.</summary>
+    bool IsStill { get; set; }
+
     /// <summary>The node that plays. It has to be in the tree.</summary>
     Node Node { get; }
 
@@ -20,6 +23,9 @@ internal interface ISounds
     /// <summary>Plays a short piece over the music, which steps back for it.</summary>
     /// <param name="tune">The piece.</param>
     void Sting(Tune tune);
+
+    /// <summary>Ends what is left to be heard of a world: its sounds, and a short piece over the music.</summary>
+    void Leave();
 
     /// <summary>Plays a sound that is nowhere in the world.</summary>
     /// <param name="noise">The sound.</param>
@@ -52,6 +58,9 @@ internal interface ISounds
     /// <summary>Takes over how loud the player wants everything.</summary>
     void ApplyLevels();
 
+    /// <summary>Loads everything the story sounds like, so that nothing has to be fetched in the middle of it.</summary>
+    void Prepare();
+
     /// <summary>Stops everything, for the moment before the game ends.</summary>
     void Hush();
 }
@@ -77,6 +86,12 @@ internal sealed partial class SoundStage : Node, ISounds
             }
         }
 
+        // All sounds together are louder than a speaker can play. It works on what is left after the levels, which is why the master level is not on this bus.
+        if (AudioServer.GetBusEffectCount(0) == 0)
+        {
+            AudioServer.AddBusEffect(0, new AudioEffectHardLimiter { CeilingDb = -0.5f });
+        }
+
         int world = AudioServer.GetBusIndex(SoundBus.World.ToString());
 
         if (AudioServer.GetBusEffectCount(world) == 0)
@@ -86,9 +101,9 @@ internal sealed partial class SoundStage : Node, ISounds
 
         reverb = (AudioEffectReverb)AudioServer.GetBusEffect(world, 0);
         Echo(0);
-        decks = [Deck(SoundBus.Music), Deck(SoundBus.Music)];
+        decks = [Deck(SoundBus.Music), Deck(SoundBus.Music), Deck(SoundBus.Music)];
         sting = Deck(SoundBus.Music);
-        surround = Deck(SoundBus.World);
+        airs = [Deck(SoundBus.World), Deck(SoundBus.World)];
 
         for (int index = 0; index < 10; index++)
         {
@@ -108,7 +123,7 @@ internal sealed partial class SoundStage : Node, ISounds
     private readonly ISettingsStore settings;
     private readonly NoiseBook book = new();
     private readonly AudioStreamPlayer[] decks;
-    private readonly float[] loudness = [0, 0];
+    private readonly float[] loudness = [0, 0, 0];
     private readonly Dictionary<Tune, float> volumes = new()
     {
         [Tune.Title] = -3,
@@ -128,15 +143,25 @@ internal sealed partial class SoundStage : Node, ISounds
         [Tune.Checkpoint] = -4
     };
     private readonly AudioStreamPlayer sting;
-    private readonly AudioStreamPlayer surround;
+    private readonly AudioStreamPlayer[] airs;
     private readonly AudioEffectReverb reverb;
     private readonly List<AudioStreamPlayer> flat = [];
+    private readonly HashSet<AudioStreamPlayer> worldly = [];
     private readonly List<AudioStreamPlayer3D> placed = [];
+    private readonly List<AudioStreamPlayer3D> loops = [];
+    private readonly List<(Noise Noise, AudioStreamPlayer3D Player, double Time)> recent = [];
     private readonly Dictionary<string, AudioStream> streams = [];
     private readonly Dictionary<Noise, int> last = [];
-    private readonly float[] levels = [0, 0];
+    private readonly float[] levels = [0, 0, 0];
+    private readonly float[] airLevels = [0, 0];
+    private readonly float[] airLoudness = [0, 0];
     private readonly float silence = -60;
+    private readonly double changeTime = 36;
+    private readonly double together = 0.05;
+    private readonly int crowd = 4;
+    private double clock;
     private int deck;
+    private int air;
     private float fadeSpeed = 1;
     private float duck;
     private bool isHushed;
@@ -146,6 +171,23 @@ internal sealed partial class SoundStage : Node, ISounds
 
     /// <inheritdoc />
     public double MusicTime { get; private set; }
+
+    /// <inheritdoc />
+    public bool IsStill
+    {
+        get;
+        set
+        {
+            field = value;
+
+            foreach (AudioStreamPlayer player in decks)
+            {
+                player.StreamPaused = value && Playing == Tune.Transformation && MusicTime < changeTime;
+            }
+
+            Hold();
+        }
+    }
 
     /// <inheritdoc />
     public Node Node => this;
@@ -162,7 +204,9 @@ internal sealed partial class SoundStage : Node, ISounds
         Playing = tune;
         MusicTime = 0;
         fadeSpeed = 1 / MathF.Max(fade, 0.01f);
-        deck = 1 - deck;
+
+        // The softest gives way, so that a piece that is still fading out is not cut off when the next change comes soon.
+        deck = Enumerable.Range(0, decks.Length).Where(index => index != deck).MinBy(index => decks[index].Playing ? levels[index] : -1);
         decks[deck].Stop();
         levels[deck] = 0;
 
@@ -173,7 +217,7 @@ internal sealed partial class SoundStage : Node, ISounds
             decks[deck].VolumeDb = silence;
 
             // Nothing is there to be faded over at the beginning.
-            levels[deck] = decks[1 - deck].Playing ? 0 : 1;
+            levels[deck] = decks.Any(each => each.Playing) ? 0 : 1;
             decks[deck].Play();
         }
     }
@@ -190,6 +234,19 @@ internal sealed partial class SoundStage : Node, ISounds
     }
 
     /// <inheritdoc />
+    public void Leave()
+    {
+        sting.Stop();
+
+        foreach (AudioStreamPlayer player in worldly)
+        {
+            player.Stop();
+        }
+
+        placed.ForEach(player => player.Stop());
+    }
+
+    /// <inheritdoc />
     public void Play(Noise noise, float volume = 0, float pitch = 1)
     {
         if (isHushed)
@@ -197,13 +254,22 @@ internal sealed partial class SoundStage : Node, ISounds
             return;
         }
 
-        AudioStreamPlayer player = flat.Find(each => !each.Playing) ?? flat[0];
+        AudioStreamPlayer player = flat.Find(each => !each.Playing && !each.StreamPaused) ?? flat[0];
         player.Stream = Pick(noise);
         player.VolumeDb = book[noise].Volume + volume;
         player.PitchScale = pitch * Vary(noise);
         player.Play();
         flat.Remove(player);
         flat.Add(player);
+
+        if (noise < Noise.UiMove)
+        {
+            worldly.Add(player);
+        }
+        else
+        {
+            worldly.Remove(player);
+        }
     }
 
     /// <inheritdoc />
@@ -214,7 +280,11 @@ internal sealed partial class SoundStage : Node, ISounds
             return;
         }
 
-        AudioStreamPlayer3D player = placed.Find(each => !each.Playing) ?? placed[0];
+        if (Voice(noise, place) is not { } player)
+        {
+            return;
+        }
+
         player.Stream = Pick(noise);
         player.VolumeDb = book[noise].Volume + volume + 2;
         player.PitchScale = pitch * Vary(noise);
@@ -222,6 +292,8 @@ internal sealed partial class SoundStage : Node, ISounds
         player.Play();
         placed.Remove(player);
         placed.Add(player);
+        recent.RemoveAll(start => start.Player == player);
+        recent.Add((noise, player, clock));
     }
 
     /// <inheritdoc />
@@ -236,6 +308,9 @@ internal sealed partial class SoundStage : Node, ISounds
             UnitSize = reach * 0.16f,
             AttenuationFilterCutoffHz = 9000
         };
+
+        player.TreeEntered += () => loops.Add(player);
+        player.TreeExiting += () => loops.Remove(player);
 
         // The same fire burns in many places, which would all flicker as one if they began together.
         player.TreeEntered += () =>
@@ -253,20 +328,28 @@ internal sealed partial class SoundStage : Node, ISounds
     {
         AudioStream? next = noise is { } chosen && !isHushed ? Pick(chosen) : null;
 
-        if (surround.Stream != next)
+        // One blends into the other, and what is still to be heard goes on when it is asked for again.
+        if (airs[air].Stream != next)
         {
-            surround.Stop();
-            surround.Stream = next;
+            air = 1 - air;
 
-            if (next is not null)
+            if (airs[air].Stream != next || !airs[air].Playing)
             {
-                surround.Play();
+                airs[air].Stop();
+                airs[air].Stream = next;
+                airs[air].VolumeDb = silence;
+                airLevels[air] = 0;
+
+                if (next is not null)
+                {
+                    airs[air].Play();
+                }
             }
         }
 
         if (noise is { } heard)
         {
-            surround.VolumeDb = book[heard].Volume + volume;
+            airLoudness[air] = book[heard].Volume + volume;
         }
     }
 
@@ -284,10 +367,20 @@ internal sealed partial class SoundStage : Node, ISounds
     /// <inheritdoc />
     public void ApplyLevels()
     {
-        AudioServer.SetBusVolumeDb(0, Level(settings.Master));
-        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(SoundBus.Music.ToString()), Level(settings.Music));
-        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(SoundBus.World.ToString()), Level(settings.Effects));
-        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(SoundBus.Interface.ToString()), Level(settings.Effects));
+        Level(SoundBus.Music, settings.Master * settings.Music);
+        Level(SoundBus.World, settings.Master * settings.Effects);
+        Level(SoundBus.Interface, settings.Master * settings.Effects);
+    }
+
+    /// <inheritdoc />
+    public void Prepare()
+    {
+        foreach (Noise noise in Enum.GetValues<Noise>())
+        {
+            book[noise].Paths.ToList().ForEach(path => Load(path, IsLoop(noise)));
+        }
+
+        Enum.GetValues<Tune>().Where(tune => tune != Tune.Viewer).ToList().ForEach(tune => Music(tune));
     }
 
     /// <inheritdoc />
@@ -304,11 +397,12 @@ internal sealed partial class SoundStage : Node, ISounds
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        MusicTime += delta;
+        clock += delta;
+        MusicTime += decks[deck].StreamPaused ? 0 : delta;
         duck = Mathf.MoveToward(duck, sting.Playing ? 1 : 0, (float)delta * (sting.Playing ? 4 : 0.8f));
 
         // The change is loud enough for the picture. The battle that follows leaves room for its sounds.
-        if (Playing == Tune.Transformation && MusicTime > 36)
+        if (Playing == Tune.Transformation && MusicTime > changeTime)
         {
             loudness[deck] = Mathf.MoveToward(loudness[deck], volumes[Tune.Champion], (float)delta * 0.5f);
         }
@@ -323,6 +417,28 @@ internal sealed partial class SoundStage : Node, ISounds
                 decks[index].Stop();
             }
         }
+
+        for (int index = 0; index < airs.Length; index++)
+        {
+            airLevels[index] = Mathf.MoveToward(airLevels[index], index == air ? 1 : 0, (float)delta);
+            airs[index].VolumeDb = airLevels[index] <= 0 ? silence : Mathf.LinearToDb(MathF.Sqrt(airLevels[index])) + airLoudness[index];
+
+            if (index != air && airLevels[index] <= 0 && airs[index].Playing)
+            {
+                airs[index].Stop();
+            }
+        }
+
+        if (IsStill)
+        {
+            Hold(); // What was asked for just before only begins now.
+        }
+
+        // A pause holds them by itself, and lets all of them go on afterwards.
+        if (!GetTree().Paused)
+        {
+            loops.ForEach(Rest);
+        }
     }
 
     private AudioStreamPlayer Deck(SoundBus bus)
@@ -332,8 +448,59 @@ internal sealed partial class SoundStage : Node, ISounds
         return player;
     }
 
-    private float Level(float share)
-        => share <= 0.001f ? silence : Mathf.LinearToDb(share * share);
+    private void Hold()
+    {
+        foreach (AudioStreamPlayer player in worldly)
+        {
+            player.StreamPaused = IsStill;
+        }
+
+        placed.ForEach(player => player.StreamPaused = IsStill);
+    }
+
+    // A fire costs as much beyond its reach as beside it, and a temple has more than a hundred.
+    private void Rest(AudioStreamPlayer3D loop)
+    {
+        if (loop.GetViewport().GetCamera3D() is { } camera)
+        {
+            bool isFar = camera.GlobalPosition.DistanceTo(loop.GlobalPosition) > loop.MaxDistance;
+
+            if (loop.StreamPaused != isFar)
+            {
+                loop.StreamPaused = isFar;
+            }
+        }
+    }
+
+    private void Level(SoundBus bus, float share)
+    {
+        int index = AudioServer.GetBusIndex(bus.ToString());
+        AudioServer.SetBusMute(index, share <= 0.001f);
+        AudioServer.SetBusVolumeDb(index, share <= 0.001f ? silence : Mathf.LinearToDb(share * share));
+    }
+
+    // Whatever plays the next sound in the world, or null when it would not be missed.
+    private AudioStreamPlayer3D? Voice(Noise noise, Vector3 place)
+    {
+        Vector3? ear = GetViewport()?.GetCamera3D()?.GlobalPosition;
+
+        float Far(Vector3 from)
+            => ear is { } at ? at.DistanceTo(from) : 0;
+
+        recent.RemoveAll(start => clock - start.Time >= together);
+        (Noise Noise, AudioStreamPlayer3D Player, double Time)[] same = [.. recent.Where(start => start.Noise == noise)];
+
+        // Many of a kind at one moment are only louder, not more. The nearest are heard.
+        if (same.Length >= crowd)
+        {
+            AudioStreamPlayer3D farthest = same.Select(start => start.Player).MaxBy(player => Far(player.Position))!;
+            return Far(place) < Far(farthest.Position) ? farthest : null;
+        }
+
+        return placed.Find(each => !each.Playing && !each.StreamPaused)
+            ?? placed.Find(each => Far(each.Position) > each.MaxDistance)
+            ?? (Far(place) > placed[0].MaxDistance ? null : placed[0]);
+    }
 
     private float Vary(Noise noise)
         => noise >= Noise.UiMove && noise != Noise.UiType ? 1 : 0.95f + (0.1f * Random.Shared.NextSingle());
@@ -360,6 +527,9 @@ internal sealed partial class SoundStage : Node, ISounds
         return joined;
     }
 
+    private bool IsLoop(Noise noise)
+        => book[noise].IsLoop || noise == Noise.FoeHorde;
+
     private AudioStream Pick(Noise noise)
     {
         NoiseEntry entry = book[noise];
@@ -373,7 +543,7 @@ internal sealed partial class SoundStage : Node, ISounds
             last[noise] = index;
         }
 
-        return Load(entry.Paths[index], entry.IsLoop || noise == Noise.FoeHorde);
+        return Load(entry.Paths[index], IsLoop(noise));
     }
 
     private AudioStream Load(string path, bool isLoop)

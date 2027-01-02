@@ -43,7 +43,7 @@ internal sealed class LastStand(Stage stage, Comrade knight, Foe giant)
     /// <returns>A task that ends when he lies dead.</returns>
     public async Task Fall()
     {
-        Shot(new(-2.6f, -28.8f, -102.6f), new(0.2f, -28.7f, -99), 5, 44, new(-2, -28.8f, -102.2f));
+        Shot(new(4.6f, -29.4f, -95.6f), new(0.1f, -28.1f, -99.6f), 5, 44, new(4.3f, -29.4f, -95.9f));
         Pose(knight, "Ready");
         Pose(giant, "Ready");
         Free();
@@ -110,6 +110,7 @@ internal sealed class LastStand(Stage stage, Comrade knight, Foe giant)
     private async Task Dodge()
     {
         Shot(new(7.4f, -28.9f, -100.4f), new(0, -28.6f, -100.6f), 3.4f, 48, new(6.4f, -29, -101.4f));
+        giant.Figure.Motion.Rest(0.15f);
         stage.Send(giant, At(0, -99.6f), 5, Compass.North);
         await stage.Wait(0.55f);
         giant.Stay();
@@ -173,8 +174,8 @@ internal sealed class LastStand(Stage stage, Comrade knight, Foe giant)
     private async Task Bind()
     {
         Shot(new(5.4f, -28.2f, -98), new(0, -28.4f, -101), 2.4f, 46, new(4.8f, -28.3f, -98.6f));
-        await stage.Wait(0.15f);
         giant.Face(knight.GlobalPosition);
+        await stage.Wait(0.15f);
         Do(knight, "LeapCut");
         await stage.Wait(0.42f);
         Move(knight, new Flight(At(0, -100.4f), 0.46f) { Height = 1.5f });
@@ -253,8 +254,7 @@ internal sealed class LastStand(Stage stage, Comrade knight, Foe giant)
         await stage.Wait(0.3f);
         stage.Slow(0.4f);
         Do(knight, "Roll");
-        knight.Yaw = Compass.East;
-        Move(knight, new Flight(At(4.4f, -97.6f), 0.62f) { IsSteady = true });
+        Move(knight, new Flight(At(4.4f, -97.6f), 0.62f) { IsSteady = true, Facing = Compass.East });
         await stage.Wait(0.16f);
         stage.Slow(1);
         await stage.Wait(0.03f);

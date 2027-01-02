@@ -14,10 +14,16 @@ internal interface ICampaignStore
     /// <returns>The campaign, or null when the place is free or cannot be read.</returns>
     Campaign? Read(int slot);
 
+    /// <summary>Finds out whether nothing is kept in a place, not even something that cannot be read.</summary>
+    /// <param name="slot">The place.</param>
+    /// <returns>Whether it is free.</returns>
+    bool IsFree(int slot);
+
     /// <summary>Writes a campaign.</summary>
     /// <param name="slot">Its place.</param>
     /// <param name="campaign">The campaign.</param>
-    void Write(int slot, Campaign campaign);
+    /// <returns>Whether it is kept now. If not, the place holds what it held before.</returns>
+    bool Write(int slot, Campaign campaign);
 
     /// <summary>Frees a place.</summary>
     /// <param name="slot">The place.</param>
@@ -50,20 +56,29 @@ internal sealed class CampaignStore : ICampaignStore
     }
 
     /// <inheritdoc />
-    public void Write(int slot, Campaign campaign)
+    public bool IsFree(int slot)
+        => !FileAccess.FileExists(PathOf(slot));
+
+    /// <inheritdoc />
+    public bool Write(int slot, Campaign campaign)
     {
         // Written beside the old one first, so that a crash in the middle of it never costs the campaign.
         string draft = $"{PathOf(slot)}.new";
+        string written = text.Write(campaign);
+
         using (FileAccess? file = FileAccess.Open(draft, FileAccess.ModeFlags.Write))
         {
-            if (file is null || !file.StoreString(text.Write(campaign)))
-            {
-                GD.PushError($"The campaign could not be written: {FileAccess.GetOpenError()}");
-                return;
-            }
+            file?.StoreString(written);
         }
 
-        DirAccess.RenameAbsolute(draft, PathOf(slot));
+        // A full disk shows only once the file is closed, and nobody tells of it.
+        if (FileAccess.FileExists(draft) && FileAccess.GetFileAsString(draft) == written && DirAccess.RenameAbsolute(draft, PathOf(slot)) == Error.Ok)
+        {
+            return true;
+        }
+
+        GD.PushError("The campaign could not be written.");
+        return false;
     }
 
     /// <inheritdoc />

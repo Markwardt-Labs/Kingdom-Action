@@ -137,6 +137,16 @@ def layout(a):
     i = (np.arange(h - 1)[:, None] * w + np.arange(w - 1)[None]).reshape(-1)
     f = np.concatenate([np.stack([i, i + w, i + w + 1], 1), np.stack([i, i + w + 1, i + 1], 1)])
     a.solid("Ground", Mesh(v, f))
+    # Between the western slope and the parapets, above and beside the steps, lie notches in which someone gets stuck: they are filled up to the top of the walls, unseen.
+    def fill(xs, zs, top):
+        x, z = np.meshgrid(np.array(xs, float), np.array(zs, float))
+        y = np.maximum(ground(x, z) + 0.02, top(x, z))
+        w = len(xs)
+        i = (np.arange(len(zs) - 1)[:, None] * w + np.arange(w - 1)[None]).reshape(-1)
+        a.solid("Ground", Mesh(np.stack([x, y, z], axis=-1).reshape(-1, 3), np.concatenate([np.stack([i, i + w, i + w + 1], 1), np.stack([i, i + w + 1, i + 1], 1)])))
+    wall = lambda x, z: np.where(x > -6.5, 1.0 + PATH[0][1] * (z - 24) / (PATH[0][2] - 24), -9.0)
+    fill(range(-14, -5), (24, 25), lambda x, z: np.where(z < 24.5, 1.0, wall(x, z)))
+    fill((-7, -6), (25, 26, 27, 28, 29), wall)
     # Where the ground falls away: low walls beside the path and at the forecourt, and at the camp only an unseen one, so that nothing stands before the view.
     line, ys = valley_wall()
     a.solid("Parapets", *strip(line[:-1], ys[:-1], 0.5, 1.0))

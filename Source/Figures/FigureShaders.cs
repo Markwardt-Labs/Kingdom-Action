@@ -43,8 +43,22 @@ internal sealed class FigureShaders(IPalette palette)
             material.SetShaderParameter("strand_relief", part == "Hair" ? member.HairRelief : 0);
         }
 
+        if (part == "Cloth" && member.HasCloak)
+        {
+            material.SetShaderParameter("lift", 0.06f);
+        }
+
         made.Add((member.Id, part), material);
         return member.IsHero ? (ShaderMaterial)material.Duplicate() : material;
+    }
+
+    /// <summary>Lets go of everything that belongs to one character.</summary>
+    /// <param name="member">Who.</param>
+    public void Drop(CastMember member)
+    {
+        string stem = $"{member.Path[..^4]}_";
+        made.Keys.Where(key => key.Who == member.Id).ToList().ForEach(key => made.Remove(key));
+        textures.Keys.Where(path => path.StartsWith(stem, StringComparison.Ordinal)).ToList().ForEach(path => textures.Remove(path));
     }
 
     /// <summary>Lays the player's colors over a part of the hero.</summary>

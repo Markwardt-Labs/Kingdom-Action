@@ -7,7 +7,7 @@ internal sealed class CampaignText
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+        Converters = { new PointConverter(), new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
     };
 
     /// <summary>Writes a campaign.</summary>

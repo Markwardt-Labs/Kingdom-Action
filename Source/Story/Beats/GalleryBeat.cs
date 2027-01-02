@@ -13,6 +13,7 @@ internal sealed class GalleryBeat : IBeat
     public void Prepare(Stage stage)
     {
         stage.Kit.Sounds.Play(Tune.Escape);
+        new RebornBeat().Abandon(stage);
         stage.Dressing.Life.IsQuaking = true;
         stage.Post(stage.Ambushes.Shelf);
         stage.Post(stage.Ambushes.Pillars);
@@ -37,7 +38,7 @@ internal sealed class GalleryBeat : IBeat
         Ambush watch = stage.Post(stage.Ambushes.Shelf);
         stage.Bar(new Vector3(65.6f, 6, -118.6f), new Vector3(9, 6, 0.6f), "I'm not getting past until they're dead.");
         watch.Wake();
-        stage.Kit.Sounds.Play(Noise.FoeHorde, new Vector3(78, 7, -126), 3);
+        stage.Swarm(new Vector3(78, 7, -126), 3);
         await stage.Beat(watch.Foes);
         stage.Unbar();
         stage.Kit.Sounds.Sting(Tune.Victory);

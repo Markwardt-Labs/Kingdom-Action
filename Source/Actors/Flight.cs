@@ -11,6 +11,9 @@ internal sealed record Flight(Vector3 Goal, float Seconds)
     /// <summary>Whether it goes straight and always as fast, as a climb does, in place of the arc of a leap.</summary>
     public bool IsSteady { get; init; }
 
+    /// <summary>Gets the yaw whoever flies turns to on the way, or null when they keep looking where they looked.</summary>
+    public float? Facing { get; init; }
+
     /// <summary>The movement that is shown meanwhile, or null to leave the body as it is. One that is the same as that of the line before goes on.</summary>
     public string? Clip { get; init; }
 

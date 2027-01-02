@@ -34,7 +34,11 @@ internal sealed class Stage
     private float held;
     private float fenceRest;
     private bool isLeaving;
+    private bool isStale;
+    private bool isEnding;
     private bool isUp;
+    private Actor? speaker;
+    private Actor? answered;
 
     /// <summary>A safe point has been reached.</summary>
     public event Action<StoryPoint>? Saved;
@@ -94,16 +98,19 @@ internal sealed class Stage
         {
             Settle();
             IsSkipping = false;
+        }
 
-            if (isLeaving)
-            {
-                veil.Open(0.5f);
-            }
+        // Whoever was just leaving the one before had asked for the black sheet, which nobody would draw away again.
+        if (isLeaving)
+        {
+            veil.Open(0.5f);
         }
 
         IsScene = true;
+        Attend(null);
         chats++;
         held = 0;
+        isStale = true;
         isLeaving = false;
         Overlay.Hints.Hush();
         Overlay.Hints.Withdraw();
@@ -148,6 +155,7 @@ internal sealed class Stage
     {
         Settle();
         IsScene = false;
+        Attend(null);
         World.Pace = 1;
         Overlay.Bubbles.Clear();
         Overlay.Bars.Tell([], 0);
@@ -176,20 +184,20 @@ internal sealed class Stage
         {
             IsSkipping = false;
             Overlay.Bars.Settle();
-
-            if (isLeaving)
-            {
-                veil.Open(0.5f);
-            }
         }
 
-        isLeaving = false;
+        // Also when the sheet is still on its way, or it would leave the next scene instead.
+        if (isLeaving)
+        {
+            isLeaving = false;
+            veil.Open(0.5f);
+        }
     }
 
     /// <summary>Leaves the scene behind the black sheet.</summary>
     public void Leave()
     {
-        if (!IsScene || IsSkipping || isLeaving)
+        if (!IsScene || IsSkipping || isLeaving || isEnding)
         {
             return;
         }
@@ -262,9 +270,12 @@ internal sealed class Stage
     /// <param name="isPressed">Whether it has just been pressed.</param>
     public void Advance(float delta, bool isHeld, bool isPressed)
     {
-        if (IsScene && !IsSkipping)
+        // Whoever still holds a button from the fight before does not mean to leave the scene.
+        isStale &= isHeld;
+
+        if (IsScene && !IsSkipping && !isEnding)
         {
-            held = isHeld && !isLeaving ? held + delta : 0;
+            held = isHeld && !isLeaving && !isStale ? held + delta : 0;
             Overlay.Bars.Held = held > 0.25f ? Math.Clamp((held - 0.25f) / 0.75f, 0, 1) : 0;
 
             if (isPressed)
@@ -286,6 +297,11 @@ internal sealed class Stage
             Overlay.Bars.Held = 0;
         }
 
+        foreach (Actor friend in World.Friends)
+        {
+            friend.Figure.Watched = Watched(friend);
+        }
+
         fenceRest -= delta;
 
         if (!IsScene && fenceRest <= 0 && fences.Find(each => each.Fence.Stops(Hero)) is { Fence: not null } stopping)
@@ -305,7 +321,7 @@ internal sealed class Stage
         {
             bool isDark = false;
             veil.Close(() => isDark = true, seconds);
-            await World.Clock.Until(() => isDark);
+            await World.Clock.Until(() => isDark || IsSkipping);
         }
     }
 
@@ -381,13 +397,23 @@ internal sealed class Stage
     /// <returns>A task that ends then.</returns>
     public async Task Say(Actor who, string text, Mood? mood = null, BubbleShape shape = BubbleShape.Speech)
     {
+        // What they feel stays with them, also when nobody hears them say it. Only a roar ends with the words.
+        Face face = who.Figure.Face;
+        Mood before = face.Mood == Mood.Roaring ? Mood.Grim : face.Mood;
+        Mood after = mood is Mood.Roaring ? before : mood ?? before;
+        face.Mood = IsSkipping ? after : mood ?? before;
+
         if (IsSkipping)
         {
             return;
         }
 
+        if (shape != BubbleShape.Thought)
+        {
+            Attend(who);
+        }
+
         Animator motion = who.Figure.Motion;
-        who.Figure.Face.Mood = mood ?? who.Figure.Face.Mood;
         Bubble bubble = Overlay.Bubbles.Say(who, text, shape);
         string gestures = who.Stance is null ? "Talk" : $"{who.Stance}Talk";
         // Gestures made for another body's seat would put the hands through the legs.
@@ -398,13 +424,19 @@ internal sealed class Stage
             motion.Overlay(gestures, 0.3f);
         }
 
-        await Until(() => bubble.IsOver);
-        bubble.End();
+        // The hands stop with the mouth, and not only once it has been read, but no gesture is broken off right after it has begun.
+        double least = World.Clock.Now + 1.3;
+        await Until(() => bubble.IsOver || (bubble.IsSaid && World.Clock.Now >= least));
 
         if (isMoving && motion.IsOverlaid(gestures))
         {
-            motion.Overlay(null, 0.3f);
+            motion.Overlay(null, 0.6f);
         }
+
+        // Whoever was killed in the middle of it shows that instead.
+        face.Mood = face.Mood == Mood.Roaring ? after : face.Mood;
+        await Until(() => bubble.IsOver);
+        bubble.End();
     }
 
     /// <summary>Lets somebody shout something in a scene.</summary>
@@ -449,7 +481,23 @@ internal sealed class Stage
     {
         sent.Remove(who);
         who.IsFrozen = false;
+
+        // What they looked at from where they were would turn them away again.
+        who.Gaze = null;
         who.Put(Ground(place), yaw);
+    }
+
+    /// <summary>Puts whoever is not where they were sent there at once, whether they are still on the way or were pushed aside. Nobody may be in the picture, neither where they are nor where they go.</summary>
+    /// <param name="all">Who.</param>
+    public void Gather(params Actor[] all)
+    {
+        foreach (Actor who in all)
+        {
+            if (sent.TryGetValue(who, out (Vector3 Goal, float? Yaw) way) && who.WayTo(way.Goal).Length() > 0.5f)
+            {
+                Put(who, way.Goal, way.Yaw ?? who.Yaw);
+            }
+        }
     }
 
     /// <summary>Finds the ground below a place.</summary>
@@ -527,6 +575,17 @@ internal sealed class Stage
             {
                 each.Face(at);
             }
+        }
+    }
+
+    /// <summary>Lets people show what they feel about something they only see or hear.</summary>
+    /// <param name="mood">What they feel.</param>
+    /// <param name="who">Who feels it.</param>
+    public void Feel(Mood mood, params Actor[] who)
+    {
+        foreach (Actor each in who)
+        {
+            each.Figure.Face.Mood = mood;
         }
     }
 
@@ -728,6 +787,19 @@ internal sealed class Stage
         }
     }
 
+    /// <summary>Leaves a minion to the hero for a while, for the squad is so quick that he would have nothing to learn from.</summary>
+    /// <param name="foe">The minion.</param>
+    /// <param name="isDone">Tells whether he has learned it.</param>
+    /// <param name="seconds">For how long at most.</param>
+    /// <returns>A task that ends when all of them go for it.</returns>
+    public async Task Spare(Foe foe, Func<bool> isDone, float seconds)
+    {
+        foe.IsSpared = true;
+        double end = World.Clock.Now + seconds;
+        await World.Clock.Until(() => World.Clock.Now >= end || isDone());
+        foe.IsSpared = false;
+    }
+
     /// <summary>Lets the squad fight, or stand back.</summary>
     /// <param name="isFighting">Whether they fight.</param>
     /// <param name="who">Who, or nobody for all of them.</param>
@@ -878,13 +950,56 @@ internal sealed class Stage
     public async Task End()
     {
         isUp = false;
+        isEnding = true;
+
+        // However the scene was left, its last picture stays while the player decides.
+        if (IsSkipping || isLeaving)
+        {
+            IsSkipping = false;
+            isLeaving = false;
+            Overlay.Bars.Settle();
+            veil.Open(0.5f);
+        }
+
         Ended?.Invoke();
         await World.Clock.Until(() => isUp);
+        isEnding = false;
     }
 
     /// <summary>Goes on after the end.</summary>
     public void Rise()
         => isUp = true;
+
+    private void Attend(Actor? who)
+    {
+        answered = who is null ? null : speaker == who ? answered : speaker;
+        speaker = who;
+    }
+
+    // Everybody looks at whoever talks, and whoever talks at the one he was told to look at or at the one he answers. What is neither near nor a person is looked at all the same when the story says so.
+    private Vector3? Watched(Actor who)
+    {
+        if (!who.IsAlive || !IsScene)
+        {
+            return null;
+        }
+
+        // What lies far away is only a way to stand.
+        Actor? other = null;
+
+        if (who.Gaze is { } gaze && who.WayTo(gaze).Length() < 12)
+        {
+            other = World.Friends.Concat(World.Foes).Where(each => each != who && each.IsAlive && each.GlobalPosition.DistanceTo(gaze) < 1.1f).MinBy(each => each.GlobalPosition.DistanceTo(gaze));
+
+            if (other is null or Foe)
+            {
+                return other?.Figure.HeadPlace ?? gaze;
+            }
+        }
+
+        other = who == speaker ? other ?? answered : speaker ?? other;
+        return other is { IsAlive: true } && GodotObject.IsInstanceValid(other) && who.WayTo(other.GlobalPosition).Length() < 12 ? other.Figure.HeadPlace : null;
+    }
 
     // Whoever is still on the way somewhere is there.
     private void Settle()

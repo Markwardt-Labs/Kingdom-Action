@@ -4,13 +4,13 @@ The Founder's Vault as it is played: `World`, `VaultShell`, `Dressing` with the 
 
 ## Rooms and their two states
 
-`VaultShell` puts all areas in place at their absolute coordinates and shows only those that can be seen from the one the hero is in. Each comes with nodes for both states of the temple, whole (`Before`) and falling (`After`), and the one that is not played is hidden and its collision taken away. A scene may bring a single room into the other state while the rest stays as it is. `Dressing` then builds everything that moves from the marks in the models.
+`VaultShell` puts all areas in place at their absolute coordinates and shows only those that can be seen from the one the hero is in. The doors of the way in stand in one line, so there that is also the room after the next. Each comes with nodes for both states of the temple, whole (`Before`) and falling (`After`), and the one that is not played is hidden and its collision taken away. A scene may bring a single room into the other state while the rest stays as it is. `Dressing` then builds everything that moves from the marks in the models. Fires that burn in both states and the capital stay as they are, since making them anew would be seen as a halt in the middle of the transformation.
 
 ## Fixtures
 
-Whatever moves by itself is an `IFixture` and is stepped by the world. What can hurt is also an `IPeril`, which can say whether it threatens a place: safe ledges, comrades and the bot that tests the game all ask that. Traps show themselves before they strike: blades swing in a steady beat, the mouths of the darts glow and hiss, slabs tremble and shed grit.
+Whatever moves by itself is an `IFixture` and is stepped by the world. What can hurt is also an `IPeril`, which can say whether it threatens a place: safe ledges, comrades and the bot that tests the game all ask that. Traps show themselves before they strike: blades swing in a steady beat, the mouths of the darts glow and hiss, slabs tremble and shed grit. A slab that rises again bears weight as soon as it looks as if it did.
 
-What is destroyed before the eyes of the player goes the same way everywhere: the thing is swapped for a model of its pieces, which `Shards` throws about, or `Rockfall` drops boulders and puts a closed pile in their place while the dust hides it. `CaveIn` brings a ceiling down behind the hero on his last run. It keeps to his pace and only looks as if it might catch him.
+What is destroyed before the eyes of the player goes the same way everywhere: the thing is swapped for a model of its pieces, which `Shards` throws about, or `Rockfall` drops boulders and puts a closed pile in their place while the dust hides it. `CaveIn` brings a ceiling down behind the hero on his last run. It keeps to his pace and only looks as if it might catch him, and there is no way back through it.
 
 ## Ways
 
@@ -40,6 +40,6 @@ Everything that stands there more than once is one `MultiMesh` for each kind, fi
 
 ## The camera
 
-`ChaseCamera` pulls a ball from the hero's heart to where it wants to be and stops it before walls. If that brings it too close, it tries both shoulders before it gives in. In a fight it leans toward the enemy, on stairs it looks along them, and it comes around by itself when the player does not steer it. Scenes take it over with `Film` and give it back in a blend, or in a cut if their last picture shows him from the front. Between two pictures it turns and tilts but never rolls, and a picture can lead it in a circle around somebody (`Shot.Around`).
+`ChaseCamera` pulls a ball from the hero's heart to where it wants to be and stops it before walls. If that brings it too close, it tries both shoulders, and with a wall right behind the hero it rises and looks over his head. Whoever comes between it and the hero fades until he can be seen through, unless he is locked on to them, and much less so if they are striking at him. In a fight it leans toward the enemy, on stairs it looks along them, and it comes around by itself when the player does not steer it. Scenes take it over with `Film` and give it back in a blend, or in a cut if their last picture shows him from the front. Between two pictures it turns and tilts but never rolls, and a picture can lead it in a circle around somebody (`Shot.Around`). Pictures are composed for 16 to 9. A narrower window keeps their width and sees more above and below. A wider one keeps it too, as the bars above and below give way until nothing is left of them, and what is told stands on the picture then.
 
 What no wall stops can still come between him and the lens. Actors thin out by themselves (`Figure.Thinned`), and swinging blades, twisted trees, torches, braziers, banners and grass dissolve in a dither where they are nearer than their material's `near_fade` (`LevelThin.gdshaderinc`, which `LevelNear.gdshader` puts into the painted level shader). Flames just get fainter.

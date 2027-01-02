@@ -121,14 +121,16 @@ internal sealed class DoorsBeat : IBeat
         await stage.Wait(0.7f);
         stage.Film(new Shot(new Vector3(0, 0.9f, -9.5f), new Vector3(0, 2.1f, 0)) { To = new Vector3(0, 1.5f, -7.6f), Seconds = 5.5f, Fov = 48 });
         stage.World.Seen = VaultArea.Gatehall;
+        stage.World.Refresh();
         await stage.Wait(2.6f);
         hero.Stance = fenn.Stance = null;
         stage.World.Sky.Lightning();
         await stage.Wait(1.2f);
         stage.Kit.Sounds.Play(Noise.WarHorn, -5);
+        stage.Look(new Vector3(0, 0, 40), wat, hob, jory, tam, fenn, hero);
         await stage.Wait(1.5f);
         stage.World.Seen = null;
-        stage.Look(new Vector3(0, 0, 40), wat, hob, jory, tam, fenn, hero);
+        stage.World.Refresh();
         hero.Figure.Arm(true);
         fenn.Figure.Arm(true);
         stage.Film(new Shot(new Vector3(-3.6f, 1.65f, 7.4f), new Vector3(-2.4f, 1.5f, 4.4f)) { Blend = 0, To = new Vector3(-3.5f, 1.65f, 7.15f), Seconds = 6, Fov = 40 });
@@ -136,6 +138,7 @@ internal sealed class DoorsBeat : IBeat
         stage.Film(new Shot(new Vector3(-0.2f, 1.65f, 3.4f), new Vector3(-1.2f, 1.55f, 0.55f)) { Seconds = 4, Fov = 38 });
         await stage.Say(fenn, "Everyone inside. Quickly!", Mood.Grim);
         stage.World.Seen = VaultArea.Gatehall;
+        stage.World.Refresh();
         stage.Film(new Shot(new Vector3(3.6f, 1.6f, -8.4f), new Vector3(0, 1.6f, -1)) { To = new Vector3(3.2f, 1.9f, -9.4f), Seconds = 9, Fov = 50 });
         stage.Send(wat, new Vector3(-2.4f, 0, -7.4f), hero.JogSpeed, Compass.North);
         stage.Send(jory, new Vector3(-3.1f, 0, -6), hero.JogSpeed, Compass.North);
@@ -149,6 +152,9 @@ internal sealed class DoorsBeat : IBeat
         stage.Dressing.Doors.Swing(0, stage.IsSkipping ? 0.01f : 2.2f);
         await stage.Wait(2.2f);
 
+        // Whoever skips the scene while they still close must not slip out between them.
+        stage.Dressing.Doors.Swing(0, 0.01f);
+
         if (!stage.IsSkipping)
         {
             stage.Kit.Sounds.Play(Noise.DoorSlam, new Vector3(0, 2, -0.6f));
@@ -158,16 +164,16 @@ internal sealed class DoorsBeat : IBeat
 
         await stage.Wait(0.8f);
         stage.Look(fenn.GlobalPosition, hob, hero);
-        stage.Film(new Shot(new Vector3(1.3f, 1.65f, -4), new Vector3(2.6f, 1.45f, -6)) { To = new Vector3(1.4f, 1.65f, -4.15f), Seconds = 7, Fov = 40 });
+        stage.Film(new Shot(new Vector3(1.3f, 1.65f, -4), new Vector3(2.6f, 1.55f, -6)) { To = new Vector3(1.4f, 1.65f, -4.15f), Seconds = 7, Fov = 40 });
         await stage.Say(hob, "Great. Now we're locked in here, with whatever lives in here.", Mood.Afraid);
         stage.Look(hob.GlobalPosition, fenn);
         stage.Film(new Shot(new Vector3(1.1f, 1.65f, -4), new Vector3(-1, 1.55f, -4.6f)) { To = new Vector3(0.95f, 1.65f, -4.05f), Seconds = 7, Fov = 38 });
-        await stage.Say(fenn, "And they're locked out there. I'd call that a good trade, Hob.");
+        await stage.Say(fenn, "And they're locked out there. I'd call that a good trade, Hob.", Mood.Happy);
         stage.Look(wat.GlobalPosition, fenn);
         stage.Look(fenn.GlobalPosition, wat);
-        stage.Film(stage.Over(wat.GlobalPosition, fenn.GlobalPosition));
-        await stage.Say(fenn, "How's the leg, Wat? You can lean on me if you need to.");
-        stage.Film(stage.Over(fenn.GlobalPosition, wat.GlobalPosition, -0.7f));
+        stage.Film(stage.Over(wat.GlobalPosition, fenn.GlobalPosition, -0.7f));
+        await stage.Say(fenn, "How's the leg, Wat? You can lean on me if you need to.", Mood.Calm);
+        stage.Film(stage.Over(fenn.GlobalPosition, wat.GlobalPosition));
         await stage.Say(wat, "It hurts, ser. But I can walk.", Mood.Grim);
         stage.World.Seen = null;
         stage.Close(1.1f, Compass.North);

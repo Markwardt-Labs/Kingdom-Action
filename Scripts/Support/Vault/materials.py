@@ -64,9 +64,9 @@ for _name, _tint in (("Hall", Color(1.17, 1.06, 0.93)), ("Relic", Color(1.16, 1.
     for _kind in ("Blocks", "Stone"):
         _from = "WallBlocks" if _kind == "Blocks" else "Stone"
         MATERIALS[_name + _kind] = (MATERIALS[_from][0], {**MATERIALS[_from][1], "tint": _tint})
-# The masons' way: rock with the marks of picks, trodden grit, blocks in the warm light of torches, ropes.
-MATERIALS["Hewn"] = painted("Hewn", "LevelRock", meters=4.2, normal_depth=1.1, cover=0.5, cover_color=Color(0.30, 0.255, 0.225), cover_low=0.35, tint=Color(0.80, 0.82, 0.92), warm_range=0.32, edge_light=0.6)
-MATERIALS["MasonFloor"] = painted("Rubble", "LevelRock", meters=3.6, normal_depth=1.0, cover=0.85, cover_color=Color(0.30, 0.245, 0.20), cover_low=0.2, cover_scale=0.22, tint=Color(0.98, 0.86, 0.74))
+# The masons' way: rock split with wedges, trodden grit, blocks in the warm light of torches, ropes.
+MATERIALS["Hewn"] = painted("Hewn", "LevelRock", meters=7.5, normal_depth=0.65, cover=0.4, cover_color=Color(0.30, 0.255, 0.225), cover_low=0.45, tint=Color(0.80, 0.86, 1.02), warm_range=0.35, edge_light=0.5)
+MATERIALS["MasonFloor"] = painted("Rubble", "LevelRock", meters=3.6, normal_depth=0.7, cover=0.85, cover_color=Color(0.30, 0.245, 0.20), cover_low=0.2, cover_scale=0.22, tint=Color(0.98, 0.86, 0.74))
 MATERIALS["MasonBlocks"] = painted("WallBlocks", normal_depth=1.1, cover=0.5, cover_color=Color(0.36, 0.30, 0.25), tint=Color(1.22, 1.03, 0.86))
 MATERIALS["MasonStone"] = painted("Stone", normal_depth=1.0, cover=0.5, cover_color=Color(0.36, 0.30, 0.25), tint=Color(1.22, 1.03, 0.86), tone_range=0.18)
 MATERIALS["Rope"] = painted("Rope", "LevelNear", near_fade=1.5, normal_depth=1.0, tone_range=0.15)
@@ -81,7 +81,7 @@ MATERIALS["HewnProp"] = ("LevelRock", {**MATERIALS["Hewn"][1], "local_space": Tr
 MATERIALS["RockProp"] = ("LevelRock", {**MATERIALS["Rock"][1], "local_space": True, "meters": 3.0, "tint": Color(1.06, 1.02, 1.0)})
 MATERIALS["BarkProp"] = painted("Bark", own_space=True, **BARK)
 MATERIALS["StatueProp"] = (MATERIALS["Statue"][0], {**MATERIALS["Statue"][1], "local_space": True, "meters": 2.4, "tint": Color(0.60, 0.62, 0.63)})
-MATERIALS["StoneProp"][1]["tint"] = Color(0.74, 0.74, 0.76)
+MATERIALS["StoneProp"][1]["tint"] = Color(0.90, 0.77, 0.66)        # loose stones stand out in the day and by torches, where the blue of the painting is too much
 
 for _name, _right in (("Smith", (0, 0, 1)), ("Ferrywoman", (0, 0, 1)), ("Huntress", (0, 0, -1)), ("Scholar", (0, 0, -1)), ("Orvane", (1, 0, 0)), ("Facade", (1, 0, 0))):
     _great = _name not in ("Orvane", "Facade")

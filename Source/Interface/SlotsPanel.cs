@@ -50,7 +50,7 @@ internal sealed partial class SlotsPanel : SheetPanel
         {
             int chosen = slot;
 
-            if (Kit.Campaigns.Read(slot) is not { } campaign)
+            if (Kit.Campaigns.IsFree(slot))
             {
                 Button free = Kit.Bench.Plate("Empty", () => { }, 960, 84);
                 free.Disabled = true;
@@ -62,8 +62,28 @@ internal sealed partial class SlotsPanel : SheetPanel
             HBoxContainer row = new();
             row.AddThemeConstantOverride("separation", 10);
             list.AddChild(row);
-            Button plate = Kit.Bench.Plate("", () => Pick(chosen, campaign), isGivenUp ? 960 : 790, 84);
+            Campaign? campaign = Kit.Campaigns.Read(slot);
+            string about = campaign is null ? "It cannot be read, maybe because a later version of the game has written it." : $"{campaign.Name}, {Kit.Places[campaign.Point]}, {spans.Long(campaign.Seconds)}.";
+            Button plate = Kit.Bench.Plate(campaign is null ? "Cannot be read" : "", () => Pick(chosen, about), isGivenUp ? 960 : 790, 84);
             row.AddChild(plate);
+
+            if (!isGivenUp)
+            {
+                row.AddChild(Kit.Bench.Plate("Delete", () => Ask("Delete this campaign?", about, "Delete", () =>
+                {
+                    Kit.Campaigns.Delete(chosen);
+                    Fill();
+                    Drop();
+                }), 160, 84));
+            }
+
+            if (campaign is null)
+            {
+                plate.Disabled = !isGivenUp;
+                plate.FocusMode = isGivenUp ? FocusModeEnum.All : FocusModeEnum.None;
+                continue;
+            }
+
             Label name = Kit.Bench.Heading(campaign.Name, 32);
             name.Position = new Vector2(48, 6);
             plate.AddChild(name);
@@ -84,24 +104,14 @@ internal sealed partial class SlotsPanel : SheetPanel
             date.OffsetRight = -48;
             date.OffsetTop = 45;
             date.HorizontalAlignment = HorizontalAlignment.Right;
-
-            if (!isGivenUp)
-            {
-                row.AddChild(Kit.Bench.Plate("Delete", () => Ask("Delete this campaign?", campaign, "Delete", () =>
-                {
-                    Kit.Campaigns.Delete(chosen);
-                    Fill();
-                    Drop();
-                }), 160, 84));
-            }
         }
     }
 
-    private void Pick(int slot, Campaign campaign)
+    private void Pick(int slot, string about)
     {
         if (isGivenUp)
         {
-            Ask("Give this campaign up?", campaign, "Give up", () => picked(slot));
+            Ask("Give this campaign up?", about, "Give up", () => picked(slot));
         }
         else
         {
@@ -109,9 +119,15 @@ internal sealed partial class SlotsPanel : SheetPanel
         }
     }
 
-    private void Ask(string heading, Campaign campaign, string yes, Action agreed)
+    private void Ask(string heading, string about, string yes, Action agreed)
     {
-        ask = new AskPanel(Kit, heading, $"{campaign.Name}, {Kit.Places[campaign.Point]}, {spans.Long(campaign.Seconds)}. This cannot be undone.", yes, agreed, Drop);
+        if (ask is not null)
+        {
+            return;
+        }
+
+        Cover(true);
+        ask = new AskPanel(Kit, heading, $"{about} This cannot be undone.", yes, agreed, Drop);
         AddChild(ask);
     }
 
@@ -119,12 +135,13 @@ internal sealed partial class SlotsPanel : SheetPanel
     {
         ask?.QueueFree();
         ask = null;
+        Cover(false);
         Aim();
     }
 
     private void Aim()
     {
-        Button? first = list.GetChildren().OfType<HBoxContainer>().Select(row => row.GetChild<Button>(0)).FirstOrDefault();
+        Button? first = list.GetChildren().OfType<HBoxContainer>().SelectMany(row => row.GetChildren().OfType<Button>()).FirstOrDefault(plate => !plate.Disabled);
         (first ?? back).GrabFocus();
     }
 }

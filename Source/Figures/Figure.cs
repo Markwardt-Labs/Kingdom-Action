@@ -8,9 +8,10 @@ internal sealed partial class Figure : Node3D
     /// <param name="body">The model.</param>
     /// <param name="reels">All movements it knows.</param>
     /// <param name="own">The names of those that were made for it alone.</param>
+    /// <param name="paces">What has been found out about the paces of this model.</param>
     /// <param name="shaders">The materials of characters.</param>
     /// <param name="swing">Lets hair and cloth swing.</param>
-    public Figure(CastMember member, Node3D body, IReadOnlyDictionary<string, ClipReel> reels, IReadOnlyList<string> own, FigureShaders shaders, SwingRig swing)
+    public Figure(CastMember member, Node3D body, IReadOnlyDictionary<string, ClipReel> reels, IReadOnlyList<string> own, Dictionary<(string Slow, string? Fast), float[]> paces, FigureShaders shaders, SwingRig swing)
     {
         Member = member;
         Own = own;
@@ -46,11 +47,15 @@ internal sealed partial class Figure : Node3D
             mesh.CustomAabb = new Aabb(new Vector3(-1.6f, -0.6f, -1.6f), new Vector3(3.2f, 3.6f, 3.2f));
         }
 
-        Motion = new Animator(Skeleton, reels);
+        Motion = new Animator(Skeleton, reels, paces);
         Face = new Face(Skeleton, meshes.Where(mesh => mesh.Name != "Shoulders"));
+        regard = new Regard(Skeleton, Motion, Face);
         joints = new(Skeleton, meshes.Find(mesh => mesh.Name == "Shoulders"));
         jiggle = new(Skeleton);
         rig = swing;
+
+        // Hair and cloth swing by the same clock as the body, or they would whip about while the world is slow.
+        Skeleton.ModifierCallbackModeProcess = Skeleton3D.ModifierCallbackModeProcessEnum.Manual;
         this.swing = swing.Hang(Skeleton, member);
         head = Skeleton.FindBone("Head");
         Height = head < 0 ? 1 : Skeleton.GetBoneGlobalRest(head).Origin.Y + (0.24f * Skeleton.GetBoneGlobalRest(head).Origin.Y / 1.6f);
@@ -68,10 +73,12 @@ internal sealed partial class Figure : Node3D
     private readonly List<(ShaderMaterial Material, string Part)> tinted = [];
     private readonly SwingRig rig;
     private readonly JointSkin joints;
+    private readonly Regard regard;
     private readonly Jiggle jiggle;
     private readonly SpringBoneSimulator3D? swing;
     private readonly int head;
     private readonly int weapon;
+    private readonly float shortest = 0.002f;
     private Color flash;
     private float flashLeft;
     private float flashLength = 1;
@@ -80,6 +87,7 @@ internal sealed partial class Figure : Node3D
     private Vector3 blowing;
     private Vector3 wind;
     private float stirred;
+    private float unshown = 1;
 
     /// <summary>Whose body it is.</summary>
     public CastMember Member { get; }
@@ -95,6 +103,13 @@ internal sealed partial class Figure : Node3D
 
     /// <summary>What moves the face.</summary>
     public Face Face { get; }
+
+    /// <summary>The place in the world that head and eyes turn to, or null for nothing.</summary>
+    public Vector3? Watched
+    {
+        get => regard.At;
+        set => regard.At = value;
+    }
 
     /// <summary>How tall the body is, in meters.</summary>
     public float Height { get; }
@@ -193,15 +208,25 @@ internal sealed partial class Figure : Node3D
     public void Advance(float delta)
     {
         Motion.Advance(delta);
-        Refresh(delta);
+        unshown += delta;
+
+        // Hair and cloth go on by as much with a tiny step as with a whole one, and would fly on while a blow holds the world still.
+        if (unshown >= shortest)
+        {
+            float passed = unshown;
+            unshown = 0;
+            Refresh(passed);
+        }
     }
 
     /// <summary>Shows the body as it is now.</summary>
     /// <param name="delta">The seconds since it was last shown.</param>
     public void Refresh(float delta)
     {
+        regard.Lead(delta);
         Motion.Show();
         joints.Follow();
+        regard.Follow();
         Face.Advance(delta);
         jiggle.Advance(delta);
 
@@ -210,6 +235,8 @@ internal sealed partial class Figure : Node3D
             stirred += delta;
             Stir();
         }
+
+        Skeleton.Advance(delta);
 
         if (flashLeft > 0)
         {

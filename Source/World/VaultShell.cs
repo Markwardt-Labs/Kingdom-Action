@@ -40,14 +40,17 @@ internal sealed partial class VaultShell : Node3D
     private readonly List<Meadow> meadows = [];
     private readonly List<VaultMark> marks = [];
     private readonly Dictionary<VaultArea, VaultState> states = [];
+    private readonly Aabb cistern = new(new Vector3(-13, -34.5f, -246), new Vector3(26, 0.62f, 22));
+
+    // The doors of the way in stand in one line, so that one looks through a room into the one after it.
     private readonly Dictionary<VaultArea, VaultArea[]> near = new()
     {
-        [VaultArea.Outside] = [VaultArea.Gatehall, VaultArea.MasonsGallery],
-        [VaultArea.Gatehall] = [VaultArea.Outside, VaultArea.Carvings],
-        [VaultArea.Carvings] = [VaultArea.Gatehall, VaultArea.GreatStair],
-        [VaultArea.GreatStair] = [VaultArea.Carvings, VaultArea.Causeway],
+        [VaultArea.Outside] = [VaultArea.Gatehall, VaultArea.Carvings, VaultArea.MasonsGallery],
+        [VaultArea.Gatehall] = [VaultArea.Outside, VaultArea.Carvings, VaultArea.GreatStair],
+        [VaultArea.Carvings] = [VaultArea.Outside, VaultArea.Gatehall, VaultArea.GreatStair],
+        [VaultArea.GreatStair] = [VaultArea.Gatehall, VaultArea.Carvings, VaultArea.Causeway, VaultArea.Undercroft],
         [VaultArea.Causeway] = [VaultArea.GreatStair, VaultArea.Undercroft],
-        [VaultArea.Undercroft] = [VaultArea.Causeway, VaultArea.RelicChamber],
+        [VaultArea.Undercroft] = [VaultArea.GreatStair, VaultArea.Causeway, VaultArea.RelicChamber],
         [VaultArea.RelicChamber] = [VaultArea.Undercroft, VaultArea.MasonsStair],
         [VaultArea.MasonsStair] = [VaultArea.RelicChamber, VaultArea.MasonsGallery],
         [VaultArea.MasonsGallery] = [VaultArea.MasonsStair, VaultArea.Outside]
@@ -58,9 +61,6 @@ internal sealed partial class VaultShell : Node3D
 
     /// <summary>The state the temple is in.</summary>
     public VaultState State { get; private set; }
-
-    /// <summary>The parts that are there.</summary>
-    public IEnumerable<VaultArea> Areas => parts.Keys;
 
     /// <summary>The marked places of the state the temple is in.</summary>
     public IEnumerable<VaultMark> Marks => marks.Where(mark => mark.State is null || mark.State == State);
@@ -118,7 +118,7 @@ internal sealed partial class VaultShell : Node3D
     {
         foreach ((VaultArea each, Node3D part) in parts)
         {
-            part.Visible = each == area || near[area].Contains(each);
+            part.Visible = IsNear(each, area);
         }
     }
 
@@ -150,8 +150,14 @@ internal sealed partial class VaultShell : Node3D
             : place.Z > -113 ? VaultArea.GreatStair
             : place.Z > -190 ? VaultArea.Causeway
             : place.Z > -269 ? VaultArea.Undercroft
-            : new Vector2(place.X - 34, place.Z + 290).Length() > 20.9f ? VaultArea.MasonsStair
+            : place.X > 40 && new Vector2(place.X - 34, place.Z + 290).Length() > 20.9f ? VaultArea.MasonsStair
             : VaultArea.RelicChamber;
+
+    /// <summary>Finds the water somebody stands in.</summary>
+    /// <param name="place">Where their feet are.</param>
+    /// <returns>The height of its surface, or null where the ground is dry.</returns>
+    public float? WaterAt(Vector3 place)
+        => parts.ContainsKey(VaultArea.Undercroft) && cistern.HasPoint(place) ? cistern.End.Y : null;
 
     private void Set(VaultArea area, VaultState state)
     {

@@ -25,9 +25,6 @@ internal sealed partial class Ambush : Node3D, IFixture
     /// <summary>Whether they have noticed him.</summary>
     public bool IsAwake => alarm >= 0;
 
-    /// <summary>Whether all of them are dead.</summary>
-    public bool IsBeaten => Foes.All(foe => !IsInstanceValid(foe) || !foe.IsAlive);
-
     /// <summary>Lets them notice him now.</summary>
     public void Wake()
         => alarm = MathF.Max(alarm, 0);

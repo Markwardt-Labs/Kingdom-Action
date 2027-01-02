@@ -14,6 +14,8 @@ internal sealed class AloneBeat : IBeat
     {
         stage.Kit.Sounds.Play(Tune.Descent);
         stage.World.Shell.Enter(VaultArea.Causeway, VaultState.After);
+        stage.Unbar();
+        new HoldingBeat().BarBridge(stage);
     }
 
     /// <inheritdoc />
@@ -52,6 +54,8 @@ internal sealed class AloneBeat : IBeat
         stage.Swarm(new Vector3(0, -33, -210), 6);
         stage.Alarm((tam, "How did they get across? The bridge is gone!"), (jory, "They climbed! Get to the door!"));
         stage.Follow(CastId.Jory, CastId.Tam);
+        stage.Bar(new Vector3(20, -34, -235), new Vector3(0.6f, 5, 6), "Wait for us!", jory);
+        await stage.Listen();
         await stage.Reach(place => place.X > 14.6f);
     }
 
@@ -68,7 +72,9 @@ internal sealed class AloneBeat : IBeat
         stage.Unbar();
         stage.Put(hero, new Vector3(17, -34, -235.4f), Compass.East);
         stage.Put(jory, new Vector3(14.6f, -34, -234.2f), Compass.East);
-        stage.Put(tam, new Vector3(6.2f, -34, -235.3f), Compass.East);
+
+        // Far enough back to be still running when the hook gets him.
+        stage.Put(tam, new Vector3(3.4f, -34, -235.3f), Compass.East);
         stage.Send(hero, new Vector3(18.4f, -34, -235.6f), hero.JogSpeed, Compass.West);
         stage.Send(jory, new Vector3(16, -34, -234.2f), hero.JogSpeed, Compass.West);
         stage.Send(tam, new Vector3(10, -34, -235.3f), hero.JogSpeed * 0.8f, Compass.East);
@@ -93,6 +99,8 @@ internal sealed class AloneBeat : IBeat
         tam.Stance = "LegHurt";
         await stage.Wait(0.5f);
         stage.Look(tam.GlobalPosition, jory, hero);
+        stage.Feel(Mood.Hurt, tam);
+        stage.Feel(Mood.Afraid, jory, hero);
         await stage.Shout(jory, "TAM!");
         Vector3 lame = tam.GlobalPosition;
         stage.Film(new Shot(lame + new Vector3(2.3f, 0.9f, -1.2f), lame + new Vector3(0, 0.8f, 0)) { Seconds = 6, Fov = 40 });
@@ -107,7 +115,7 @@ internal sealed class AloneBeat : IBeat
         _ = stage.Perform(jory, "Reach");
         await stage.Wait(0.7f);
         tam.Stance = null;
-        stage.Look(new Vector3(9.8f, -29, -235), jory, tam);
+        stage.Look(new Vector3(13.5f, -29, -235), jory, tam);
 
         for (int index = 0; index < foes.Length; index++)
         {
@@ -124,6 +132,8 @@ internal sealed class AloneBeat : IBeat
         await stage.Say(tam, "Jory, look up. That ceiling's about to come down.", Mood.Calm);
         stage.Film(new Shot(lame + new Vector3(3.3f, 1.55f, -1.1f), lame + new Vector3(0.45f, 1.4f, 0.35f)) { To = lame + new Vector3(3, 1.55f, -0.9f), Seconds = 8, Fov = 38 });
         await stage.Say(jory, "Then let's bring it down on top of them.", Mood.Happy);
+        stage.Look(tam.GlobalPosition, jory);
+        stage.Look(jory.GlobalPosition, tam);
         await stage.Say(jory, "Together?");
         await stage.Say(tam, "Together.", Mood.Grim);
         stage.Send(jory, west, 4.6f, Compass.East);

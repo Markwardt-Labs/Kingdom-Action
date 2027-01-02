@@ -37,7 +37,7 @@ internal sealed partial class KeyHints(IUiKit ui, IInputBindings keys) : Control
             foreach (StringName key in keys.IsPad ? pad : board)
             {
                 string name = InputMap.HasAction(key) ? keys.Cap(key) : key.ToString();
-                at += cap.Draw(this, new Vector2(at, (Size.Y - 32) * 0.5f), name, 32) + 5;
+                at += cap.Draw(this, new Vector2(at, (Size.Y - 32) * 0.5f), name, 32, keys.IsPad) + 5;
             }
 
             ui.Write(this, ui.Text, new Vector2(at + 4, (Size.Y * 0.5f) + 8), what, 21, ui.Bone);

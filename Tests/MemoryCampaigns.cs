@@ -8,6 +8,12 @@ internal sealed class MemoryCampaigns : ICampaignStore
     /// <inheritdoc />
     public int Count => 4;
 
+    /// <summary>Whether nothing more can be written, as on a full disk.</summary>
+    public bool IsFull { get; set; }
+
+    /// <summary>The places that hold something nobody can read.</summary>
+    public HashSet<int> Spoiled { get; } = [];
+
     /// <inheritdoc />
     public int? Latest => kept.OrderByDescending(entry => entry.Value.Saved).Select(entry => (int?)entry.Key).FirstOrDefault();
 
@@ -16,10 +22,25 @@ internal sealed class MemoryCampaigns : ICampaignStore
         => kept.GetValueOrDefault(slot);
 
     /// <inheritdoc />
-    public void Write(int slot, Campaign campaign)
-        => kept[slot] = campaign;
+    public bool IsFree(int slot)
+        => !kept.ContainsKey(slot) && !Spoiled.Contains(slot);
+
+    /// <inheritdoc />
+    public bool Write(int slot, Campaign campaign)
+    {
+        if (!IsFull)
+        {
+            kept[slot] = campaign;
+            Spoiled.Remove(slot);
+        }
+
+        return !IsFull;
+    }
 
     /// <inheritdoc />
     public void Delete(int slot)
-        => kept.Remove(slot);
+    {
+        kept.Remove(slot);
+        Spoiled.Remove(slot);
+    }
 }

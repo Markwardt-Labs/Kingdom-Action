@@ -17,6 +17,17 @@ internal sealed class HoldingBeat : IBeat
     {
         stage.Kit.Sounds.Play(Tune.Descent);
         stage.Dressing.StairGate.Shut();
+
+        // The shut gate is right behind him. Nobody is to stand beyond its bars, nor to press against them: until he goes on, his squad waits around him.
+        stage.World.Path.Begin(stage.Hero.GlobalPosition, Vector3.Back, 1.2f);
+
+        foreach ((CastId who, Vector3 place) in new[] { (CastId.Wat, new Vector3(-2.2f, -30, -115.4f)), (CastId.Hob, new Vector3(1.5f, -30, -115.2f)), (CastId.Jory, new Vector3(1.9f, -30, -116.8f)), (CastId.Tam, new Vector3(-1.2f, -30, -117.2f)) })
+        {
+            if (stage[who].GlobalPosition.Z > -113.6f)
+            {
+                stage.Put(stage[who], place, Compass.North);
+            }
+        }
     }
 
     /// <inheritdoc />
@@ -28,11 +39,17 @@ internal sealed class HoldingBeat : IBeat
         stage.Follow(CastId.Hob, CastId.Wat, CastId.Jory, CastId.Tam);
         stage.Chat((hob, "We just left him there."), (wat, "He told us to go, Hob. So we go."));
         await stage.Reach(place => place.Z < -148.5f);
+        await stage.Listen();
         Foe[] foes = await Lose(stage);
         await Hold(stage, foes);
         await Leave(stage);
         await stage.Reach(place => place.Z < -198.6f);
     }
+
+    /// <summary>Keeps the hero from going back to where the bridge has been.</summary>
+    /// <param name="stage">What the story is told with.</param>
+    public void BarBridge(Stage stage)
+        => stage.Bar(new Vector3(0, -30, -180.6f), new Vector3(8, 5, 0.6f), "The bridge is gone. I can't go back.");
 
     // Three of them come up over the parapets, and one of those does not even have to come down from it.
     private async Task<Foe[]> Lose(Stage stage)
@@ -85,7 +102,7 @@ internal sealed class HoldingBeat : IBeat
         // He turns his back on the parapet to talk. Behind him somebody stands up on it.
         stage.Look(hero.GlobalPosition, hob);
         stage.Look(hob.GlobalPosition, hero);
-        stage.Film(new Shot(new Vector3(0.4f, -28.35f, -150.6f), new Vector3(3.4f, -28.45f, -148.9f)) { To = new Vector3(0.7f, -28.5f, -150.2f), Seconds = 7, Fov = 44 });
+        stage.Film(new Shot(new Vector3(0.6f, -28.35f, -149.7f), new Vector3(3.2f, -28.45f, -149.3f)) { To = new Vector3(0.85f, -28.45f, -149.65f), Seconds = 7, Fov = 44 });
         Foe thrower = foes[0];
         stage.Look(hob.GlobalPosition, thrower);
         Task talk = stage.Say(hob, "When this is over, I'm taking us all to Low Barrow. There's a woman there who makes a pie so good that you'd-", Mood.Happy);
@@ -94,9 +111,13 @@ internal sealed class HoldingBeat : IBeat
         stage.Overlay.Bubbles.Clear();
         await talk;
         await stage.Wait(1.2f);
+        stage.Look(thrower.GlobalPosition, wat, jory, tam);
+        stage.Feel(Mood.Afraid, jory, tam, hero);
         stage.Film(new Shot(new Vector3(3.6f, -28.9f, -152.4f), new Vector3(2.4f, -29.1f, -149.6f)) { AtEnd = new Vector3(2, -29.7f, -149.6f), Seconds = 1.2f, Fov = 46 });
         await stage.Wait(1.4f);
-        stage.Look(thrower.GlobalPosition, wat, hero, jory, tam);
+
+        // His own comes from the other side, where the game goes on.
+        stage.Look(foes[1].GlobalPosition, hero);
         stage.Film(new Shot(new Vector3(-0.2f, -28.4f, -146.6f), new Vector3(-1.4f, -28.45f, -149.2f)) { Seconds = 3, Fov = 42 });
         await stage.Shout(wat, "HOB! NO! KILL THEM! KILL THEM ALL!");
         stage.Close(0.7f, Compass.West);
@@ -140,6 +161,7 @@ internal sealed class HoldingBeat : IBeat
         stage.Rouse([foes[0]], stage[CastId.Tam]);
         stage.Rouse([foes[2]], wat);
         int before = stage.Blocks;
+        _ = stage.Spare(foes[1], () => stage.Blocks > before + 1, 7);
         _ = stage.Teach("Hold to block", () => stage.Blocks > before + 1, 12, stage.Kit.Keys.Block);
         await stage.Beat(foes);
         hero.IsKept = false;
@@ -157,6 +179,8 @@ internal sealed class HoldingBeat : IBeat
         Comrade jory = stage[CastId.Jory];
         Comrade tam = stage[CastId.Tam];
         stage.Open("the bridge");
+        stage.Feel(Mood.Afraid, jory, tam);
+        stage.Feel(Mood.Grim, hero);
         stage.Swarm(new Vector3(0, -40, -150), 6);
         stage.Kit.Sounds.Play(Noise.WarHorn, new Vector3(0, -42, -146), 2);
         stage.Put(hero, new Vector3(1.6f, -30, -157.6f), Compass.South);
@@ -182,7 +206,7 @@ internal sealed class HoldingBeat : IBeat
         horde.ToList().ForEach(world.Dismiss);
         stage.Look(jory.GlobalPosition, wat);
         await stage.Say(wat, "There's hundreds of them. They're climbing up every pillar.", Mood.Grim);
-        stage.Film(new Shot(new Vector3(3.6f, -28.3f, -155.2f), new Vector3(-0.4f, -28.5f, -158.4f)) { Seconds = 5, Fov = 42 });
+        stage.Film(new Shot(new Vector3(1.9f, -28.3f, -155), new Vector3(-0.25f, -28.5f, -159)) { Seconds = 5, Fov = 42 });
         await stage.Say(jory, "Then let's go! We can outrun them!", Mood.Afraid);
         await stage.Go(wat, new Vector3(0, -30, -161.6f), hero.JogSpeed, Compass.South);
         stage.Look(wat.GlobalPosition, hero, jory, tam);
@@ -191,7 +215,7 @@ internal sealed class HoldingBeat : IBeat
         await stage.Say(wat, "No, we can't. They're faster than us. Somebody has to stop them right here.", Mood.Grim);
         stage.Film(new Shot(new Vector3(0.9f, -28.35f, -160.9f), new Vector3(-0.15f, -28.5f, -158.4f)) { Seconds = 6, Fov = 44 });
         await stage.Say(tam, "How, Wat? It's a bridge! There's no gate to shut!", Mood.Afraid);
-        stage.Film(new Shot(new Vector3(1.4f, -28.9f, -158.7f), new Vector3(0, -29, -161.5f)) { Seconds = 5, Fov = 44 });
+        stage.Film(new Shot(new Vector3(1.5f, -28.9f, -159.2f), new Vector3(0, -29, -161.5f)) { Seconds = 5, Fov = 46 });
         PowderKeg keg = await Unload(stage, wat);
         await stage.Say(wat, "Then we get rid of the bridge.", Mood.Calm);
         wat.Figure.Motion.Rest(0.5f);
@@ -201,6 +225,7 @@ internal sealed class HoldingBeat : IBeat
         stage.Film(new Shot(new Vector3(1.6f, -28.4f, -159), new Vector3(0, -28.45f, -161.6f)) { To = new Vector3(1.4f, -28.4f, -159.3f), Seconds = 9, Fov = 36 });
         await stage.Say(wat, "And I said no.", Mood.Happy);
         await stage.Say(wat, "Somebody has to stay here and light it. I can't run on this leg, so it's going to be me.", Mood.Calm);
+        stage.Feel(Mood.Sad, hero, jory, tam);
         stage.Look(hero.GlobalPosition, wat);
         stage.Film(new Shot(new Vector3(0.7f, -28.35f, -160), new Vector3(1.6f, -28.45f, -157.6f)) { Seconds = 6, Fov = 36 });
         await stage.Say(hero, "Wat, no. There has to be another way.", Mood.Sad);
@@ -282,6 +307,7 @@ internal sealed class HoldingBeat : IBeat
         stage.Put(jory, new Vector3(-1.1f, -30, -185.6f), Compass.South);
         stage.Put(tam, new Vector3(-0.2f, -30, -187.4f), Compass.South);
         wat.Stance = "KegStand";
+        stage.Feel(Mood.Afraid, hero, jory, tam);
         stage.Look(new Vector3(0, -30, -150), wat);
         stage.Film(new Shot(new Vector3(0.8f, -28.5f, -159.4f), new Vector3(0, -28.6f, -161.6f)) { Blend = 0, To = new Vector3(0.6f, -28.5f, -159.8f), Seconds = 3, Fov = 40 });
 
@@ -335,6 +361,7 @@ internal sealed class HoldingBeat : IBeat
         await stage.Say(wat, "Good.", Mood.Happy);
         stage.Film(new Shot(new Vector3(0.2f, -28.35f, -182.4f), new Vector3(-0.3f, -28.55f, -186.2f)) { To = new Vector3(0.1f, -28.35f, -182.7f), Seconds = 4, Fov = 40 });
         await stage.Shout(jory, "WAT!");
+        stage.Feel(Mood.Sad, hero, jory, tam);
 
         // From the side, far enough away to see all of it go.
         stage.Film(new Shot(new Vector3(19, -25, -152), new Vector3(0, -30, -161)) { To = new Vector3(20.4f, -24.2f, -150.6f), AtEnd = new Vector3(0, -32.4f, -163), Seconds = 6, Fov = 56 });
@@ -364,7 +391,7 @@ internal sealed class HoldingBeat : IBeat
         await stage.Say(jory, "I know. I never even thanked him.", Mood.Sad);
         await stage.Say(hero, "Then let's make it count. Come on.", Mood.Grim);
         stage.Kit.Sounds.Play(Tune.Descent, 3);
-        stage.Bar(new Vector3(0, -30, -180.6f), new Vector3(8, 5, 0.6f), "The bridge is gone. I can't go back.");
+        BarBridge(stage);
         stage.Close(1, Compass.North);
         stage.Follow(CastId.Jory, CastId.Tam);
     }

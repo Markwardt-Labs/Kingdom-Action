@@ -518,7 +518,7 @@ def war(scene, homes, over):
 
 def war_map(flames, x, z, size):
     """R how scorched the ground is, G how much light of fires falls on it, B how much of that is out in the open."""
-    light = np.zeros(x.shape)
+    light, near = np.zeros(x.shape), np.zeros(x.shape)
     for fx, _, fz, big in flames:
         reach = big * 3.4
         k = np.ceil(reach * 3 / size).astype(int)
@@ -527,12 +527,13 @@ def war_map(flames, x, z, size):
         if a < c and b < d:
             far = ((x[a:c, b:d] - fx) ** 2 + (z[a:c, b:d] - fz) ** 2) / reach ** 2
             light[a:c, b:d] += 0.42 * np.exp(-far * 2.2) + 0.15 * np.exp(-far * 0.6)
+            near[a:c, b:d] += 0.20 * np.exp(-far * 5.0) + 0.035 * np.exp(-far * 1.1)      # hundreds add up: what does not burn has to stay dark
     t, edge = rise(x, z), land.bank(x, z)
     scorch = 0.55 + 0.35 * land.noise(x, z, 26, 95, 3) + 0.35 * step(2.4, 1.4, t) + 0.5 * light
     r = np.hypot(x - MIDDLE[0], z - MIDDLE[1])
     scorch = np.clip(scorch, 0, 1) * step(470, 340, r)
     trod = step(1.15, 1.25, t) * step(2.5, 1.9, t) * step(-60, 10, z) * step(1, 4, edge)
-    return np.stack([scorch, 1 - np.exp(-light * 1.15), trod], -1)
+    return np.stack([scorch, 1 - np.exp(-near * 1.15), trod], -1)
 
 
 def picture(name, a):

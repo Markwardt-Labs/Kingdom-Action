@@ -7,9 +7,15 @@ namespace Markwardt.MaximumMight;
 internal sealed partial class CaveIn(World world, IReadOnlyList<Vector3> way, float height) : Node3D, IFixture
 {
     private readonly List<(Node3D Rock, float Floor, float Speed, Vector3 Spin)> falling = [];
+    private readonly Queue<Node3D> landed = new();
+    private readonly int most = 60;
     private readonly float speed = 7.4f;
-    private readonly float apart = 5.5f;
+    private readonly float room = 6.5f;
+    private readonly float creep = 1.5f;
+    private readonly float apart = 9;
     private float next;
+    private float loosened;
+    private Fence? pile;
 
     /// <summary>How far along the way it has come, in meters.</summary>
     public float Front { get; private set; }
@@ -19,7 +25,7 @@ internal sealed partial class CaveIn(World world, IReadOnlyList<Vector3> way, fl
 
     private float Length => Enumerable.Range(1, way.Count - 1).Sum(index => way[index].DistanceTo(way[index - 1]));
 
-    /// <summary>Has the whole way fall in, however near somebody is.</summary>
+    /// <summary>Has the rest of the way fall in bit by bit, however near somebody is.</summary>
     public bool IsLoose { get; set; }
 
     /// <inheritdoc />
@@ -27,14 +33,18 @@ internal sealed partial class CaveIn(World world, IReadOnlyList<Vector3> way, fl
     {
         // It keeps right behind him, however slow or fast he is.
         float limit = IsLoose ? Length : Reached(world.Hero.GlobalPosition) - apart;
-        Front = MathF.Min(MathF.Max(Front, limit - 9), MathF.Max(Front, MathF.Min(Front + (speed * step), limit)));
+        Front = MathF.Max(MathF.Max(Front, limit - 9), MathF.Min(Front + ((IsLoose ? creep : speed) * step), limit));
         next -= step;
 
         if (next <= 0 && Front > 0.5f && !IsOver)
         {
-            next = 0.13f;
+            // Where he stops, the rest of the ceiling only crumbles.
+            next = Front > loosened ? 0.13f : 1.4f;
+            loosened = Front;
             Loosen(Front);
         }
+
+        Block();
 
         for (int index = falling.Count - 1; index >= 0; index--)
         {
@@ -51,9 +61,34 @@ internal sealed partial class CaveIn(World world, IReadOnlyList<Vector3> way, fl
 
             rock.Position = rock.Position with { Y = floor };
             falling.RemoveAt(index);
+            landed.Enqueue(rock);
             world.Pound(rock.Position, 0.8f);
             world.Effects.Dust(rock.Position + new Vector3(0, 0.8f, 0), 3);
         }
+
+        while (landed.Count > most)
+        {
+            landed.Dequeue().QueueFree();
+        }
+    }
+
+    // Nobody runs back into what has come down, nor so close to it that it would lie between him and the camera.
+    private void Block()
+    {
+        if (Front <= 0.5f)
+        {
+            return;
+        }
+
+        if (pile is null)
+        {
+            pile = new Fence(Vector3.Zero, new Vector3(9, 12, 1));
+            AddChild(pile);
+        }
+
+        Vector3 along = Place(Front) - Place(Front - 0.5f);
+        pile.Position = Place(Front + room) + new Vector3(0, 5, 0);
+        pile.Rotation = new Vector3(0, MathF.Atan2(along.X, along.Z), 0);
     }
 
     private void Loosen(float at)

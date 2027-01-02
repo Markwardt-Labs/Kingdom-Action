@@ -9,12 +9,15 @@ internal sealed class Animator
     /// <summary>Takes over a skeleton.</summary>
     /// <param name="skeleton">The skeleton.</param>
     /// <param name="reels">The movements it knows.</param>
-    public Animator(Skeleton3D skeleton, IReadOnlyDictionary<string, ClipReel> reels)
+    /// <param name="paces">What has been found out about the paces of this model, for all that have the same one.</param>
+    public Animator(Skeleton3D skeleton, IReadOnlyDictionary<string, ClipReel> reels, Dictionary<(string Slow, string? Fast), float[]> paces)
     {
         this.skeleton = skeleton;
         this.reels = reels;
+        this.paces = paces;
         int count = skeleton.GetBoneCount();
         parents = new int[count];
+        joints = new Vector3[count];
         upper = new bool[count];
         rest = new BodyPose(count) { Hips = Vector3.Up };
         output = new BodyPose(count) { Hips = Vector3.Up };
@@ -31,6 +34,7 @@ internal sealed class Animator
             parents[bone] = skeleton.GetBoneParent(bone);
             upper[bone] = parents[bone] >= 0 && (name == "Spine" || upper[parents[bone]]);
             rest.Turns[bone] = skeleton.GetBoneRest(bone).Basis.GetRotationQuaternion();
+            joints[bone] = skeleton.GetBoneRest(bone).Origin;
 
             // Hair and cloth swing by themselves.
             if (!name.StartsWith("Hair_", StringComparison.Ordinal) && !name.StartsWith("Cloth_", StringComparison.Ordinal) && !name.EndsWith("Eye", StringComparison.Ordinal))
@@ -45,14 +49,21 @@ internal sealed class Animator
         shown.Take(rest);
         before.Take(rest);
         (hips, spine, chest, breast, neck, head) = (Find("Hips"), Find("Spine"), Find("Chest"), Find("UpperChest"), Find("Neck"), Find("Head"));
+        ahead = head < 0 ? Vector3.Back : Locate(rest, head).Basis.Inverse() * Vector3.Back;
+        legs = [.. new[] { "Left", "Right" }.Select(side => new Leg(Find($"{side}UpperLeg"), Find($"{side}LowerLeg"), Find($"{side}Foot"), Find($"{side}Toes"), new Foothold(HipHeight)))];
+        stands = [.. legs.Select(leg => leg.IsWhole ? (Locate(rest, leg.Foot).Origin.Y, Locate(rest, leg.Toes).Origin.Y) : (0, 0))];
     }
 
     private readonly Skeleton3D skeleton;
     private readonly IReadOnlyDictionary<string, ClipReel> reels;
     private readonly Dictionary<string, int> bones = [];
     private readonly Dictionary<ClipReel, int[]> places = [];
-    private readonly Dictionary<string, float> paces = [];
+    private readonly Dictionary<(string Slow, string? Fast), float[]> paces;
+    private readonly int grain = 10;
+    private readonly Leg[] legs;
+    private readonly (float Heel, float Ball)[] stands;
     private readonly int[] parents;
+    private readonly Vector3[] joints;
     private readonly int[] moved;
     private readonly bool[] upper;
     private readonly BodyPose rest;
@@ -67,6 +78,7 @@ internal sealed class Animator
     private readonly int breast;
     private readonly int neck;
     private readonly int head;
+    private readonly Vector3 ahead;
     private ClipReel? first;
     private ClipReel? second;
     private float mix;
@@ -88,6 +100,13 @@ internal sealed class Animator
     private Vector3 jolt;
     private Vector3 joltSpeed;
     private Vector3 drift;
+    private float twisted;
+    private Vector2 footed;
+    private float sink;
+    private float sunk;
+    private Transform3D placeBefore = Transform3D.Identity;
+    private bool wasStanding;
+    private float unshown;
 
     /// <summary>How high the hips are above the ground at rest, in meters.</summary>
     public float HipHeight { get; }
@@ -101,14 +120,26 @@ internal sealed class Animator
     /// <summary>What the body does while it does not act.</summary>
     public string? Loop => (mix > 0.5f ? second : first)?.Name;
 
-    /// <summary>How far the legs are turned against the upper body, in radians, for walking sideways while looking ahead.</summary>
+    /// <summary>How far the legs are to be turned against the upper body, in radians, for walking sideways while looking ahead. They get there by themselves, and turn back for anything but steps.</summary>
     public float Twist { get; set; }
 
     /// <summary>How far the body leans forward and to its left, in radians.</summary>
     public Vector2 Lean { get; set; }
 
-    /// <summary>Where the head looks, as turns to its left and downward in radians, on top of what it does anyway.</summary>
+    /// <summary>Where the head is to look, as turns to the left and downward in radians from where the body looks.</summary>
     public Vector2 Look { get; set; }
+
+    /// <summary>How much the head does so, from zero, where it only does what the movement has it do, to one.</summary>
+    public float Heed { get; set; }
+
+    /// <summary>How much higher the ground is under the left foot and under the right one than where the body stands, in meters. The feet get there by themselves.</summary>
+    public Vector2 Footing { get; set; }
+
+    /// <summary>Where the body is in the world.</summary>
+    public Transform3D Place { get; set; } = Transform3D.Identity;
+
+    /// <summary>Whether the body stands on its feet, which then stay where they have come down until they step after it. Otherwise they go as the movement has them.</summary>
+    public bool IsStanding { get; set; }
 
     /// <summary>The names of what the body can do.</summary>
     public IEnumerable<string> Clips => reels.Keys;
@@ -129,15 +160,40 @@ internal sealed class Animator
     /// <param name="clip">The loop.</param>
     /// <returns>Meters in a second, or zero when it is no gait.</returns>
     public float PaceOf(string clip)
+        => Paces(clip, null)[0];
+
+    /// <summary>Gets how fast the ground passes under the feet in a mixture of two loops of steps. Mixed steps are shorter than the mean of both.</summary>
+    /// <param name="slow">The slow one.</param>
+    /// <param name="fast">The fast one.</param>
+    /// <param name="share">How much of the fast one there is.</param>
+    /// <returns>Meters in a second.</returns>
+    public float PaceOf(string slow, string fast, float share)
     {
-        if (paces.TryGetValue(clip, out float known))
+        float[] known = Paces(slow, fast);
+        float at = Math.Clamp(share, 0, 1) * grain;
+        int below = Math.Min((int)at, grain - 1);
+        return Mathf.Lerp(known[below], known[below + 1], at - below);
+    }
+
+    /// <summary>Finds the mixture of two loops of steps that is as fast as the body is, so that neither has to be played much faster or slower than it was made.</summary>
+    /// <param name="slow">The slow one.</param>
+    /// <param name="fast">The fast one.</param>
+    /// <param name="speed">How fast the body is, in meters in a second.</param>
+    /// <returns>How much of the fast one there is to be.</returns>
+    public float ShareOf(string slow, string fast, float speed)
+    {
+        float[] known = Paces(slow, fast);
+        float brisk = known[0] * 1.45f;
+
+        // A hurried walk keeps its feet on the ground better than one with a little of a run in it.
+        if (speed <= brisk)
         {
-            return known;
+            return 0;
         }
 
-        float pace = Reel(clip) is { } reel ? Measure(reel) : 0;
-        paces.Add(clip, pace);
-        return pace;
+        int above = Array.FindIndex(known, pace => pace >= speed);
+        float share = above < 0 ? 1 : above == 0 ? 0 : (above - 1 + ((speed - known[above - 1]) / (known[above] - known[above - 1]))) / grain;
+        return share * MathF.Min(1, (speed - brisk) / (known[0] * 0.5f));
     }
 
     /// <summary>Finds where a joint is in a movement.</summary>
@@ -150,6 +206,13 @@ internal sealed class Animator
         Read(Reel(clip)!, time, high);
         return Locate(high, Find(bone));
     }
+
+    /// <summary>Gets how far a movement that goes somewhere has led the whole body since its beginning.</summary>
+    /// <param name="clip">The movement.</param>
+    /// <param name="time">The second of it.</param>
+    /// <returns>The way in meters, as seen by the body.</returns>
+    public Vector3 WayOf(string clip, float time)
+        => (Reel(clip)?.WayAt(time) ?? Vector3.Zero) * HipHeight;
 
     /// <summary>Does one thing over and over.</summary>
     /// <param name="clip">The movement.</param>
@@ -281,6 +344,10 @@ internal sealed class Animator
     /// <param name="delta">The seconds.</param>
     public void Advance(float delta)
     {
+        unshown += delta;
+        twisted = Mathf.MoveToward(twisted, act is null && first is not null && IsGait(first) ? Twist : 0, delta * 8);
+        footed = new Vector2(Mathf.MoveToward(footed.X, Footing.X, delta * 6), Mathf.MoveToward(footed.Y, Footing.Y, delta * 6));
+        sunk = Mathf.Lerp(sunk, sink, 1 - MathF.Exp(-14 * delta));
         change = MathF.Min(1, change + (delta / changeLength));
         ClipReel? leader = mix > 0.5f ? second : first;
 
@@ -335,6 +402,13 @@ internal sealed class Animator
     /// <summary>Puts the body into the pose of this moment.</summary>
     public void Show()
     {
+        // Where the ground below has gone since the last time. Whoever is put somewhere else takes everything along.
+        Transform3D passed = Place.Origin.DistanceTo(placeBefore.Origin) < 0.6f ? Place.AffineInverse() * placeBefore : Transform3D.Identity;
+        placeBefore = Place;
+
+        // Whoever turns away out of a lunge turns where the hips are, and does not swing around the place the lunge began from.
+        before.Hips = passed.Basis * before.Hips;
+
         if (act is { } acted)
         {
             Read(acted, ActTime, output);
@@ -368,6 +442,7 @@ internal sealed class Animator
         }
 
         Bend();
+        Stand(passed);
 
         foreach (int bone in moved)
         {
@@ -385,11 +460,11 @@ internal sealed class Animator
 
     private void Bend()
     {
-        if (MathF.Abs(Twist) > 0.01f)
+        if (MathF.Abs(twisted) > 0.01f)
         {
-            Turn(hips, new Quaternion(Vector3.Up, Twist));
-            Turn(spine, new Quaternion(Vector3.Up, -Twist * 0.5f));
-            Turn(chest, new Quaternion(Vector3.Up, -Twist * 0.5f));
+            Turn(hips, new Quaternion(Vector3.Up, twisted));
+            Turn(spine, new Quaternion(Vector3.Up, -twisted * 0.5f));
+            Turn(chest, new Quaternion(Vector3.Up, -twisted * 0.5f));
         }
 
         if (Lean.LengthSquared() > 0.0001f)
@@ -406,55 +481,170 @@ internal sealed class Animator
             Turn(neck, part.Inverse());
         }
 
-        if (Look.LengthSquared() > 0.0001f)
+        if (Heed > 0 && head >= 0)
         {
-            Quaternion part = new Quaternion(Vector3.Up, Look.X * 0.45f) * new Quaternion(Vector3.Right, Look.Y * 0.4f);
+            // A little of the movement stays in it, so that whoever listens still nods and whoever talks still moves the head.
+            Vector3 way = Whole(head) * ahead;
+            Vector2 own = new(MathF.Atan2(way.X, way.Z), -MathF.Asin(Math.Clamp(way.Y, -1, 1)));
+            Vector2 goal = own + ((Look - own).Clamp(-1.7f, 1.7f) * new Vector2(0.8f, 0.6f) * Heed);
+            Quaternion part = Quaternion.Identity.Slerp((Aim(goal) * Aim(own).Inverse()).Normalized(), 0.5f);
             Turn(neck, part);
             Turn(head, part);
         }
     }
 
-    // The foot that is lower stands on the ground, and the ground goes backward under it.
-    private float Measure(ClipReel reel)
+    private Quaternion Aim(Vector2 way)
+        => new Quaternion(Vector3.Up, way.X) * new Quaternion(Vector3.Right, way.Y);
+
+    // Feet stay where they stand. On a slope the hips go down with the one that carries the body, and both knees bend as far as the feet need.
+    private void Stand(Transform3D passed)
     {
-        int frames = 60;
-        float sum = 0;
-        int count = 0;
-        Vector3[][] steps = new Vector3[frames + 1][];
+        bool isHeld = IsStanding && wasStanding;
+        wasStanding = IsStanding;
+        sink = 0;
+
+        for (int side = 0; side < legs.Length; side++)
+        {
+            Leg leg = legs[side];
+
+            if (leg.IsWhole)
+            {
+                Vector3 heel = Locate(output, leg.Foot).Origin;
+                Vector3 ball = Locate(output, leg.Toes).Origin;
+                float heelHeight = heel.Y - stands[side].Heel;
+                float ballHeight = ball.Y - stands[side].Ball;
+
+                // How much a foot carries, from nothing when it is well above the ground to one when it stands.
+                float load = Math.Clamp(1.2f - (heelHeight / (0.16f * HipHeight)), 0, 1);
+                sink = MathF.Min(sink, footed[side] * load * 0.9f);
+                leg.Hold.Follow(heel, ball, ballHeight < heelHeight, MathF.Min(heelHeight, ballHeight) < 0.03f * HipHeight, isHeld ? passed : null, legs[1 - side].Hold.IsStepping, unshown);
+            }
+        }
+
+        unshown = 0;
+        bool isSloped = footed.LengthSquared() > 0.0001f || MathF.Abs(sunk) > 0.005f;
+        output.Hips += isSloped ? Vector3.Up * (sunk / HipHeight) : Vector3.Zero;
+
+        for (int side = 0; side < legs.Length; side++)
+        {
+            Foothold hold = legs[side].Hold;
+
+            if (legs[side].IsWhole && (isSloped || hold.Shift.LengthSquared() > 0.000004f || MathF.Abs(hold.Turn) > 0.002f))
+            {
+                Step(legs[side], hold.Shift + (isSloped ? Vector3.Up * (footed[side] - sunk) : Vector3.Zero), hold.Turn);
+            }
+        }
+    }
+
+    private void Step(Leg leg, Vector3 shift, float turn)
+    {
+        (int thigh, int shin, int foot, int toes, _) = leg;
+        Quaternion sole = new Quaternion(Vector3.Up, turn) * Whole(foot);
+        Vector3 hip = Locate(output, thigh).Origin;
+        Vector3 knee = Locate(output, shin).Origin;
+        Vector3 ankle = Locate(output, foot).Origin;
+        Vector3 goal = ankle + shift;
+        float upper = hip.DistanceTo(knee);
+        float lower = knee.DistanceTo(ankle);
+        float most = (upper + lower) * 0.998f;
+        Vector3 instep = new Basis(new Quaternion(Vector3.Up, turn)) * (Locate(output, toes).Origin - ankle);
+        Vector3 ball = goal + instep;
+
+        // Where the leg is too short, the heel comes off the ground and the ball of the foot stays.
+        for (int again = 0; again < 3 && hip.DistanceTo(goal) > most; again++)
+        {
+            goal = ball + ((hip + (goal - hip).LimitLength(most) - ball).Normalized() * instep.Length());
+        }
+
+        float far = Math.Clamp(hip.DistanceTo(goal), MathF.Abs(upper - lower) + 0.01f, most);
+
+        // A knee bends forward. One that is straight tells nothing of it, but the thigh does.
+        Vector3 hinge = (knee - hip).Cross(ankle - knee);
+        Vector3 aside = new Basis(Whole(thigh)).X;
+        hinge = hinge.Length() > 0.002f ? hinge.Normalized() : (aside.Dot(Vector3.Right) < 0 ? -aside : aside).Normalized();
+        float now = (knee - hip).SignedAngleTo(ankle - knee, hinge);
+        float cosine = ((far * far) - (upper * upper) - (lower * lower)) / (2 * upper * lower);
+        Turn(shin, new Quaternion(hinge, MathF.Acos(Math.Clamp(cosine, -1, 1)) - now));
+        Vector3 from = (Locate(output, foot).Origin - hip).Normalized();
+        Vector3 to = (goal - hip).Normalized();
+
+        if (from.Dot(to) < 0.99999f)
+        {
+            Turn(thigh, new Quaternion(from, to));
+        }
+
+        Turn(foot, new Quaternion(instep.Normalized(), (ball - Locate(output, foot).Origin).Normalized()) * sole * Whole(foot).Inverse());
+    }
+
+    // Mixtures of a walk and a run are measured at even steps from one to the other. Each is at least as fast as the one before, so that there is one for every speed.
+    private float[] Paces(string slow, string? fast)
+    {
+        if (!paces.TryGetValue((slow, fast), out float[]? known))
+        {
+            ClipReel? one = Reel(slow);
+            ClipReel? two = fast is null ? null : Reel(fast);
+            known = [.. Enumerable.Range(0, grain + 1).Select(part => one is null || (two is null && part > 0) ? 0 : Measure(one, two, part / (float)grain))];
+
+            for (int part = 1; part <= grain; part++)
+            {
+                known[part] = MathF.Max(known[part], known[part - 1]);
+            }
+
+            paces.Add((slow, fast), known);
+        }
+
+        return known;
+    }
+
+    // A foot stands while its heel or its ball is on the ground, and the ground goes backward under it.
+    private float Measure(ClipReel slow, ClipReel? fast, float share)
+    {
+        int frames = 40;
+        float seconds = (fast is null ? slow.Length : Mathf.Lerp(slow.Length, fast.Length, share)) / frames;
+        int[] parts = [.. new[] { "LeftFoot", "LeftToes", "RightFoot", "RightToes" }.Select(Find)];
+        float[] soles = [.. parts.Select(part => part < 0 ? 0 : Locate(rest, part).Origin.Y)];
+        List<(Vector3 Place, float Height)[]> steps = [];
 
         for (int frame = 0; frame <= frames; frame++)
         {
-            Read(reel, reel.Length * frame / frames, high);
-            steps[frame] = [Locate(high, Find("LeftFoot")).Origin, Locate(high, Find("RightFoot")).Origin];
+            Read(slow, slow.Length * frame / frames, low);
+
+            if (fast is not null)
+            {
+                Read(fast, fast.Length * frame / frames, high);
+                low.Near(high, share);
+            }
+
+            steps.Add([.. parts.Select((part, index) => part < 0 ? (Vector3.Zero, float.MaxValue) : Above(Locate(low, part).Origin, soles[index]))]);
         }
 
-        // Whoever goes on their toes, as sprinters and tigers do, never has the heel near the ground.
-        float reach = MathF.Max(0.16f * HipHeight, steps.Min(feet => MathF.Min(feet[0].Y, feet[1].Y)) + (0.05f * HipHeight));
+        // Some never come down as far as they stand at rest.
+        float reach = MathF.Max(0, steps.Min(step => step.Min(part => part.Height))) + (0.02f * HipHeight);
+        List<float> speeds = [];
 
         for (int frame = 1; frame <= frames; frame++)
         {
-            Vector3[] before = steps[frame - 1];
-            Vector3[] feet = steps[frame];
-            int standing = feet[0].Y < feet[1].Y ? 0 : 1;
-
-            if (feet[standing].Y < reach)
+            foreach (int foot in new[] { 0, 2 })
             {
-                float speed = (before[standing].Z - feet[standing].Z) * frames / reel.Length;
+                int part = steps[frame][foot].Height < steps[frame][foot + 1].Height ? foot : foot + 1;
 
-                if (speed > 0)
+                if (steps[frame][part].Height < reach)
                 {
-                    sum += speed;
-                    count++;
+                    speeds.Add((steps[frame - 1][part].Place.Z - steps[frame][part].Place.Z) / seconds);
                 }
             }
         }
 
-        return count == 0 ? 0 : sum / count;
+        speeds.Sort();
+        return speeds.Count == 0 ? 0 : MathF.Max(0, speeds[speeds.Count / 2]);
     }
+
+    private (Vector3 Place, float Height) Above(Vector3 place, float sole)
+        => (place, place.Y - sole);
 
     private Transform3D Locate(BodyPose pose, int bone)
     {
-        Transform3D own = new(new Basis(pose.Turns[bone]), bone == hips ? pose.Hips * HipHeight : skeleton.GetBoneRest(bone).Origin);
+        Transform3D own = new(new Basis(pose.Turns[bone]), bone == hips ? pose.Hips * HipHeight : joints[bone]);
         return parents[bone] < 0 ? own : Locate(pose, parents[bone]) * own;
     }
 
@@ -488,7 +678,7 @@ internal sealed class Animator
     }
 
     private bool IsGait(ClipReel reel)
-        => reel.Name is "Walk" or "Run" or "Sprint" or "Back";
+        => reel.Name is "Walk" or "Run" or "Sprint" or "Back" or "GuardWalk" or "CarryWalk";
 
     private ClipReel? Reel(string name)
         => reels.GetValueOrDefault(name);

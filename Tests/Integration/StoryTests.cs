@@ -8,6 +8,7 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
     private readonly Vector3 chasm = new(66, -6, -213);
     private Playhouse house = null!;
     private Veil veil = null!;
+    private double pressing;
 
     /// <summary>Opens the house and hurries time.</summary>
     [SetupAll]
@@ -116,6 +117,82 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         session.QueueFree();
     }
 
+    /// <summary>A scene that begins while the hero falls into the depths gets him back on firm ground, but the player does not get him before it is over.</summary>
+    [Test]
+    public async Task KeepsWhoeverFallsIntoAScene()
+    {
+        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Gallery), [], veil);
+        TestScene.AddChild(session);
+        Hero hero = session.World.Hero;
+        veil.Open(0.1f);
+        (await house.Until(TestScene, () => session.World.Clock.Now > 0.6 && hero.IsOnFloor() && veil.Openness >= 1, 60)).ShouldBeTrue();
+        Vector3 start = hero.GlobalPosition;
+        hero.Put(chasm, Compass.South);
+        (await house.Until(TestScene, () => veil.IsClosing, 20)).ShouldBeTrue();
+        session.Stage.Open("a scene");
+        (await house.Until(TestScene, () => !veil.IsClosing && veil.Openness >= 1, 20)).ShouldBeTrue();
+        hero.State.ShouldBe(HeroState.Acting);
+        hero.GlobalPosition.DistanceTo(start).ShouldBeLessThan(3);
+        session.Stage.Close();
+        (await house.Until(TestScene, () => hero.State == HeroState.Free && hero.IsOnFloor(), 5)).ShouldBeTrue();
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
+    /// <summary>However the game begins again in the tunnels of the masons, whoever walks back finds the chamber as he has left it.</summary>
+    [Test]
+    public async Task FindsTheChamberAsHeLeftIt()
+    {
+        foreach (StoryPoint point in new[] { StoryPoint.Masons, StoryPoint.Shaft, StoryPoint.Gallery, StoryPoint.Quarry, StoryPoint.Leap })
+        {
+            Session session = new(house.Kit, new ScriptedPilot(), house.At(point), [], veil);
+            TestScene.AddChild(session);
+            await house.Until(TestScene, () => session.World.Clock.Now > 0.1, 20);
+            session.Stage.Dressing.Door.IsBroken.ShouldBeTrue(point.ToString());
+            session.Stage.Dressing.Entrance.IsShut.ShouldBeTrue(point.ToString());
+            session.Stage.Dressing.Relic.GlobalPosition.Y.ShouldBeLessThan(-34.5f, point.ToString());
+            session.Close();
+            TestScene.RemoveChild(session);
+            session.QueueFree();
+        }
+    }
+
+    /// <summary>A fight in the workshop may lead the bot behind the unfinished statue, from where no straight line leads on.</summary>
+    [Test]
+    public async Task GetsAroundTheStatue()
+    {
+        ScriptedPilot pilot = new();
+        Walker walker = new();
+        Session session = new(house.Kit, pilot, house.At(StoryPoint.Shaft), [], veil);
+        TestScene.AddChild(session);
+        World world = session.World;
+        Hero hero = world.Hero;
+        await house.Until(TestScene, () => world.Clock.Now > 0.6 && hero.IsOnFloor(), 20);
+        hero.Put(new Vector3(74, -35, -315), Compass.North);
+
+        // It has its next goal in mind while the fight leads it away.
+        foreach (Vector3 place in new Vector3[] { new(70.4f, -35, -318), new(70.4f, -35, -326.6f), new(75, -35, -326.6f) })
+        {
+            (await house.Until(TestScene, () =>
+            {
+                walker.Watch(session.Stage);
+                walker.Read(world);
+                pilot.Held = new Intent { Move = hero.WayTo(place).Normalized() };
+                return hero.WayTo(place).Length() < 0.4f;
+            }, 20)).ShouldBeTrue($"{place}, {hero.GlobalPosition}");
+        }
+
+        (await house.Until(TestScene, () =>
+        {
+            pilot.Held = walker.Read(world);
+            return hero.GlobalPosition.Z > -312;
+        }, 60)).ShouldBeTrue($"{hero.GlobalPosition}, {walker.Aim}");
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
     /// <summary>Nobody walks on past the fight that the story waits for: the last soldier has to beat the one that was faster than the rocks, and there is only that one.</summary>
     [Test]
     public async Task StaysUntilTheDuelIsWon()
@@ -127,11 +204,11 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         await house.Until(TestScene, () => world.Clock.Now > 0.6 && !session.Stage.IsScene, 60);
         world.Foes.Count.ShouldBe(1);
         world.Comrades.ShouldBeEmpty();
-        world.Hero.Put(new Vector3(27, -34, -235), Compass.East);
+        world.Hero.Put(new Vector3(24, -34, -235), Compass.East);
         pilot.Held = new Intent { Move = Vector3.Right };
         double begin = world.Clock.Now;
         await house.Until(TestScene, () => world.Clock.Now > begin + 1.5, 20);
-        world.Hero.GlobalPosition.X.ShouldBeLessThan(28.4f);
+        world.Hero.GlobalPosition.X.ShouldBeLessThan(26.4f);
         world.Foes[0].Suffer(new Hit(null, 1000, Vector3.Right, 1));
         (await house.Until(TestScene, () => world.Hero.GlobalPosition.X > 29, 20)).ShouldBeTrue();
         session.Close();
@@ -305,12 +382,12 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         GameScreen game = new(house.Kit, veil, null, house.At(StoryPoint.Fall), walker);
         TestScene.AddChild(game);
         Engine.TimeScale = 14;
-        Input.ActionPress(house.Keys.Next);
         int falls = 0;
         bool isOver = await house.Until(TestScene, () =>
         {
             walker.Watch(game.Session.Stage);
             walker.Point = game.Session.Beat?.Point;
+            LeaveScenes(game.Session.Stage);
 
             if (game.Menu is DeathPanel && !veil.IsClosing)
             {
@@ -330,7 +407,33 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         game.QueueFree();
     }
 
-    /// <summary>Nobody appears where the player can see it happen: played to the end with every scene watched, each minion is brought in where the picture does not show them.</summary>
+    /// <summary>Whoever is put somewhere within a scene keeps looking the way they were put, whatever they looked at before, and whoever is gathered is where they were sent.</summary>
+    [Test]
+    public async Task ForgetsWhatWasLookedAt()
+    {
+        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Dawn), [], veil);
+        TestScene.AddChild(session);
+        Stage stage = session.Stage;
+        Hero hero = stage.Hero;
+        (await house.Until(TestScene, () => stage.IsScene && session.World.Clock.Now > 0.6, 20)).ShouldBeTrue();
+        stage.Look(new Vector3(0, 0, -20), hero);
+        stage.Put(hero, hero.GlobalPosition, Compass.South);
+        double begin = session.World.Clock.Now;
+        (await house.Until(TestScene, () => session.World.Clock.Now > begin + 0.5, 20)).ShouldBeTrue();
+        stage.IsScene.ShouldBeTrue();
+        hero.Yaw.ShouldBe(Compass.South, 0.05f);
+        Vector3 goal = hero.GlobalPosition + new Vector3(3, 0, 6);
+        stage.Send(hero, goal, 1, Compass.East);
+        stage.Gather(hero);
+        hero.Errand.ShouldBeNull();
+        hero.GlobalPosition.DistanceTo(goal).ShouldBeLessThan(0.3f);
+        hero.Yaw.ShouldBe(Compass.East, 0.05f);
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
+    /// <summary>Nobody appears where the player can see it happen: played to the end with every scene watched, each minion is brought in where the picture does not show them. Nor does anybody slide through a scene in the pose of something they did before they were sent.</summary>
     [Test]
     [Timeout(900000)]
     public async Task BringsNobodyInWithinSight()
@@ -349,6 +452,8 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         Dictionary<Node, Transform3D> views = [];
         HashSet<Foe> known = [];
         List<string> watched = [];
+        Dictionary<Actor, double> sliding = [];
+        HashSet<string> slid = [];
         bool isOver = await house.Until(TestScene, () =>
         {
             walker.Watch(game.Session.Stage);
@@ -382,6 +487,22 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
                 }
             }
 
+            foreach (Actor actor in new Actor[] { world.Hero }.Concat(world.Comrades).Concat(world.Foes))
+            {
+                if (!game.Session.Stage.IsScene || !actor.IsAlive || actor.Errand is null || actor.IsFlying || actor.Pace < 0.5f || actor.Figure.Motion.Act is null)
+                {
+                    sliding.Remove(actor);
+                }
+                else if (world.Clock.Now > sliding.GetValueOrDefault(actor, world.Clock.Now) + 0.25)
+                {
+                    slid.Add($"{game.Session.Beat?.Point}: {actor.Member.Name} in {actor.Figure.Motion.Act}");
+                }
+                else
+                {
+                    sliding.TryAdd(actor, world.Clock.Now);
+                }
+            }
+
             return game.Menu is EndPanel;
         }, 2400);
         Engine.TimeScale = 3;
@@ -389,6 +510,7 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         isOver.ShouldBeTrue($"{game.Session.Beat?.Point}, {game.Session.World.Hero.GlobalPosition}, {walker.Aim}, {falls} falls");
         known.Count.ShouldBeGreaterThan(60);
         watched.ShouldBeEmpty();
+        slid.ShouldBeEmpty();
         TestScene.RemoveChild(game);
         game.QueueFree();
     }
@@ -421,6 +543,106 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         session.QueueFree();
     }
 
+    /// <summary>A scene that is left just while it goes dark by itself goes on all the same, and whoever waited for the black sheet first is told too.</summary>
+    [Test]
+    public async Task LeavesASceneWhileItDarkens()
+    {
+        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Gallery), [], veil);
+        TestScene.AddChild(session);
+        await house.Until(TestScene, () => session.World.Clock.Now > 0.3, 20);
+        session.Stage.Open("a scene");
+        Task dark = session.Stage.Darken(0.5f);
+        session.Stage.Leave();
+        (await house.Until(TestScene, () => dark.IsCompletedSuccessfully, 5)).ShouldBeTrue();
+        session.Stage.IsSkipping.ShouldBeTrue();
+        session.Stage.Close();
+        (await house.Until(TestScene, () => veil.Openness >= 1, 5)).ShouldBeTrue();
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
+    /// <summary>Whoever leaves a scene at the moment in which it ends does not leave the next one instead, and what somebody feels stays with them although nobody has heard them say it.</summary>
+    [Test]
+    public async Task LeavesOnlyTheSceneItIs()
+    {
+        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Gallery), [], veil);
+        TestScene.AddChild(session);
+        Stage stage = session.Stage;
+        veil.Open(0.1f);
+        (await house.Until(TestScene, () => session.World.Clock.Now > 0.5 && !stage.IsScene && veil.Openness >= 1, 20)).ShouldBeTrue();
+        stage.Open("one scene");
+        stage.Leave();
+        stage.Close();
+        stage.Open("another scene");
+        await house.Until(TestScene, () => false, 0.6f);
+        stage.IsSkipping.ShouldBeFalse();
+        veil.Openness.ShouldBe(1);
+        stage.Leave();
+        (await house.Until(TestScene, () => stage.IsSkipping, 5)).ShouldBeTrue();
+        await stage.Say(stage.Hero, "I am furious.", Mood.Grim);
+        stage.Hero.Figure.Face.Mood.ShouldBe(Mood.Grim);
+        stage.Close();
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
+    /// <summary>Whoever listens looks at whoever talks, a shout leaves the face with its last word, no scene is still on a face after it, and the dead close their eyes.</summary>
+    [Test]
+    public async Task ShowsOnFacesWhatIsSaid()
+    {
+        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Path), [], veil);
+        TestScene.AddChild(session);
+        Stage stage = session.Stage;
+        (await house.Until(TestScene, () => session.World.Clock.Now > 0.5, 20)).ShouldBeTrue();
+        Comrade wat = stage[CastId.Wat];
+        Comrade tam = stage[CastId.Tam];
+        stage.Open("faces");
+        stage.Feel(Mood.Sad, wat, tam);
+        Task first = stage.Say(tam, "Over here.");
+        (await house.Until(TestScene, () => first.IsCompleted, 20)).ShouldBeTrue();
+        Task shout = stage.Shout(wat, "Everybody look at me now!");
+        wat.Figure.Face.Mood.ShouldBe(Mood.Roaring);
+        (await house.Until(TestScene, () => wat.Figure.Face.IsTalking, 5)).ShouldBeTrue();
+        tam.Figure.Watched.ShouldNotBeNull().DistanceTo(wat.Figure.HeadPlace).ShouldBeLessThan(0.3f);
+        wat.Figure.Watched.ShouldNotBeNull().DistanceTo(tam.Figure.HeadPlace).ShouldBeLessThan(0.3f);
+        (await house.Until(TestScene, () => wat.Figure.Face.Mood != Mood.Roaring, 10)).ShouldBeTrue();
+        shout.IsCompleted.ShouldBeFalse();
+        wat.Figure.Face.Mood.ShouldBe(Mood.Sad);
+        (await house.Until(TestScene, () => shout.IsCompleted, 10)).ShouldBeTrue();
+        stage.Close();
+        (await house.Until(TestScene, () => wat.Figure.Face.Mood == Mood.Calm && wat.Figure.Watched is null, 5)).ShouldBeTrue();
+        tam.Die();
+        (await house.Until(TestScene, () => tam.Figure.Face.Mood == Mood.Asleep, 10)).ShouldBeTrue();
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
+    /// <summary>Whoever leaves the change in the middle of its light finds the vault as bright as ever, and the music of the battle begins at its beginning.</summary>
+    [Test]
+    public async Task LeavesTheLightBehind()
+    {
+        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Relic), [], veil);
+        TestScene.AddChild(session);
+        World world = session.World;
+        (await house.Until(TestScene, () => LeaveScenes(session.Stage) && world.Clock.Now > 1 && !session.Stage.IsScene, 20)).ShouldBeTrue();
+        world.Hero.Put(new Vector3(34, -36, -282), Compass.North);
+        world.Hero.Health = 10;
+        (await house.Until(TestScene, () => session.Stage.IsScene, 30)).ShouldBeTrue();
+        house.Sounds.Asked.Clear();
+        (await house.Until(TestScene, () => world.Sky.Glare > 3, 60)).ShouldBeTrue();
+        (await house.Until(TestScene, () => world.Sky.Glare < 2.8f, 10)).ShouldBeTrue();
+        session.Stage.Leave();
+        (await house.Until(TestScene, () => session.Beat!.Point == StoryPoint.Reborn, 20)).ShouldBeTrue();
+        world.Sky.Glare.ShouldBe(1);
+        house.Sounds.Asked.ShouldBe([Tune.Transformation, null, Tune.Champion]);
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
     /// <summary>The scene at the camp can be skipped, the five stones stand all the same, and resting ends the story.</summary>
     [Test]
     public async Task EndsAtTheCampfire()
@@ -430,16 +652,48 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         bool isOver = false;
         session.Stage.Ended += () => isOver = true;
         TestScene.AddChild(session);
+
+        // A button that was held before the scene began does not end it.
         Input.ActionPress(house.Keys.Next);
-        (await house.Until(TestScene, () => session.World.Clock.Now > 1 && !session.Stage.IsScene, 60)).ShouldBeTrue();
+        await house.Until(TestScene, () => session.World.Clock.Now > 2, 20);
+        session.Stage.IsScene.ShouldBeTrue();
+        session.Stage.IsSkipping.ShouldBeFalse();
+        veil.IsClosing.ShouldBeFalse();
+        (await house.Until(TestScene, () => LeaveScenes(session.Stage) && session.World.Clock.Now > 1 && !session.Stage.IsScene, 60)).ShouldBeTrue();
+        session.World.Hero.Figure.Position.ShouldBe(Vector3.Zero);
         session.Stage.Dressing.Camp.Named
             .ShouldBe([CastId.Fenn, CastId.Hob, CastId.Wat, CastId.Jory, CastId.Tam], true);
         session.World.Hero.Put(session.Stage.Dressing.Camp.Hearth + new Vector3(0, 0, 2.4f), Compass.North);
         pilot.Held = new Intent { Act = true };
-        (await house.Until(TestScene, () => isOver, 60)).ShouldBeTrue();
+        (await house.Until(TestScene, () => LeaveScenes(session.Stage) && isOver, 60)).ShouldBeTrue();
+
+        // The question whether to go on is not asked behind the black sheet.
+        (await house.Until(TestScene, () => LeaveScenes(session.Stage) && !veil.IsClosing && veil.Openness >= 1, 5)).ShouldBeTrue();
+        await house.Until(TestScene, () => !LeaveScenes(session.Stage) || veil.IsClosing, 3);
+        veil.IsClosing.ShouldBeFalse();
+        session.Stage.Rise();
+        pilot.Held = new Intent();
+        (await house.Until(TestScene, () => !session.Stage.IsScene, 5)).ShouldBeTrue();
         Input.ActionRelease(house.Keys.Next);
         session.Close();
         TestScene.RemoveChild(session);
         session.QueueFree();
+    }
+
+    // Holds the button to leave a scene, and lets go now and then, since a new scene wants a new press.
+    private bool LeaveScenes(Stage stage)
+    {
+        pressing = stage.IsScene && !stage.IsSkipping ? (pressing + Math.Min(TestScene.GetProcessDeltaTime(), 0.1)) % 1.7 : 0;
+
+        if (pressing > 0.25)
+        {
+            Input.ActionPress(house.Keys.Next);
+        }
+        else
+        {
+            Input.ActionRelease(house.Keys.Next);
+        }
+
+        return true;
     }
 }

@@ -24,6 +24,7 @@ internal sealed partial class ChaseCamera : Camera3D
     private readonly float[] leans = [1, 0, -1];
     private Vector3 focus;
     private float lean = 1;
+    private float squeeze;
     private bool isPlaced;
     private float pitch = -0.2f;
     private float yaw;
@@ -32,6 +33,10 @@ internal sealed partial class ChaseCamera : Camera3D
     private float shake;
     private float clock;
     private float quiet;
+    private float flick;
+    private float chosen;
+    private float homing;
+    private float home;
     private Shot? shot;
     private float shotTime;
     private Transform3D cut;
@@ -58,34 +63,66 @@ internal sealed partial class ChaseCamera : Camera3D
         yaw = behind + MathF.PI;
         pitch = -0.2f;
         isPlaced = false;
+        homing = 0;
         Target = null;
     }
 
+    /// <summary>How far the bars of a scene have closed, from zero to one.</summary>
+    public float Framed { get; set; }
+
     /// <summary>Turns it.</summary>
     /// <param name="by">Around the vertical, and up.</param>
-    public void Turn(Vector2 by)
+    /// <param name="flicked">How far to the side it was meant to go, when that is not how far it goes: a slow stick is flicked just as well.</param>
+    public void Turn(Vector2 by, float? flicked = null)
     {
         if (by.LengthSquared() > 0.0000001f)
         {
             quiet = 0;
+            homing = 0;
+        }
+
+        if (Target is not null && !IsFilming)
+        {
+            flick += flicked ?? by.X;
         }
 
         yaw = Mathf.Wrap(yaw + by.X, -MathF.PI, MathF.PI);
         pitch = Math.Clamp(pitch + by.Y, low, high);
     }
 
-    /// <summary>Shakes it.</summary>
+    /// <summary>Shakes it, and the gamepad with it.</summary>
     /// <param name="strength">How hard, where one is a lot.</param>
     public void Shake(float strength)
-        => shake = MathF.Min(1.6f, MathF.Max(shake, strength));
+    {
+        if (strength < shake)
+        {
+            return;
+        }
+
+        shake = MathF.Min(1.6f, strength);
+        world.Kit.Keys.Rumble(strength * world.Kit.Settings.Vibration);
+    }
 
     /// <summary>Lets go of whoever is locked on.</summary>
     public void Release()
         => Target = null;
 
-    /// <summary>Locks on to the enemy that is looked at, or lets go.</summary>
+    /// <summary>Lets go of somebody who leaves the world.</summary>
+    /// <param name="who">Who.</param>
+    public void Forget(Actor who)
+        => Target = Target == who ? null : Target;
+
+    /// <summary>Locks on to the enemy that is looked at, or lets go. With nobody to lock on to, it comes around behind the hero.</summary>
     public void ToggleLock()
-        => Target = Target is null ? Find(0) : null;
+    {
+        bool isFree = Target is null;
+        Target = isFree ? Find(0) : null;
+        homing = isFree && Target is null ? 0.5f : 0;
+
+        // Where he looks now, for he is steered by the camera and would turn on with it.
+        home = world.Hero.Yaw + MathF.PI;
+        flick = 0;
+    }
 
     /// <summary>Shows a picture of a scene.</summary>
     /// <param name="next">The picture, or null to go back to the hero.</param>
@@ -108,6 +145,15 @@ internal sealed partial class ChaseCamera : Camera3D
         }
     }
 
+    /// <summary>Shows how wide the player wants to see, while the world stands still and the setting is being changed.</summary>
+    public void Widen()
+    {
+        if (shot is null && blend >= 1)
+        {
+            Fov = world.Kit.Settings.FieldOfView;
+        }
+    }
+
     /// <summary>Lets time pass.</summary>
     /// <param name="delta">The seconds.</param>
     public void Advance(float delta)
@@ -117,11 +163,13 @@ internal sealed partial class ChaseCamera : Camera3D
         shotTime += delta;
         Hero hero = world.Hero;
 
-        if (Target is { } watched && (!watched.IsAlive || watched.WayTo(hero.GlobalPosition).Length() > 17 || !IsInstanceValid(watched)))
+        if (Target is { } watched && (!watched.IsAlive || watched.WayTo(hero.GlobalPosition).Length() > 17))
         {
             // One enemy falls, the next one near him takes its place.
             Target = watched.IsAlive ? null : Find(8);
         }
+
+        Choose(delta);
 
         (Transform3D wanted, float fov) = shot is { } picture ? Picture(picture) : Follow(hero, delta);
 
@@ -147,17 +195,79 @@ internal sealed partial class ChaseCamera : Camera3D
 
         foreach (Actor actor in world.Friends.Concat(world.Foes))
         {
-            Thin(actor);
+            Thin(actor, delta);
         }
     }
 
+    // A quick turn to one side while locked on changes over to the next enemy on that side.
+    private void Choose(float delta)
+    {
+        flick *= MathF.Exp(-6 * delta);
+        chosen += delta;
+
+        if (Target is null || MathF.Abs(flick) < 0.35f || chosen < 0.45f)
+        {
+            return;
+        }
+
+        if (Beside(Target, MathF.Sign(flick)) is { } next)
+        {
+            Target = next;
+            chosen = 0;
+        }
+
+        flick = 0;
+    }
+
+    private Foe? Beside(Actor from, float side)
+    {
+        float Turned(Actor foe)
+            => Mathf.Wrap(Bearing(foe) - Bearing(from), -MathF.PI, MathF.PI) * side;
+
+        return world.Foes
+            .Where(foe => foe != from && foe.IsAlive && foe.WayTo(world.Hero.GlobalPosition).Length() < 15 && Turned(foe) is > 0.02f and < 2 && world.Sees(world.Hero, foe))
+            .MinBy(foe => Turned(foe) + (foe.WayTo(world.Hero.GlobalPosition).Length() * 0.05f));
+    }
+
+    private float Bearing(Actor foe)
+    {
+        Vector3 way = foe.GlobalPosition - GlobalPosition;
+        return MathF.Atan2(-way.X, -way.Z);
+    }
+
     // Nobody stands in the way of the picture.
-    private void Thin(Actor actor)
+    private void Thin(Actor actor, float delta)
     {
         Vector3 feet = actor.GlobalPosition;
         Vector3 nearest = feet with { Y = Math.Clamp(GlobalPosition.Y, feet.Y, feet.Y + actor.Figure.Height) };
         float far = GlobalPosition.DistanceTo(nearest) - actor.Radius;
-        actor.Figure.Thinned = 1 - Mathf.SmoothStep(IsFilming ? 0.05f : 0.35f, IsFilming ? 0.3f : 1, far);
+
+        // Scenes come close on purpose, and so does a look over the hero's head.
+        float close = IsFilming ? 1 : actor == world.Hero ? squeeze : 0;
+        float near = 1 - Mathf.SmoothStep(Mathf.Lerp(0.35f, 0.05f, close), Mathf.Lerp(1, 0.3f, close), far);
+        float wanted = MathF.Max(near, Covers(actor));
+
+        // It takes a moment, or somebody would flicker whenever he is locked on or passes by.
+        actor.Figure.Thinned = IsFilming ? wanted : MathF.Max(near, Mathf.MoveToward(actor.Figure.Thinned, wanted, delta * 4));
+    }
+
+    // Whoever plays has to see the hero, so that somebody right before him can be seen through. Scenes are made so that nobody is, and whoever is locked on is looked at.
+    private float Covers(Actor actor)
+    {
+        if (IsFilming || actor == Target)
+        {
+            return 0;
+        }
+
+        Vector3 way = (world.Hero.GlobalPosition - GlobalPosition) with { Y = 0 };
+        Vector3 to = (actor.GlobalPosition - GlobalPosition) with { Y = 0 };
+        Vector3 ahead = way.Normalized();
+        float before = way.Length() - to.Dot(ahead);
+        float beside = (to - (ahead * to.Dot(ahead))).Length() / MathF.Max(to.Dot(ahead), 0.1f) * way.Length();
+
+        // Whoever strikes at him has to be seen too.
+        float most = actor is Foe { State: FoeState.Attack } foe && foe.Prey == world.Hero ? 0.3f : 0.6f;
+        return most * Mathf.SmoothStep(0.7f, 1.3f, before) * (1 - Mathf.SmoothStep(0.35f, 0.8f, beside));
     }
 
     // It turns and tilts on the way but never rolls, however far around it has to go.
@@ -177,7 +287,16 @@ internal sealed partial class ChaseCamera : Camera3D
         Vector3 place = picture.Around is { } middle ? Circle(middle, picture.From, to, share) : picture.From.Lerp(to, share);
         Vector3 at = picture.On is { } who ? who.Figure.HeadPlace + new Vector3(0, -0.12f, 0) : picture.At.Lerp(picture.AtEnd ?? picture.At, share);
         Vector3 breath = new Vector3(MathF.Sin(clock * 0.61f), MathF.Sin((clock * 0.83f) + 1), MathF.Sin((clock * 0.47f) + 2)) * 0.03f * picture.Sway;
-        return (new Transform3D(Basis.Identity, place + breath).LookingAt(at + (breath * 0.6f), Vector3.Up), picture.Fov);
+        return (new Transform3D(Basis.Identity, place + breath).LookingAt(at + (breath * 0.6f), Vector3.Up), Fit(picture.Fov));
+    }
+
+    // Pictures are composed for a screen of 16 to 9. A narrower one shows more above and below, or whoever stands at the side would lose their head. A wider one shows what is left between the bars, or there would be things at the sides that nobody is meant to see.
+    private float Fit(float fov)
+    {
+        Vector2 size = GetViewport().GetVisibleRect().Size;
+        float same = 16f / 9 * size.Y / size.X;
+        float scale = same > 1 ? same : Mathf.Lerp(1, MathF.Max(same, 0.79f), Framed);
+        return Mathf.RadToDeg(2 * MathF.Atan(MathF.Tan(Mathf.DegToRad(fov) * 0.5f) * scale));
     }
 
     // The shorter way around the middle, nearer or farther and higher or lower as it goes.
@@ -201,6 +320,7 @@ internal sealed partial class ChaseCamera : Camera3D
             focus = goal;
             distance = 0;
             reach = Far;
+            squeeze = 0;
         }
 
         focus.X = Mathf.Lerp(focus.X, goal.X, 1 - MathF.Exp(-22 * delta));
@@ -221,6 +341,12 @@ internal sealed partial class ChaseCamera : Camera3D
             }
 
             far += 0.5f;
+        }
+        else if (homing > 0)
+        {
+            homing -= delta;
+            yaw = Mathf.LerpAngle(yaw, home, 1 - MathF.Exp(-10 * delta));
+            pitch = Mathf.Lerp(pitch, -0.2f, 1 - MathF.Exp(-10 * delta));
         }
         else if (quiet > 1.4f && hero.Drive.Length() > 2.5f)
         {
@@ -243,7 +369,12 @@ internal sealed partial class ChaseCamera : Camera3D
         float best = leans.Select(lean => (Lean: lean, Free: Clear(eyes + Clear(eyes, turn.X * wide * lean), back).Length())).MaxBy(each => MathF.Min(each.Free, distance * 0.9f) - (MathF.Abs(each.Lean - lean) * 0.3f) - ((1 - each.Lean) * 0.15f)).Lean;
         lean = Mathf.MoveToward(lean, best, delta * 3);
         Vector3 from = eyes + Clear(eyes, turn.X * wide * lean);
-        float free = Clear(from, back).Length();
+
+        // With a wall right behind him it goes up and looks over his head, or he would hide what he fights.
+        squeeze = Mathf.Lerp(squeeze, 1 - Mathf.SmoothStep(0.8f, 1.9f, Clear(from, back).Length()), 1 - MathF.Exp(-5 * delta));
+        from += Clear(from, Vector3.Up * squeeze);
+        turn = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, Mathf.Lerp(pitch, MathF.Min(pitch, -0.75f), squeeze));
+        float free = Clear(from, turn.Z * distance).Length();
 
         // It gives way to a wall at once and comes back slowly.
         reach = free < reach ? free : Mathf.Lerp(reach, free, 1 - MathF.Exp(-5 * delta));
@@ -267,7 +398,7 @@ internal sealed partial class ChaseCamera : Camera3D
     {
         Vector3 ahead = -GlobalTransform.Basis.Z;
         return world.Foes
-            .Where(foe => foe.IsAlive)
+            .Where(foe => foe.IsAlive && world.Sees(world.Hero, foe))
             .Select(foe => (Foe: foe, Way: foe.Middle - GlobalPosition, Far: foe.WayTo(world.Hero.GlobalPosition).Length()))
             .Where(each => each.Far < (near > 0 ? near : 15) && (near > 0 || ahead.Dot(each.Way.Normalized()) > 0.45f))
             .OrderBy(each => each.Far - (ahead.Dot(each.Way.Normalized()) * 6))

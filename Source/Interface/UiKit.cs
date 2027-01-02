@@ -161,7 +161,9 @@ internal sealed class UiKit : IUiKit
             StyleBoxTexture pressed = Box("PlateHot", edge, margin);
             pressed.ModulateColor = new Color(1.25f, 1.1f, 1);
             theme.SetStylebox("normal", kind, calm);
-            theme.SetStylebox("hover", kind, Box("PlateHot", edge, margin));
+
+            // The cursor comes to whatever the mouse passes over, and lights it up. What the keys have left again is calm, even if the mouse still rests on it.
+            theme.SetStylebox("hover", kind, calm);
             theme.SetStylebox("focus", kind, Box("PlateHot", edge, margin));
             theme.SetStylebox("pressed", kind, pressed);
             theme.SetStylebox("hover_pressed", kind, pressed);

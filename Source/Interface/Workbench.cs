@@ -95,6 +95,14 @@ internal sealed class Workbench(IUiKit ui, ISounds sounds)
     public void Voice(BaseButton button, bool isDrawn = true)
     {
         button.FocusEntered += () => sounds.Play(Noise.UiMove);
+
+        if (isDrawn)
+        {
+            // The mouse may still rest on what the keys have left.
+            button.FocusEntered += () => button.AddThemeColorOverride("font_hover_color", button.GetThemeColor("font_focus_color"));
+            button.FocusExited += () => button.AddThemeColorOverride("font_hover_color", button.GetThemeColor("font_color"));
+        }
+
         button.MouseEntered += () =>
         {
             // The mouse moves the same cursor as the keys, so that never two things look chosen.

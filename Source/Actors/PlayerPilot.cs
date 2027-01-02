@@ -6,6 +6,7 @@ namespace Markwardt.MaximumMight;
 internal sealed class PlayerPilot(IInputBindings keys, ISettingsStore settings) : IPilot
 {
     private readonly HashSet<StringName> pressed = [];
+    private readonly HashSet<StringName> pulled = [];
     private Vector2 mouse;
     private bool isWalking;
 
@@ -21,7 +22,12 @@ internal sealed class PlayerPilot(IInputBindings keys, ISettingsStore settings) 
 
         foreach (StringName action in new[] { keys.Light, keys.Heavy, keys.Jump, keys.Dodge, keys.Act, keys.Lock, keys.Walk })
         {
-            if (input.IsActionPressed(action))
+            // A trigger tells of every bit of its way, but it is pulled only once.
+            if (input is InputEventJoypadMotion && input.IsAction(action) && !input.IsActionPressed(action))
+            {
+                pulled.Remove(action);
+            }
+            else if (input.IsActionPressed(action) && (input is not InputEventJoypadMotion || pulled.Add(action)))
             {
                 pressed.Add(action);
             }
@@ -32,6 +38,7 @@ internal sealed class PlayerPilot(IInputBindings keys, ISettingsStore settings) 
     public void Clear()
     {
         pressed.Clear();
+        pulled.Clear();
         mouse = Vector2.Zero;
     }
 
@@ -73,8 +80,9 @@ internal sealed class PlayerPilot(IInputBindings keys, ISettingsStore settings) 
         Vector2 stick = new(Input.GetAxis(keys.LookLeft, keys.LookRight), Input.GetAxis(keys.LookUp, keys.LookDown));
         stick *= stick.Length();
         Vector2 turn = (mouse * 0.0028f * settings.MouseSpeed) + (stick * settings.StickSpeed * delta * new Vector2(3.4f, 2.3f));
+        float flicked = (mouse.X * 0.0028f * settings.MouseSpeed) + (stick.X * delta * 3.4f);
         mouse = Vector2.Zero;
-        world.Camera.Turn(new Vector2(-turn.X, -turn.Y * flip));
+        world.Camera.Turn(new Vector2(-turn.X, -turn.Y * flip), -flicked);
     }
 
     private bool Take(StringName action)

@@ -60,7 +60,7 @@ internal sealed class Palette : IPalette
         new("Sea", new Color("3a9b94")),
         new("Blue", new Color("3f78c0")),
         new("Ice", new Color("9cc4de")),
-        new("Grey", new Color("83898f")),
+        new("Gray", new Color("83898f")),
         new("Amber", new Color("cf8a1f")),
         new("Violet", new Color("7c55b8"))
     ];

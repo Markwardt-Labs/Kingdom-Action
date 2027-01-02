@@ -23,6 +23,71 @@ internal sealed class BubbleTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A press writes the rest at once, the next one goes on, and a voice never rattles, however quickly it is written.</summary>
+    [Test]
+    public void IsWrittenAndHastened()
+    {
+        UiKit ui = new();
+        string text = "The pilgrims slept down there, before they dared to knock on a door like this one.";
+
+        foreach (float letters in new[] { 26f, 48, 96, 100000 })
+        {
+            Bubble bubble = new(null!, "Jory", text, BubbleShape.Speech, letters, ui);
+            int voices = 0;
+            float seconds = 0;
+
+            for (; !bubble.IsWritten; seconds += 0.01f)
+            {
+                bubble.Advance(0.01f);
+                voices += bubble.HasVoice ? 1 : 0;
+            }
+
+            seconds.ShouldBe(text.Length / letters, 0.05f);
+            voices.ShouldBeLessThanOrEqualTo(1 + (int)(seconds * 14.5f));
+            bubble.IsOver.ShouldBeFalse();
+            bubble.Hasten();
+            bubble.IsOver.ShouldBeTrue();
+            bubble = new Bubble(null!, "Jory", text, BubbleShape.Speech, letters, ui);
+            bubble.Hasten();
+            bubble.IsWritten.ShouldBeTrue();
+            bubble.IsOver.ShouldBeFalse();
+        }
+    }
+
+    /// <summary>The longest name a hero can have fits on the bubble of the shortest word.</summary>
+    [Test]
+    public void CarriesLongNames()
+    {
+        UiKit ui = new();
+        string name = new('W', new CampaignRules().LongestName);
+        float wide = ui.Title.GetStringSize(name, HorizontalAlignment.Left, -1, 21).X;
+        new Bubble(null!, name, "No.", BubbleShape.Speech, 48, ui).Size.X.ShouldBeGreaterThan(wide + 40);
+        new Bubble(null!, "Hob", "No.", BubbleShape.Speech, 48, ui).Size.X.ShouldBeLessThan(200);
+    }
+
+    /// <summary>A mouth moves for as long as it takes to say the words, also where they are written all at once, and rests once somebody has gone on.</summary>
+    [Test]
+    public void IsSaidNoFasterThanItCanBe()
+    {
+        string text = "The pilgrims slept down there, before they dared to knock on a door like this one.";
+
+        foreach ((float letters, float pace) in new[] { (26f, 26f), (48, 48), (96, 48), (100000, 48) })
+        {
+            Bubble bubble = new(null!, "Jory", text, BubbleShape.Speech, letters, new UiKit());
+            float seconds = 0;
+
+            for (; !bubble.IsSaid; seconds += 0.01f)
+            {
+                bubble.Advance(0.01f);
+            }
+
+            seconds.ShouldBe(text.Length / pace, 0.05f);
+            bubble = new Bubble(null!, "Jory", text, BubbleShape.Speech, letters, new UiKit());
+            bubble.Hasten();
+            bubble.IsSaid.ShouldBeTrue();
+        }
+    }
+
     /// <summary>A bubble keeps off the faces of others when there is room elsewhere.</summary>
     [Test]
     public void KeepsOffOtherFaces()
@@ -31,6 +96,21 @@ internal sealed class BubbleTests(Node testScene) : TestClass(testScene)
         Rect2 first = new BubbleSeat().Find(size, anchor, [], room, 0.016f);
         Rect2 other = new(first.GetCenter() - new Vector2(40, 40), new Vector2(80, 80));
         new BubbleSeat().Find(size, anchor, [other], room, 0.016f).Intersects(other).ShouldBeFalse();
+    }
+
+    /// <summary>A bubble stays on its side while the face drifts, and never slides across it when it has to change over.</summary>
+    [Test]
+    public void StaysOffTheFaceWhileItDrifts()
+    {
+        BubbleSeat seat = new();
+
+        for (float x = 700; x < 1500; x += 4)
+        {
+            BubbleAnchor anchor = new(new Vector2(x, 300), 70, true);
+            Rect2 found = seat.Find(new Vector2(510, 140), anchor, [], room, 0.016f);
+            Rect2 both = found.Intersection(anchor.Face);
+            (both.Area / anchor.Face.Area).ShouldBeLessThan(0.12f, $"{x}");
+        }
     }
 
     /// <summary>Lines fit the width, lose no word, and are of about the same length.</summary>

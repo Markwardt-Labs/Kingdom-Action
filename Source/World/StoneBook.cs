@@ -36,8 +36,11 @@ internal sealed class StoneBook
 
         tool.GenerateNormals();
         ArrayMesh stone = tool.Commit();
+
+        // The paint of the rock is blue, which the walls lose under the dust that their shader lays on them.
         stone.SurfaceSetMaterial(0, new StandardMaterial3D
         {
+            AlbedoColor = new Color(1, 0.84f, 0.62f),
             AlbedoTexture = ResourceLoader.Load<Texture2D>("res://Assets/Vault/Textures/Rock.jpg"),
             Uv1Triplanar = true,
             Uv1Scale = Vector3.One * 0.4f,

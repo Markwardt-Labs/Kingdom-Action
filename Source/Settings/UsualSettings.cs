@@ -14,6 +14,7 @@ internal sealed class UsualSettings
         settings.StickSpeed = 1;
         settings.IsLookInverted = false;
         settings.CameraShake = 1;
+        settings.Vibration = 1;
         settings.TextPace = TextPace.Normal;
         settings.HasHints = true;
         settings.ScreenMode = ScreenMode.Windowed;

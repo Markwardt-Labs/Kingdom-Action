@@ -33,6 +33,9 @@ internal sealed partial class CreatorScreen : Control
         };
         name.TextSubmitted += _ => skins!.GrabFocus();
         name.GuiInput += OnNameInput;
+
+        // The engine lets one write at once only where the mouse or the program has put the cursor, not the arrows.
+        name.FocusEntered += () => Callable.From(Write).CallDeferred();
         row.AddChild(name);
         row.AddChild(kit.Bench.Plate("Any name", () =>
         {
@@ -64,7 +67,8 @@ internal sealed partial class CreatorScreen : Control
         begin = kit.Bench.Plate("Begin", Begin, 290, 66);
         begin.AddThemeFontSizeOverride("font_size", 30);
         foot.AddChild(begin);
-        foot.AddChild(kit.Bench.Plate("Back", () => Left?.Invoke(), 200, 66));
+        back = kit.Bench.Plate("Back", () => Left?.Invoke(), 200, 66);
+        foot.AddChild(back);
         Set(Difficulty.Knight);
         vigil.Show(CastId.Soldier, look);
         Check();
@@ -81,6 +85,7 @@ internal sealed partial class CreatorScreen : Control
     private readonly SwatchRow eyes;
     private readonly Label about;
     private readonly Button begin;
+    private readonly Button back;
     private readonly Dictionary<Difficulty, Button> plates = [];
     private HeroLook look = new();
     private Difficulty difficulty = Difficulty.Knight;
@@ -133,7 +138,10 @@ internal sealed partial class CreatorScreen : Control
 
     /// <inheritdoc />
     public override void _Ready()
-        => name.GrabFocus();
+    {
+        Lead();
+        name.GrabFocus();
+    }
 
     /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
@@ -146,11 +154,29 @@ internal sealed partial class CreatorScreen : Control
         }
     }
 
+    private void Write()
+    {
+        if (name.HasFocus() && !name.IsEditing())
+        {
+            name.Edit();
+        }
+    }
+
     private void OnNameInput(InputEvent @event)
     {
+        if (@event is InputEventKey { Pressed: true, PhysicalKeycode: Key.Down })
+        {
+            name.AcceptEvent();
+            skins.GrabFocus();
+            return;
+        }
+
         if (@event is InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.A })
         {
             name.AcceptEvent();
+
+            // The cursor would wander off to what is behind the board.
+            front.Visible = false;
             board = new LetterBoard(kit, name.Text, written =>
             {
                 Write(written);
@@ -164,6 +190,7 @@ internal sealed partial class CreatorScreen : Control
     {
         board?.QueueFree();
         board = null;
+        front.Visible = true;
         name.GrabFocus();
     }
 
@@ -182,10 +209,30 @@ internal sealed partial class CreatorScreen : Control
         {
             plate.SetPressedNoSignal(each == level);
         }
+
+        Lead();
     }
 
     private void Check()
-        => begin.Disabled = !HasName;
+    {
+        begin.Disabled = !HasName;
+        Lead();
+    }
+
+    // Down from the difficulty leads to the way on, and not to the one back, which lies nearer.
+    private void Lead()
+    {
+        if (!IsInsideTree())
+        {
+            return;
+        }
+
+        NodePath on = (begin.Disabled ? back : begin).GetPath();
+        NodePath up = plates[difficulty].GetPath();
+        plates.Values.ToList().ForEach(plate => plate.FocusNeighborBottom = on);
+        begin.FocusNeighborTop = up;
+        back.FocusNeighborTop = up;
+    }
 
     private Label Head(string text)
     {

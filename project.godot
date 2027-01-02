@@ -29,6 +29,10 @@ window/stretch/aspect="expand"
 
 project/assembly_name="MaximumMight"
 
+[gui]
+
+common/show_focus_state_on_pointer_event=2
+
 [layer_names]
 
 3d_physics/layer_1="World"

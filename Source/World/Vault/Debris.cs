@@ -55,7 +55,7 @@ internal sealed partial class Debris : Node3D, IFixture
                 if (bounces == 0)
                 {
                     world.Effects.Play(Burst.Chips, stone.GlobalPosition, Vector3.Up, null, 0.8f);
-                    world.Effects.Dust(stone.GlobalPosition, 0.8f);
+                    world.Scuff(stone.GlobalPosition, 0.8f);
                     world.Kit.Sounds.Play(Noise.RockFall, stone.GlobalPosition, -5);
                 }
 

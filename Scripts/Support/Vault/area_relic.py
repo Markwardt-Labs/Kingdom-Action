@@ -240,6 +240,24 @@ def dome(a):
     a.add("Star", sun.mask(0.6).move(CX, y + 0.35, CZ))
 
 
+def dark_shell(x, z, turn, hv, floor_y):
+    """A plain box around a shaft and its tunnel, which closes the cracks at the corners of the rough rock."""
+    far = -hv - 6.0
+    line = [(-3.0, far), (-3.0, -hv), (-3.0, 0.0), (-3.0, hv + 0.5), (3.0, hv + 0.5), (3.0, 0.0), (3.0, -hv), (3.0, far), (-3.0, far)]
+    q = np.array([(u, 0.0, v) for u, v in line]) @ turn.T + [x, 0, z]
+    foot = np.maximum(np.nan_to_num(dome_height(q[:, 0], q[:, 2]), nan=-99.0) + 0.15, floor_y - 1.0)
+    faces = [[(u0, y0, v0), (u0, -7.4, v0), (u1, -7.4, v1), (u1, y1, v1)] for (u0, v0), (u1, v1), y0, y1 in zip(line[:-1], line[1:], foot[:-1], foot[1:])]
+    faces.append([(-3.0, -7.4, far), (3.0, -7.4, far), (3.0, -7.4, hv + 0.5), (-3.0, -7.4, hv + 0.5)])
+    shell = soup(faces)
+    corners = shell.v[shell.f]
+    inward = np.array([0.0, -10.5, -1.0]) - corners.mean(1)
+    flip = (np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]) * inward).sum(1) < 0
+    shell.f[flip] = shell.f[flip][:, ::-1]
+    wrong = (shell.n[shell.f[:, 0]] * inward).sum(1) < 0
+    shell.n[np.unique(shell.f[wrong])] *= -1
+    return shell
+
+
 def shaft_over(a, angle, seed):
     """An opening in the dome: a dark shaft in the rock, and the mouth of a tunnel over its outer rim."""
     mid = sum(HOLE_R) / 2
@@ -280,6 +298,7 @@ def shaft_over(a, angle, seed):
     end = rock_sheet(lambda s, t: np.stack([(s - 0.5) * 3.4, floor_y - 0.2 + 3.4 * t, np.full_like(s, -hv - 5.1)], 1), 6, 6, lambda s, t: np.tile([0, 0, 1], (len(s), 1)), 0.5, 1.4, seed + 3)
     ground = rock_sheet(lambda s, t: np.stack([(s - 0.5) * 2.9, np.full_like(s, floor_y - 0.02), -hv + 0.35 - 5.6 * t], 1), 8, 14, lambda s, t: np.tile([0, 1, 0], (len(s), 1)), 0.10, 1.2, seed + 4)
     a.put([("Rock", rock), ("Rock", top), ("Rock", way), ("Rock", end), ("Rock", ground)], *put)
+    a.put([("Rock", project(dark_shell(x, z, turn, hv, floor_y), 4.0))], *put)
     r = rng(seed + 5)
     lip = [fragment(r.uniform(0.7, 1.0), 0.42, r.uniform(0.7, 0.95), seed + 6 + k, 2, scale=2.4).rot(r.uniform(-20, 20)).move(-0.85 + 0.85 * k, floor_y - 0.23, -hv + 0.42) for k in range(3)]
     a.put([("Rubble", merge(lip))], *put)
@@ -352,7 +371,7 @@ def masons_door(a):
     put = (*(lambda p: (p[0], CY, p[1]))(compass(MASONS_DOOR, 20.0)), -MASONS_DOOR)
     a.put([("HallBlocks", arch(w, s, 0.5, 0.86, 0, 140, out=0.24, n=7, rise=r, proud=0.0, bevel=0.06, teeth=TEETH)),
            ("HallBlocks", arch(w, s, 0.6, 0.976, 0, 141, out=-0.624, n=5, rise=r, proud=0.0, bevel=0.07, teeth=(1.0, 0.95))),
-           ("Stone", sill(w + 0.06, 0.09, -1.6, 142, up=0.012, size=1.1))], *put)
+           ("Stone", sill(w + 0.7, 0.09, -1.6, 142, up=0.012, size=1.1))], *put)
     a.put(dark_box(-2.3, 2.3, -0.9, 5.9, -1.58, -0.75, S=[], N=[(-1.6, 1.6, -0.5, 4.0)]), *put)
 
 

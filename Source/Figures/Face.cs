@@ -47,7 +47,7 @@ internal sealed class Face
     private float blinkIn = 1.5f + (Random.Shared.NextSingle() * 3);
     private float blink = 1;
     private float speech;
-    private float clock;
+    private float clock = Random.Shared.NextSingle() * 60;
     private Vector2 gaze;
     private Vector2 dart;
     private float dartIn;
@@ -101,7 +101,8 @@ internal sealed class Face
             float value = shape switch
             {
                 "Blink" => MathF.Max(now[shape], Mood == Mood.Roaring ? 0 : MathF.Sin(MathF.PI * blink)),
-                "Open" => MathF.Max(now[shape], syllable * 0.55f),
+                // A shout is not one wide mouth, but closes between its words.
+                "Open" => MathF.Max(now[shape] * (1 - (speech * 0.65f * (1 - MathF.Min(1, syllable * 1.4f)))), syllable * 0.55f),
                 "Round" => MathF.Max(now[shape], round),
                 _ => now[shape] * (shape is "Smile" or "Teeth" ? 1 - (speech * 0.3f) : 1)
             };

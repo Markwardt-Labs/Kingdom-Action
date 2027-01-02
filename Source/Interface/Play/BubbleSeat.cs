@@ -4,7 +4,7 @@ namespace Markwardt.MaximumMight;
 internal sealed class BubbleSeat
 {
     private readonly float gap = 26;
-    private readonly float loyalty = 90;
+    private readonly float loyalty = 200;
     private readonly float calm = 9;
     private readonly float jump = 150;
     private Vector2? place;
@@ -64,15 +64,21 @@ internal sealed class BubbleSeat
             }
         }
 
+        // On its way to another seat it never slides across the face it belongs to.
+        if (place is { } from && chosen != side && new Rect2(from.Lerp(wanted, 0.5f), size).Intersects(anchor.Face))
+        {
+            place = null;
+        }
+
         side = chosen;
         place = place is { } last ? last.Lerp(wanted, 1 - MathF.Exp(-calm * delta)) : wanted;
         return new Rect2(place.Value.Clamp(room.Position, room.End - size), size);
     }
 
-    // How much of a face lies under a box, counting a little more for touching it at all.
+    // How much of a face lies under a box, counting a little more for touching it by more than a sliver.
     private float Shared(Rect2 box, Rect2 face)
     {
-        Rect2 both = box.Intersection(face);
-        return both.Area <= 0 ? 0 : 0.2f + (both.Area / MathF.Max(face.Area, 1));
+        float share = box.Intersection(face).Area / MathF.Max(face.Area, 1);
+        return share + MathF.Min(0.2f, share * 2);
     }
 }

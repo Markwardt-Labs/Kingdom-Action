@@ -46,8 +46,8 @@ internal sealed partial class Comrade : Actor
                 Figure.Skeleton.AddChild(keg);
                 keg.AddChild(model);
 
-                // Lying across the back, just above the belt.
-                model.Transform = new Transform3D(new Basis(Vector3.Forward, MathF.PI * 0.5f), new Vector3(-0.2f, 0.02f, -0.3f));
+                // Lying across the back, just above the belt, with the loops of its straps toward the shoulders.
+                model.Transform = new Transform3D(new Basis(Vector3.Forward, MathF.PI * 0.5f) * new Basis(Vector3.Up, MathF.PI), new Vector3(-0.2f, 0.04f, -0.27f));
             }
         }
     }
@@ -62,6 +62,9 @@ internal sealed partial class Comrade : Actor
     protected override string Calm => World.Hero.IsAlert && Figure.Motion.Knows("Ready") ? "Ready" : "Idle";
 
     /// <inheritdoc />
+    protected override bool IsOnFeet => !isDown && !IsActing;
+
+    /// <inheritdoc />
     public override HitResult Suffer(Hit hit)
     {
         if (isDown || IsActing || blockFor > 0.2f)
@@ -73,9 +76,17 @@ internal sealed partial class Comrade : Actor
         hurtFor = 0.3f;
         blow = null;
         Thrust = hit.Way * hit.Push * 0.7f;
-        Figure.Motion.Perform(seed < 0.5f ? "Hit" : "HitHead", 0.06f);
+        Figure.Motion.Perform(seed < 0.5f ? "Hit" : "HitHead", 0.1f);
         World.Kit.Sounds.Play(Noise.ManHurt, GlobalPosition, -4, Member.Pitch);
         return HitResult.Landed;
+    }
+
+    /// <summary>Fights somebody no longer, because they have left the world.</summary>
+    /// <param name="who">Who has left.</param>
+    public void Forget(Actor who)
+    {
+        Foe = Foe == who ? null : Foe;
+        aim = aim == who ? null : aim;
     }
 
     /// <summary>Falls for good.</summary>
@@ -118,6 +129,7 @@ internal sealed partial class Comrade : Actor
         if (isDown)
         {
             Drive = Vector3.Zero;
+            Expire();
         }
         else if (hurtFor > 0)
         {
@@ -146,6 +158,11 @@ internal sealed partial class Comrade : Actor
             Follow(step);
         }
 
+        if (!IsActing)
+        {
+            Figure.Face.Mood = hurtFor > 0 ? Mood.Hurt : IsFighting && World.Hero.IsAlert ? Mood.Grim : Mood.Calm;
+        }
+
         Move(step);
         Figure.Motion.TakeDrift();
         Figure.Advance(step);
@@ -153,7 +170,7 @@ internal sealed partial class Comrade : Actor
 
     // Whoever is nearest, but not somebody whom most of the others are at already.
     private Foe? Pick()
-        => Foe is { IsAlive: true } ? Foe : World.Foes.Where(foe => foe.IsAlive && !foe.IsFlying && foe.State != FoeState.Idle && foe.WayTo(GlobalPosition).Length() < 22)
+        => Foe is { IsAlive: true } ? Foe : World.Foes.Where(foe => foe.IsAlive && !foe.IsSpared && !foe.IsFlying && foe.State != FoeState.Idle && foe.WayTo(GlobalPosition).Length() < 22)
             .MinBy(foe => foe.WayTo(GlobalPosition).Length() - (foe.Prey == this ? 2 : 0) + (1.5f * World.Comrades.Count(other => other != this && other.aim == foe)));
 
     // They run at whoever they fight and give no rest.
@@ -231,6 +248,13 @@ internal sealed partial class Comrade : Actor
         if (Place is not { } place)
         {
             Drive = Drive.MoveToward(Vector3.Zero, step * 20);
+
+            // Nobody turns his back to the one that is left to the hero.
+            if (IsFighting && World.Foes.Where(foe => foe.IsAlive && foe.IsSpared).MinBy(foe => WayTo(foe.GlobalPosition).Length()) is { } spared)
+            {
+                TurnTo(WayTo(spared.GlobalPosition), step, 5);
+            }
+
             Stride(step, Stance ?? Calm);
             return;
         }

@@ -52,6 +52,12 @@ float burn(vec3 place, vec2 screen, bool is_shadow) {
 	return 1.0 - smoothstep(0.0, 0.09, left);
 }
 
+// What a blow lights a body up with. It is strongest along the outline and keeps the colors below, or the body would become a flat shape.
+vec3 flare(vec3 color, float facing) {
+	float away = 1.0 - clamp(facing, 0.0, 1.0);
+	return flash.rgb * flash.a * (0.05 + color * 0.8 + away * away * 1.2);
+}
+
 // A normal map laid over the surface without needing tangents in the mesh.
 vec3 bend(vec3 normal, vec3 vertex, vec2 uv, vec3 map, float depth) {
 	vec3 m = map * 2.0 - 1.0;

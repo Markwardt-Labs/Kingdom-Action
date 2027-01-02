@@ -16,6 +16,7 @@ internal sealed class LeapBeat : IBeat
     public void Prepare(Stage stage)
     {
         stage.Kit.Sounds.Play(Tune.Escape);
+        new RebornBeat().Abandon(stage);
         stage.Dressing.Life.IsQuaking = true;
     }
 

@@ -5,12 +5,16 @@ namespace Markwardt.MaximumMight;
 internal sealed class Dressing(World world)
 {
     private readonly List<Node3D> put = [];
+    private Capital? capital;
 
     /// <summary>What burns, drips and crumbles.</summary>
     public VaultLife Life { get; private set; } = null!;
 
     /// <summary>The gate.</summary>
     public GreatDoors Doors { get; private set; } = null!;
+
+    /// <summary>What closes the temple behind the hero for good, when it comes down.</summary>
+    public Rockfall Gate { get; private set; } = null!;
 
     /// <summary>The wooden door of the masons in the chamber of the relic.</summary>
     public MasonsDoor Door { get; private set; } = null!;
@@ -48,8 +52,10 @@ internal sealed class Dressing(World world)
         world.Shell.Enter(state);
         bool isAfter = state == VaultState.After;
         VaultMark[] marks = [.. world.Shell.Marks];
-        Life = Keep(new VaultLife(world), null);
+        Life ??= world.Add(new VaultLife(world));
+        Life.Enter();
         Doors = Keep(new GreatDoors(world, 0), null);
+        Gate = Keep(new Rockfall(world, new Transform3D(Basis.Identity, new Vector3(0, 0, 0.6f)), new Vector3(8.4f, 7.4f, 4), 17), null);
         Relic = Keep(new Relic(world, isAfter), VaultArea.RelicChamber);
         Camp = Keep(new Camp(world, false), VaultArea.Outside);
         StairGate = Keep(new Portcullis(world, new Vector3(0, -30, -113)), VaultArea.GreatStair);
@@ -60,10 +66,8 @@ internal sealed class Dressing(World world)
         Blades = [.. marks.Where(mark => mark.Kind == "Blade").Select((mark, index) => Keep(new Blade(world, mark.Place, index * 0.37f), mark.Area))];
         Darts = [.. marks.Where(mark => mark.Kind == "Dart").Select((mark, index) => Keep(new DartMouth(world, mark.Place, 1 + (index / 2 * 0.85f)), mark.Area))];
         Hang("Chandelier", marks.First(mark => mark.Name == "Chandelier"));
-
-        Keep(new Capital(world.Kit.Scenery) { IsMorning = isAfter }, VaultArea.Outside);
-
-        Life.IsQuaking = false;
+        capital ??= world.Add(new Capital(world.Kit.Scenery), VaultArea.Outside);
+        capital.IsMorning = isAfter;
     }
 
     private void Hang(string prop, VaultMark mark)

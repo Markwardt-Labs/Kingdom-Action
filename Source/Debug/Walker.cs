@@ -35,6 +35,8 @@ internal sealed class Walker : IPilot
     private Vector3 foughtAt;
     private int count;
     private Vector3 lastAt;
+    private Vector3[] detour = [];
+    private int bend;
 
     /// <summary>Whether it goes around fights where it can.</summary>
     public bool IsHasty { get; set; }
@@ -58,6 +60,8 @@ internal sealed class Walker : IPilot
             stuckSince = 0;
             foughtSince = 0;
             wearyUntil = 0;
+            tries = 0;
+            detour = [];
         }
     }
 
@@ -170,12 +174,35 @@ internal sealed class Walker : IPilot
 
         bool isStuck = now - stuckSince > 2.5;
 
-        if (isStuck && !hero.IsChampion)
+        if (isStuck)
         {
-            // The way may be shut behind him as well as before him, so it tries the one and then the other, farther each time.
-            tries++;
-            next = Math.Clamp(next + (tries % 2 == 0 ? tries : -tries), 0, way.Length - 1);
-            stuckSince = now;
+            tries = tries < 24 ? tries + 1 : 1;
+
+            // A fight may have led him behind something that no straight line leads around.
+            detour = hero.IsChampion && tries % 3 == 2 ? world.Ways.Find(hero.GlobalPosition, goal) : [];
+            bend = 1;
+
+            if (!hero.IsChampion || tries % 3 == 0)
+            {
+                // The way may be shut behind him as well as before him, so it tries the one and then the other, farther each time.
+                next = Math.Clamp(next + (tries % 2 == 0 ? tries : -tries), 0, way.Length - 1);
+                stuckSince = now;
+            }
+            else if (detour.Length > 0)
+            {
+                isStuck = false;
+                stuckSince = now;
+            }
+        }
+
+        while (bend < detour.Length && hero.WayTo(detour[bend]).Length() < 0.45f)
+        {
+            bend++;
+        }
+
+        if (bend < detour.Length)
+        {
+            return new Intent { Move = hero.WayTo(detour[bend]).Normalized(), Act = isOffered };
         }
 
         bool isGap = hero.IsChampion && !world.HasGround(hero.GlobalPosition + (move * 0.62f), 0.7f) && far > 1;

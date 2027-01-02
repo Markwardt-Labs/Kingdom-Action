@@ -32,6 +32,9 @@ internal sealed class MemorySettings : ISettingsStore
     public float CameraShake { get; set; }
 
     /// <inheritdoc />
+    public float Vibration { get; set; }
+
+    /// <inheritdoc />
     public string Bindings { get; set; } = "";
 
     /// <inheritdoc />

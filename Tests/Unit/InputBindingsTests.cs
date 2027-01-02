@@ -20,6 +20,14 @@ internal sealed class InputBindingsTests(Node testScene) : TestClass(testScene)
     public void Cleanup()
         => keys.Overrides = "";
 
+    /// <summary>Clears away the many keys that were made, which the engine would stumble over if it ended first.</summary>
+    [CleanupAll]
+    public void CleanupAll()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Everything a player can do can be done with a keyboard and with a gamepad, and says on what.</summary>
     [Test]
     public void HasKeysAndButtonsForEverything()
@@ -33,6 +41,17 @@ internal sealed class InputBindingsTests(Node testScene) : TestClass(testScene)
         foreach (StringName action in new[] { keys.Light, keys.Heavy, keys.Block, keys.Jump, keys.Dodge, keys.Act, keys.Lock, keys.Pause, keys.Next })
         {
             keys.Label(action, true).ShouldNotBe("none", action.ToString());
+        }
+    }
+
+    /// <summary>A key with a sign on it is named by the sign and not by the engine's word for it.</summary>
+    [Test]
+    public void NamesKeysAsTheyArePrinted()
+    {
+        foreach ((Key key, string name) in new[] { (Key.Bracketleft, "["), (Key.Apostrophe, "'"), (Key.Key1, "1"), (Key.Q, "Q"), (Key.Space, "Space"), (Key.F5, "F5") })
+        {
+            keys.Rebind(keys.Jump, new InputEventKey { PhysicalKeycode = key });
+            keys.Cap(keys.Jump).ShouldBe(name);
         }
     }
 
@@ -76,6 +95,20 @@ internal sealed class InputBindingsTests(Node testScene) : TestClass(testScene)
         keys.Label(keys.Heavy, false).ShouldBe(label);
         keys.Overrides = "rubbish;;=";
         keys.Label(keys.Heavy, false).ShouldNotBe(label);
+        keys.Overrides = "jump/b=kx;dodge/b=k0";
+        keys.Label(keys.Jump, false).ShouldBe("Space");
+        keys.Label(keys.Dodge, false).ShouldNotBe("none");
+    }
+
+    /// <summary>What is only on a stick is called after it.</summary>
+    [Test]
+    public void NamesTheSticks()
+    {
+        keys.Notice(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
+        keys.Cap(keys.MoveForward).ShouldBe("LS");
+        keys.Cap(keys.LookUp).ShouldBe("RS");
+        keys.Notice(new InputEventKey { Keycode = Key.W, Pressed = true });
+        keys.Cap(keys.MoveForward).ShouldBe("W");
     }
 
     /// <summary>Hints follow whatever the player used last.</summary>

@@ -125,7 +125,7 @@ internal sealed class RelicBeat : IBeat
         stage.Kit.Sounds.Play(Noise.FoeGrowl, foes[3].GlobalPosition, 2);
         hero.Figure.Motion.Rest(0.6f);
         hero.Stance = hero.Figure.Motion.Knows("Hurt") ? "Hurt" : "Kneel";
-        stage.Film(new Shot(new Vector3(37.3f, -33.7f, -287.2f), new Vector3(34.1f, -34.1f, -288.4f)) { To = new Vector3(36.7f, -33.8f, -287.6f), AtEnd = new Vector3(34.1f, -34, -289), Seconds = 9, Fov = 38 });
+        stage.Film(new Shot(new Vector3(37.3f, -33.7f, -287.2f), new Vector3(34.1f, -33.85f, -287.8f)) { To = new Vector3(36.7f, -33.8f, -287.6f), AtEnd = new Vector3(34.1f, -33.95f, -289), Seconds = 9, Fov = 42 });
         await stage.Go(hero, new Vector3(34, -35, -288.4f), 0.8f, Compass.North);
         await stage.Say(hero, "I'm sorry, Ser Aldous. It should have been you.", Mood.Sad);
         await stage.Perform(hero, "Seize", true, 1.1f, 0.3f);
@@ -228,30 +228,36 @@ internal sealed class RelicBeat : IBeat
         // The picture stays where it is a moment longer, for the one in the air to be blown out of it.
         await At(9.1f);
         stage.Film(new Shot(new Vector3(35.4f, -35.2f, -279.4f), new Vector3(34, -32.5f, -288)) { To = new Vector3(33, -35.1f, -281.2f), Seconds = 2.6f, Fov = 54 });
-        _ = Dim(stage, 2.2f);
-        _ = Float(stage, 0.95f, 2.2f);
+        Task dimming = Dim(stage, 2.2f);
+        Task rising = Float(stage, 0.95f, 2.2f);
         await At(11);
         Burst(stage, 0.6f);
         storm.Burst(0.7f);
-        _ = Swell(stage, 1, 1.05f);
+        Task growing = Swell(stage, 1, 1.05f);
         stage.Film(new Shot(new Vector3(36.6f, -33.4f, -285), new Vector3(34, -32.2f, -288)) { To = new Vector3(35.8f, -33.9f, -284.6f), Seconds = 3, Fov = 50 });
         await At(14);
         Burst(stage, 0.8f);
         storm.Burst(1);
+
+        // When the scene is skipped they end a moment after this, and must not undo what follows.
+        await rising;
+        await growing;
+        await dimming;
         world.Sky.Glare = MathF.Max(world.Sky.Glare, 3.6f);
         hero.Rise();
         hero.Stance = "Lifted";
         hero.Figure.Scale = Vector3.One * 0.9f;
         hero.Figure.Position = new Vector3(0, stage.IsSkipping ? 0 : 0.95f, 0);
-        _ = Dim(stage, 1.6f);
+        dimming = Dim(stage, 1.6f);
         stage.Film(new Shot(new Vector3(31.2f, -35.2f, -284.4f), new Vector3(34, -32.3f, -288)) { To = new Vector3(32, -35.3f, -283.6f), Seconds = 3, Fov = 52 });
         await At(17);
         Burst(stage, 1);
         storm.Burst(1.4f);
-        _ = Swell(stage, 0.9f, 1);
+        growing = Swell(stage, 0.9f, 1);
         world.Camera.Shake(1.4f);
         stage.Film(new Shot(new Vector3(34.4f, -35, -283.6f), new Vector3(34, -32.4f, -288)) { To = new Vector3(34.1f, -34.8f, -284.8f), Seconds = 3, Fov = 52 });
         await At(19.75f);
+        await dimming;
         world.Sky.Glare = stage.IsSkipping ? 1 : 6;
 
         // Nobody sees the vault crack in so much light.
@@ -261,9 +267,10 @@ internal sealed class RelicBeat : IBeat
         relic = stage.Dressing.Relic;
         relic.Drain();
         relic.Lay(new Vector3(35.3f, -34.86f, -287.1f), new Vector3(0.5f, 0.4f, 1.3f));
+        await growing;
         hero.Figure.Scale = Vector3.One;
         hero.Figure.Position = Vector3.Zero;
-        _ = Dim(stage, 1.2f);
+        dimming = Dim(stage, 1.2f);
         await At(20);
 
         if (!stage.IsSkipping)
@@ -287,6 +294,14 @@ internal sealed class RelicBeat : IBeat
         stage.Film(new Shot(new Vector3(32.6f, -33.2f, -285.7f), new Vector3(34, -33.3f, -288)) { To = new Vector3(32.8f, -33.2f, -285.5f), Seconds = 7, Fov = 42 });
         await At(26);
         await stage.Say(hero, "I liked that shirt.");
+        await dimming;
+
+        // The battle that follows has a beginning of its own, which whoever has seen all of this has heard already.
+        if (stage.IsSkipping)
+        {
+            stage.Kit.Sounds.Play(null, 0.5f);
+        }
+
         world.Remove(storm);
         hero.IsKept = false;
         await stage.Wait(0.4f);

@@ -34,6 +34,9 @@ internal sealed record CastMember(CastId Id, string File, string Name, string Ti
     /// <summary>Whether the panels of their skirt are of light cloth, which swings widely and stirs in a slow breeze.</summary>
     public bool HasFlowingSkirt { get; init; }
 
+    /// <summary>Whether they wear a cloak over armor, which stays hidden even where it comes through the cloth for a moment.</summary>
+    public bool HasCloak { get; init; }
+
     /// <summary>The clips everybody shares that belong to this one as well, for the hall of heroes, on top of those in the model.</summary>
     public IReadOnlyList<string> Shared { get; init; } = [];
 

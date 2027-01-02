@@ -104,14 +104,17 @@ internal sealed partial class Session : Node
         Stage.HeroName = campaign.Name;
         Overlay.Bubbles.HeroName = campaign.Name;
         World.Rules = kit.Levels[campaign.Difficulty];
-        World.Hero.Figure.Tint(campaign.Look);
+        World.Hero.Tint(campaign.Look);
         Overlay.Visible = true;
         _ = Tell();
     }
 
     /// <summary>Ends the story for good, before the world is taken away.</summary>
     public void Close()
-        => World.Clock.Stop();
+    {
+        World.Clock.Stop();
+        kit.Sounds.Leave();
+    }
 
     private async Task Tell()
     {
@@ -142,7 +145,7 @@ internal sealed partial class Session : Node
         }
     }
 
-    // A missed jump costs a little health and nothing more.
+    // A missed jump costs a little health and nothing more, and whoever is merely caught somewhere pays nothing.
     private void Lose()
     {
         if (isLost || isOver)
@@ -151,16 +154,28 @@ internal sealed partial class Session : Node
         }
 
         isLost = true;
-        kit.Sounds.Play(Noise.ManDeath, World.Hero.GlobalPosition, -4, World.Hero.Member.Pitch);
+        Hero hero = World.Hero;
+        // Until the picture is black he may land at the bottom, which would count as safe.
+        (Vector3 Place, float Yaw) safe = hero.Safe;
+        float harm = hero.IsWedged ? 0 : 10 * World.Rules.Harm;
+
+        if (harm > 0)
+        {
+            kit.Sounds.Play(Noise.ManDeath, hero.GlobalPosition, -4, hero.Member.Pitch);
+        }
+
         veil.Close(() =>
         {
             isLost = false;
 
-            if (!isOver)
+            // A scene that has begun meanwhile may have put him somewhere already, and keeps him either way.
+            bool isActing = hero.State == HeroState.Acting;
+
+            if (!isOver && (!isActing || World.IsLost(hero.GlobalPosition)))
             {
-                Hero hero = World.Hero;
-                hero.Return();
-                hero.Health = MathF.Max(1, hero.Health - (10 * World.Rules.Harm));
+                hero.Return(safe);
+                hero.Act(isActing);
+                hero.Health = MathF.Max(1, hero.Health - harm);
                 World.Camera.Settle(hero.Yaw);
                 Overlay.Health.Remind();
             }

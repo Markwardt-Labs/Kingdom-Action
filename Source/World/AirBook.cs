@@ -69,13 +69,13 @@ internal sealed class AirBook
     };
 
     /// <summary>The rooms below.</summary>
-    public Air Depths { get; } = new() { Ambient = new Color(0.42f, 0.6f, 0.62f), AmbientEnergy = 1.15f, Dust = 0.014f, DustColor = new Color(0.55f, 0.75f, 0.72f), Exposure = 1.35f, Echo = 0.55f };
+    public Air Depths { get; } = new() { Ambient = new Color(0.48f, 0.57f, 0.65f), AmbientEnergy = 1.15f, Dust = 0.014f, DustColor = new Color(0.55f, 0.75f, 0.72f), Exposure = 1.35f, Echo = 0.55f };
 
     /// <summary>The chamber of the relic.</summary>
     public Air Chamber { get; } = new() { Ambient = new Color(0.6f, 0.53f, 0.76f), AmbientEnergy = 0.9f, Dust = 0.01f, DustColor = new Color(0.65f, 0.6f, 0.95f), Exposure = 1.35f, Echo = 0.85f };
 
     /// <summary>The rough tunnels of the masons.</summary>
-    public Air Tunnels { get; } = new() { Ambient = new Color(0.56f, 0.54f, 0.7f), AmbientEnergy = 0.95f, Dust = 0.008f, DustColor = new Color(0.85f, 0.68f, 0.55f), Exposure = 1.35f, Echo = 0.5f };
+    public Air Tunnels { get; } = new() { Ambient = new Color(0.5f, 0.56f, 0.78f), AmbientEnergy = 0.95f, Dust = 0.0065f, DustColor = new Color(0.6f, 0.64f, 0.88f), Exposure = 1.35f, Echo = 0.5f };
 
     /// <summary>The upper tunnels of the masons, into which the morning comes from outside.</summary>
     public Air Draft { get; } = new() { Ambient = new Color(0.5f, 0.62f, 0.86f), AmbientEnergy = 1.05f, Dust = 0.0065f, DustColor = new Color(0.55f, 0.72f, 1), Exposure = 1.35f, Echo = 0.4f };

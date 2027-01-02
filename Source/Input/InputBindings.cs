@@ -105,6 +105,10 @@ internal interface IInputBindings
     /// <summary>Takes note of what the player uses.</summary>
     /// <param name="input">Something the player did.</param>
     void Notice(InputEvent input);
+
+    /// <summary>Lets the gamepad vibrate for a moment, if that is what the player uses.</summary>
+    /// <param name="strength">How hard, where one is a lot.</param>
+    void Rumble(float strength);
 }
 
 /// <inheritdoc cref="IInputBindings" />
@@ -113,6 +117,9 @@ internal sealed class InputBindings : IInputBindings
     private readonly Dictionary<(string Action, bool IsPad), List<InputEvent>> changed = [];
     private readonly List<(StringName Action, InputEvent Key)> steering = [];
     private readonly float deadZone = 0.22f;
+    private readonly int everyPad = -1;
+    private readonly int beyondLatin = 0x250;
+    private int lastPad;
     private readonly Dictionary<MouseButton, string> clicks = new()
     {
         [MouseButton.Left] = "Left mouse",
@@ -244,7 +251,13 @@ internal sealed class InputBindings : IInputBindings
                 if (parts.Length == 2 && place is [string action, "b" or "p"] && Rebindables.Any(rebindable => rebindable.Action == action && (rebindable.HasPad || place[1] == "b")))
                 {
                     bool isPad = place[1] == "p";
-                    changed[(action, isPad)] = [.. parts[1].Split('+', StringSplitOptions.RemoveEmptyEntries).Select(Read).OfType<InputEvent>().Where(input => IsPadInput(input) == isPad && CanBind(input))];
+                    InputEvent[] inputs = [.. parts[1].Split('+', StringSplitOptions.RemoveEmptyEntries).Select(Read).OfType<InputEvent>().Where(input => IsPadInput(input) == isPad && CanBind(input))];
+
+                    // What cannot be read keeps its usual key, rather than none at all.
+                    if (inputs.Length > 0 || parts[1].Length == 0)
+                    {
+                        changed[(action, isPad)] = [.. inputs];
+                    }
                 }
             }
 
@@ -287,7 +300,7 @@ internal sealed class InputBindings : IInputBindings
 
     /// <inheritdoc />
     public string Cap(StringName action)
-        => Held(action, IsPad) is [InputEvent first, ..] ? NameOf(first) : "none";
+        => Held(action, IsPad) is [InputEvent first, ..] ? NameOf(first) : IsPad && StickOf(action) is { } stick ? stick.Axis is JoyAxis.LeftX or JoyAxis.LeftY ? "LS" : "RS" : "none";
 
     /// <inheritdoc />
     public bool CanBind(InputEvent input)
@@ -337,10 +350,22 @@ internal sealed class InputBindings : IInputBindings
             _ => IsPad
         };
 
+        lastPad = isPad && input is InputEventJoypadButton or InputEventJoypadMotion ? input.Device : lastPad;
+
         if (isPad != IsPad)
         {
             IsPad = isPad;
             Switched?.Invoke();
+        }
+    }
+
+    /// <inheritdoc />
+    public void Rumble(float strength)
+    {
+        if (IsPad && strength > 0.05f)
+        {
+            // The light motor tells of everything, the heavy one only of what is hard.
+            Input.StartJoyVibration(lastPad, Math.Clamp(strength * 0.7f, 0, 1), Math.Clamp((strength - 0.2f) * 0.9f, 0, 1), 0.1f + (MathF.Min(strength, 1.6f) * 0.2f));
         }
     }
 
@@ -375,6 +400,9 @@ internal sealed class InputBindings : IInputBindings
         => isPad && action == Sprint ? Held(Dodge, true) : changed.TryGetValue((action.ToString(), isPad), out List<InputEvent>? mine)
             ? [.. mine]
             : [.. Usual().Where(usual => usual.Action == action).SelectMany(usual => usual.Events).Where(input => IsPadInput(input) == isPad && !IsStick(input))];
+
+    private InputEventJoypadMotion? StickOf(StringName action)
+        => Usual().Where(usual => usual.Action == action).SelectMany(usual => usual.Events).Where(IsStick).OfType<InputEventJoypadMotion>().FirstOrDefault();
 
     private bool IsStick(InputEvent input)
         => input is InputEventJoypadMotion motion && motion.Axis is not (JoyAxis.TriggerLeft or JoyAxis.TriggerRight);
@@ -438,9 +466,16 @@ internal sealed class InputBindings : IInputBindings
             _ => "none"
         };
 
-    // Keys are bound by where they are and named by what is printed on them in the player's layout.
+    // Keys are bound by where they are and named by what is printed on them in the player's layout. The engine has words for signs, which are on no key.
     private string KeyName(Key physical)
-        => OS.GetKeycodeString(DisplayServer.GetName() == "headless" ? physical : DisplayServer.KeyboardGetKeycodeFromPhysical(physical));
+    {
+        bool isBlind = DisplayServer.GetName() == "headless";
+        Key label = isBlind ? physical : DisplayServer.KeyboardGetLabelFromPhysical(physical);
+
+        // Keys with letters that are not Latin have Latin ones beside them, which the font is sure to know.
+        Key printed = isBlind || (int)label < beyondLatin || label >= Godot.Key.Special ? label : DisplayServer.KeyboardGetKeycodeFromPhysical(physical);
+        return printed is > Godot.Key.Space and < Godot.Key.Special ? char.ConvertFromUtf32((int)printed) : OS.GetKeycodeString(printed);
+    }
 
     private bool IsPadInput(InputEvent input)
         => input is InputEventJoypadButton or InputEventJoypadMotion;
@@ -483,8 +518,8 @@ internal sealed class InputBindings : IInputBindings
         => new() { ButtonIndex = button };
 
     private InputEventJoypadButton Pad(JoyButton button)
-        => new() { ButtonIndex = button };
+        => new() { ButtonIndex = button, Device = everyPad };
 
     private InputEventJoypadMotion Axis(JoyAxis axis, float value)
-        => new() { Axis = axis, AxisValue = value };
+        => new() { Axis = axis, AxisValue = value, Device = everyPad };
 }

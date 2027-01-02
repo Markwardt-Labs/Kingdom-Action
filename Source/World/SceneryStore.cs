@@ -30,55 +30,15 @@ internal interface ISceneryStore
 /// <inheritdoc cref="ISceneryStore" />
 internal sealed class SceneryStore : ISceneryStore
 {
-    private readonly Dictionary<string, PackedScene?> scenes = [];
-    private readonly HashSet<string> ordered = [];
-    private readonly HashSet<string> done = [];
+    private readonly SceneLoader loader = new();
 
     /// <inheritdoc />
     public void Order(params string[] paths)
-    {
-        foreach (string path in paths)
-        {
-            if (!scenes.ContainsKey(path) && ResourceLoader.Exists(path) && ordered.Add(path))
-            {
-                ResourceLoader.LoadThreadedRequest(path, "PackedScene", true);
-            }
-        }
-    }
+        => paths.ToList().ForEach(loader.Order);
 
     /// <inheritdoc />
     public float Progress()
-    {
-        if (ordered.Count == 0)
-        {
-            return 1;
-        }
-
-        float sum = 0;
-
-        foreach (string path in ordered)
-        {
-            if (done.Contains(path) || scenes.ContainsKey(path))
-            {
-                sum++;
-                continue;
-            }
-
-            Godot.Collections.Array share = [];
-
-            if (ResourceLoader.LoadThreadedGetStatus(path, share) == ResourceLoader.ThreadLoadStatus.InProgress)
-            {
-                sum += share.Count > 0 ? share[0].AsSingle() * 0.95f : 0;
-            }
-            else
-            {
-                done.Add(path);
-                sum++;
-            }
-        }
-
-        return sum / ordered.Count;
-    }
+        => loader.Progress();
 
     /// <inheritdoc />
     public string PathOf(VaultArea area)
@@ -90,13 +50,5 @@ internal sealed class SceneryStore : ISceneryStore
 
     /// <inheritdoc />
     public Node3D? Make(string path)
-    {
-        if (!scenes.TryGetValue(path, out PackedScene? scene))
-        {
-            scene = ordered.Contains(path) ? ResourceLoader.LoadThreadedGet(path) as PackedScene : ResourceLoader.Exists(path) ? ResourceLoader.Load<PackedScene>(path) : null;
-            scenes.Add(path, scene);
-        }
-
-        return scene?.Instantiate<Node3D>();
-    }
+        => loader.Get(path)?.Instantiate<Node3D>();
 }

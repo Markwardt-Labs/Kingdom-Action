@@ -62,7 +62,7 @@ internal sealed partial class Vigil : Node3D
     public void Tint(HeroLook next)
     {
         look = next;
-        world.Hero.Figure.Tint(look);
+        world.Hero.Tint(look);
         champion?.Tint(look);
     }
 

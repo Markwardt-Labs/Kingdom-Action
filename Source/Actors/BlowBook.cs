@@ -17,7 +17,7 @@ internal sealed class BlowBook
     /// <summary>The champion's light blows, one after the other.</summary>
     public IReadOnlyList<Blow> Lights { get; } =
     [
-        new("Light1", [0.22f], 40) { Speed = 1, Chain = 0.42f, End = 0.75f, Reach = 2.35f, Arc = 150, Push = 3.4f, Stride = 1.7f },
+        new("Light1", [0.22f], 40) { Speed = 1, Chain = 0.42f, End = 0.75f, Reach = 2.35f, Arc = 150, Push = 3.4f, Stride = 1.7f, Sweep = 0.04f },
         new("Light2", [0.24f], 40) { Speed = 1, Chain = 0.46f, End = 0.8f, Reach = 2.35f, Arc = 150, Push = 3.4f, Stride = 1.7f },
         new("Light3", [0.64f], 40) { Speed = 1.35f, From = 0.12f, Chain = 0.95f, End = 1.15f, Reach = 2.5f, Arc = 170, Push = 6, Stride = 1.9f, Noise = Noise.SwingHeavy }
     ];

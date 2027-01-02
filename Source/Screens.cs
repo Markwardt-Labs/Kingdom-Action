@@ -11,6 +11,7 @@ internal sealed partial class Screens : Node
         Name = "Screens";
         ProcessMode = ProcessModeEnum.Always;
         AddChild(Veil);
+        AddChild(new CursorRepeat(kit.Keys));
     }
 
     private readonly CastId[] storyCast = [CastId.Soldier, CastId.Champion, CastId.Fenn, CastId.Hob, CastId.Wat, CastId.Jory, CastId.Tam, CastId.Rusher, CastId.Bearer, CastId.Thrower, CastId.Headsman];
@@ -18,6 +19,8 @@ internal sealed partial class Screens : Node
     private Node? screen;
     private GameScreen? waiting;
     private Vigil? vigil;
+    private bool isRehearsed = DisplayServer.GetName() == "headless";
+    private Rehearsal? rehearsal;
 
     /// <summary>Everything the screens share.</summary>
     public GameKit Kit { get; }
@@ -39,9 +42,10 @@ internal sealed partial class Screens : Node
             vigil!.Show(last is { IsReborn: true } ? CastId.Champion : CastId.Soldier, last?.Look ?? new HeroLook());
             Kit.Sounds.Play(Tune.Title);
             TitleScreen title = new(Kit);
-            title.Continued += slot => Play(slot, Kit.Campaigns.Read(slot)!);
+            title.Continued += Continue;
             title.Created += ShowCreator;
             title.Visited += () => ShowHall();
+            title.Outdated += ShowTitle;
             title.Quit += Leave;
             return title;
         });
@@ -81,12 +85,28 @@ internal sealed partial class Screens : Node
             return game;
         });
 
+    /// <summary>Goes on with a campaign, or shows the menu anew when its file has gone in the meantime.</summary>
+    /// <param name="slot">The place the campaign is kept in.</param>
+    public void Continue(int slot)
+    {
+        if (Kit.Campaigns.Read(slot) is { } campaign)
+        {
+            Play(slot, campaign);
+        }
+        else
+        {
+            ShowTitle();
+        }
+    }
+
     /// <summary>Ends the game.</summary>
     public void Leave()
     {
+        (screen as GameScreen)?.Keep();
         Kit.Settings.Save();
         Kit.Sounds.Play(null, 0.4f);
         Veil.Close(() => GetTree().Quit(), 0.5f);
+        Veil.IsLast = true;
     }
 
     // One menu follows another over the same campfire without the black sheet. From anywhere else the way there leads behind it.
@@ -177,13 +197,33 @@ internal sealed partial class Screens : Node
 
     private void Wait(string words, Func<Node> make)
     {
-        LoadingScreen loading = new(Kit.Bench, Loaded, words);
-        loading.Loaded += () => Veil.Close(() =>
+        LoadingScreen loading = new(Kit.Bench, Loaded, words) { Rest = isRehearsed ? null : () => rehearsal?.Progress ?? (isRehearsed ? 1 : 0) };
+        loading.Loaded += () =>
+        {
+            if (isRehearsed)
+            {
+                Veil.Close(Next, 0.3f);
+            }
+            else
+            {
+                // It is not over yet, so that what is seen stays until it is.
+                Callable.From(Stay).CallDeferred();
+            }
+        };
+        Put(loading);
+
+        void Stay()
+        {
+            Veil.Cover(loading);
+            screen = null;
+            Next();
+        }
+
+        void Next()
         {
             Drop();
             Put(make());
-        }, 0.3f);
-        Put(loading);
+        }
     }
 
     private void Put(Node next)
@@ -191,7 +231,21 @@ internal sealed partial class Screens : Node
         screen = next;
         AddChild(next);
         MoveChild(next, 0);
-        Veil.Open();
+
+        if (isRehearsed || (next as GameScreen ?? waiting)?.Session.World is not { } world)
+        {
+            Veil.Open();
+            return;
+        }
+
+        isRehearsed = true;
+        rehearsal = new(Kit, world, [.. props.Select(Kit.Scenery.PathOf)]);
+        rehearsal.Done += () =>
+        {
+            rehearsal = null;
+            Veil.Open();
+        };
+        world.AddChild(rehearsal);
     }
 
     private void Drop()
@@ -211,6 +265,22 @@ internal sealed partial class Screens : Node
             RemoveChild(screen);
         }
 
+        if (screen is HallScreen)
+        {
+            Kit.Figures.Keep(storyCast);
+            GetTree().Connect(SceneTree.SignalName.ProcessFrame, Callable.From(Collect), (uint)ConnectFlags.OneShot);
+        }
+
         screen = null;
+    }
+
+    // Models stay in the memory of the card until the runtime notices that nobody holds them: first what holds the others, then those.
+    private void Collect()
+    {
+        for (int turn = 0; turn < 3; turn++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
     }
 }

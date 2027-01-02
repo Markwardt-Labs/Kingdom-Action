@@ -270,7 +270,7 @@ def acts(p, libraries):
 
     # Beaten open: the door flies aside and takes him along.
     dazed = arms(change(f.rest, hips=(0.0, -0.045, -0.030), turn=(8, 8, 0), spine=(0, 16, 0), look=(0, 18, 0), shoulders=(-6, -8), **planted((0.140, 0.050), (-0.130, -0.030), (32, -32), 0.2)),
-                 dict(swing=4, out=15, turn=10, bend=30, along=(-0.14, -0.42, 0.90)), door((0.85, 0.08, 0.50), (0.16, 0.98, 0.10), swing=6, out=26, turn=24, bend=62))
+                 dict(swing=4, out=15, turn=10, bend=30, along=(-0.14, -0.17, 0.97)), door((0.85, 0.08, 0.50), (0.16, 0.98, 0.10), swing=6, out=26, turn=24, bend=62))
     lx, lz, rx, rz = 0.115, 0.115, -0.125, -0.085
     open_wide = arms(change(hidden, hips=(0.020, -0.050, -0.075), turn=(38, -8, 8), spine=(30, -20, 8), look=(24, -14, 12), shoulders=(10, 10), left_foot=dict(pitch=-16)),
                      dict(swing=34, out=46, turn=-14, bend=70, along=(-0.30, 0.93, 0.20)), door((0.75, 0.15, 0.40), (0.25, 0.95, 0.05), swing=34, out=68, turn=6, bend=28))

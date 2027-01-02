@@ -28,6 +28,9 @@ internal abstract partial class Actor : CharacterBody3D
         SafeMargin = 0.015f;
         PlatformOnLeave = PlatformOnLeaveEnum.DoNothing;
         Guide = new Guide(this);
+
+        // Finding out the paces of a model takes a moment, which would be felt at the first step.
+        Figure.Motion.ShareOf("Walk", "Run", 0);
     }
 
     private readonly CapsuleShape3D capsule;
@@ -37,6 +40,8 @@ internal abstract partial class Actor : CharacterBody3D
     private float flown;
     private float steps;
     private int stepsBefore;
+    private float hurry;
+    private bool isBacking;
 
     /// <summary>The world they are in.</summary>
     public World World { get; }
@@ -104,6 +109,9 @@ internal abstract partial class Actor : CharacterBody3D
     /// <summary>The loop they stand in when they are not in a fight.</summary>
     protected virtual string Calm => "Idle";
 
+    /// <summary>Whether they stay on their feet in the act they are busy with, such as a blow, so that the feet keep to the ground.</summary>
+    protected abstract bool IsOnFeet { get; }
+
     /// <summary>How fast falling gets faster.</summary>
     protected virtual float Weight => 24;
 
@@ -161,6 +169,10 @@ internal abstract partial class Actor : CharacterBody3D
     /// <summary>Ends the line they follow, so that they go on by themselves from where they are.</summary>
     protected void Alight()
         => flights.Clear();
+
+    /// <summary>Hops, just high enough to get over a sill.</summary>
+    public void Hop()
+        => Fall = 5;
 
     /// <summary>Turns toward something.</summary>
     /// <param name="way">Which way.</param>
@@ -234,6 +246,10 @@ internal abstract partial class Actor : CharacterBody3D
         Thrust = Thrust.MoveToward(Vector3.Zero, step * (IsOnFloor() ? 22 : 6));
         Pace = ((GlobalPosition - before) with { Y = 0 }).Length() / MathF.Max(step, 0.0001f);
         Figure.Rotation = new Vector3(0, Yaw, 0);
+        bool isStanding = IsOnFloor() && (Figure.Motion.Act is null ? Figure.Motion.Loop is "Idle" or "Ready" or "Walk" or "Run" or "GuardWalk" or "CarryWalk" or "Block" or "Guard" : IsOnFeet);
+        Figure.Motion.IsStanding = isStanding;
+        Figure.Motion.Place = new Transform3D(new Basis(Vector3.Up, Yaw), GlobalPosition);
+        Figure.Motion.Footing = isStanding && GetFloorNormal().Y < 0.995f ? new Vector2(Under("LeftFoot"), Under("RightFoot")) : Vector2.Zero;
     }
 
     /// <summary>Goes on with the errand, if there is one.</summary>
@@ -261,6 +277,15 @@ internal abstract partial class Actor : CharacterBody3D
         Drive = Drive.MoveToward(course * speed, step * 24);
         TurnTo(course, step, 9);
         return true;
+    }
+
+    /// <summary>Closes the eyes of whoever has died, once the body lies still.</summary>
+    protected void Expire()
+    {
+        if (Figure.Motion.Act is not { } fall || Figure.Motion.ActTime >= Figure.Motion.LengthOf(fall) - 0.05f)
+        {
+            Figure.Face.Mood = Mood.Asleep;
+        }
     }
 
     /// <summary>Turns to whatever they are to look at.</summary>
@@ -292,19 +317,53 @@ internal abstract partial class Actor : CharacterBody3D
             return;
         }
 
-        float walk = MathF.Max(motion.PaceOf("Walk"), 0.8f);
-        float run = MathF.Max(motion.PaceOf("Run"), walk + 1);
-        float share = Math.Clamp((speed - (walk * 1.15f)) / MathF.Max((run * 0.8f) - (walk * 1.15f), 0.3f), 0, 1);
-        motion.Blend("Walk", "Run", share, speed / Mathf.Lerp(walk, run, share), 0.18f);
+        // Full hands do not swing, and nobody runs with them.
+        bool isLaden = calm == "CarryStone" && motion.Knows("CarryWalk");
+        string gait = isLaden ? "CarryWalk" : "Walk";
+        float rate = Tread(step, gait, speed, !isLaden, false, 0.18f);
 
         // Two steps in every round of a gait.
-        steps += step * speed / (share > 0.5f ? run * motion.LengthOf("Run") : walk * motion.LengthOf("Walk")) * 2;
+        steps += step * rate / Mathf.Lerp(motion.LengthOf(gait), motion.LengthOf("Run"), hurry) * 2;
 
         if ((int)steps != stepsBefore && IsOnFloor())
         {
             stepsBefore = (int)steps;
-            World.Kit.Sounds.Play(StepNoise, GlobalPosition, share > 0.5f ? -4 : -9);
+            World.Kit.Sounds.Play(StepNoise, GlobalPosition, hurry > 0.5f ? -4 : -9);
+            World.Tread(GlobalPosition, hurry);
         }
+    }
+
+    /// <summary>Lets the feet go where the body goes and as fast, whichever way it looks.</summary>
+    /// <param name="step">The seconds that pass.</param>
+    /// <param name="gait">How they walk.</param>
+    /// <param name="speed">How fast, in meters in a second.</param>
+    /// <param name="canRun">Whether they run when they are fast.</param>
+    /// <param name="isWatching">Whether they keep looking at somebody, so that they go backward rather than turn around.</param>
+    /// <param name="fade">The seconds it takes to get there from something else.</param>
+    /// <returns>How fast the steps are played.</returns>
+    protected float Tread(float step, string gait, float speed, bool canRun, bool isWatching, float fade)
+    {
+        Animator motion = Figure.Motion;
+        float wanted = canRun ? motion.ShareOf(gait, "Run", speed) : 0;
+
+        // Whoever is stopped by a wall falls out of a run, and does not change from one frame to the next.
+        hurry = motion.Loop == gait || motion.Loop == "Run" ? Mathf.MoveToward(hurry, wanted, step * 8) : wanted;
+        float pace = MathF.Max(canRun ? motion.PaceOf(gait, "Run", hurry) : motion.PaceOf(gait), 0.7f);
+        Vector3 own = new Basis(Vector3.Up, -Yaw) * Drive;
+        float aside = MathF.Atan2(own.X, own.Z);
+        isBacking = isWatching && MathF.Abs(aside) > (isBacking ? 1.4f : 1.75f);
+        aside = isBacking ? Mathf.Wrap(aside + MathF.PI, -MathF.PI, MathF.PI) : !isWatching && MathF.Abs(aside) > 1.75f ? 0 : aside;
+        motion.Twist = Math.Clamp(aside, -1.2f, 1.2f);
+        float rate = MathF.Min(speed / pace, 2);
+        motion.Blend(gait, canRun ? "Run" : null, hurry, isBacking ? -rate : rate, fade);
+        return rate;
+    }
+
+    // How much higher the ground is under a foot than where the body stands. Over an edge the foot stays where it is.
+    private float Under(string foot)
+    {
+        Vector3 place = Figure.Joint(foot).Origin with { Y = GlobalPosition.Y };
+        return World.Ray(place + new Vector3(0, 0.5f, 0), place - new Vector3(0, 0.5f, 0)) is { Normal.Y: > 0.6f } ground ? Math.Clamp(ground.Place.Y - GlobalPosition.Y, -0.4f, 0.4f) : 0;
     }
 
     private void Launch(string? before)
@@ -334,7 +393,16 @@ internal abstract partial class Actor : CharacterBody3D
         Drive = Thrust = Velocity = Vector3.Zero;
         Fall = 0;
         Pace = 0;
+
+        if (leg.Facing is { } facing)
+        {
+            Yaw = Mathf.LerpAngle(Yaw, facing, 1 - MathF.Exp(-28 * step));
+        }
+
         Figure.Rotation = new Vector3(0, Yaw, 0);
+        Figure.Motion.IsStanding = false;
+        Figure.Motion.Place = new Transform3D(new Basis(Vector3.Up, Yaw), GlobalPosition);
+        Figure.Motion.Footing = Vector2.Zero;
 
         if (leg.IsLoop && leg.Clip is { } clip)
         {

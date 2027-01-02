@@ -13,8 +13,7 @@ internal sealed class MasonsBeat : IBeat
     public void Prepare(Stage stage)
     {
         stage.Kit.Sounds.Play(Tune.Escape);
-        stage.Dressing.Entrance.Shut();
-        stage.Dressing.Door.Smash(true);
+        new RebornBeat().Abandon(stage);
         stage.Dressing.Life.IsQuaking = true;
         stage.Post(stage.Ambushes.Workshop);
     }

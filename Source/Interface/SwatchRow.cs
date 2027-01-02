@@ -19,10 +19,15 @@ internal sealed partial class SwatchRow : Control
             bench.Sounds.Play(Noise.UiMove);
             QueueRedraw();
         };
-        FocusExited += QueueRedraw;
+        FocusExited += () =>
+        {
+            push.Forget();
+            QueueRedraw();
+        };
     }
 
     private readonly Workbench bench;
+    private readonly StickPush push = new();
     private readonly IReadOnlyList<Swatch> swatches;
     private readonly float step = 50;
 
@@ -31,9 +36,6 @@ internal sealed partial class SwatchRow : Control
 
     /// <summary>Which color is worn.</summary>
     public int Chosen { get; private set; }
-
-    /// <summary>What the color that is worn is called.</summary>
-    public string ChosenName => swatches[Chosen].Name;
 
     /// <summary>Chooses a color.</summary>
     /// <param name="index">Which one.</param>
@@ -50,6 +52,12 @@ internal sealed partial class SwatchRow : Control
     /// <inheritdoc />
     public override void _GuiInput(InputEvent @event)
     {
+        if (push.IsHeld(@event))
+        {
+            AcceptEvent();
+            return;
+        }
+
         int way = @event.IsActionPressed("ui_right", true) ? 1 : @event.IsActionPressed("ui_left", true) ? -1 : 0;
 
         if (way != 0)

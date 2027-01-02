@@ -59,7 +59,7 @@ internal sealed class LastBeat : IBeat
         stage.Film(new Shot(new Vector3(20.2f, -32.7f, -234.2f), new Vector3(22, -32.55f, -235)) { Seconds = 5, Fov = 36 });
         await stage.Say(hero, "All right. Just you and me, then.", Mood.Grim);
         stage.Close(0.7f, Compass.West);
-        stage.Bar(new Vector3(28.4f, -34, -235), new Vector3(0.6f, 5, 6), "I can't turn my back on that thing.");
+        stage.Bar(new Vector3(26.4f, -34, -235), new Vector3(0.6f, 5, 6), "I can't turn my back on that thing.");
         stage.Rouse([foe]);
         _ = stage.Teach("Hold to block, and strike when it is open", () => stage.Blocks > 2, 12, stage.Kit.Keys.Block, stage.Kit.Keys.Light);
         return foe;

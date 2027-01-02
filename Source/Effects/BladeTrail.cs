@@ -19,11 +19,17 @@ internal sealed partial class BladeTrail : MeshInstance3D
 
     private readonly Figure figure;
     private readonly ImmediateMesh band = new();
-    private readonly List<(Vector3 Low, Vector3 High, float Age)> past = [];
+    private readonly List<(Vector3 Hand, Vector3 Way, float Age)> past = [];
     private readonly float life = 0.16f;
+    private readonly float slowest = 9;
+    private readonly int parts = 6;
+    private readonly int rows = 4;
 
     /// <summary>Whether the blade is being swung.</summary>
     public bool IsOn { get; set; }
+
+    /// <summary>How many moments of the swing are still seen.</summary>
+    public int Length => past.Count;
 
     /// <summary>Lets time pass.</summary>
     /// <param name="step">The seconds.</param>
@@ -39,12 +45,41 @@ internal sealed partial class BladeTrail : MeshInstance3D
         if (IsOn)
         {
             Transform3D hand = figure.WeaponPlace;
-            Vector3 way = hand.Basis.Y.Normalized();
-            past.Add((hand.Origin + (way * figure.WeaponLength * 0.22f), hand.Origin + (way * figure.WeaponLength * 1.02f), 0));
+            Follow(hand.Origin, hand.Basis.Y.Normalized(), step);
         }
 
         Draw();
     }
+
+    /// <summary>Remembers where the blade is now.</summary>
+    /// <param name="hand">Where the hand is.</param>
+    /// <param name="way">Which way the blade points.</param>
+    /// <param name="step">The seconds since the last time.</param>
+    public void Follow(Vector3 hand, Vector3 way, float step)
+    {
+        Vector3 go = past.Count > 0 ? Tip(hand, way) - Tip(past[^1].Hand, past[^1].Way) : Vector3.Zero;
+
+        if (past.Count > 1 && go.Length() < 0.02f)
+        {
+            // While a blow holds the world still, the blade hardly moves.
+            past.RemoveAt(past.Count - 1);
+        }
+        else if (past.Count < 3 && go.Length() < slowest * step)
+        {
+            // It is still being drawn back.
+            past.Clear();
+        }
+        else if (past.Count > 1 && go.Dot(Tip(past[^1].Hand, past[^1].Way) - Tip(past[^2].Hand, past[^2].Way)) < 0)
+        {
+            // Where it turns from being drawn back to being swung, a new trail begins, or there would be a kink.
+            past.RemoveRange(0, past.Count - 1);
+        }
+
+        past.Add((hand, way, 0));
+    }
+
+    private Vector3 Tip(Vector3 hand, Vector3 way)
+        => hand + (way * figure.WeaponLength);
 
     private void Draw()
     {
@@ -55,33 +90,53 @@ internal sealed partial class BladeTrail : MeshInstance3D
             return;
         }
 
-        band.SurfaceBegin(Mesh.PrimitiveType.TriangleStrip);
+        List<(Vector3 Hand, Vector3 Way, float Age)> line = Smooth();
 
-        for (int index = 0; index < past.Count - 1; index++)
+        // In several rows, or the streaks would be torn where one end of the blade goes much farther than the other.
+        for (int row = 0; row < rows; row++)
         {
-            (Vector3 Low, Vector3 High, float Age) before = past[Math.Max(index - 1, 0)];
-            (Vector3 Low, Vector3 High, float Age) from = past[index];
-            (Vector3 Low, Vector3 High, float Age) to = past[index + 1];
-            (Vector3 Low, Vector3 High, float Age) after = past[Math.Min(index + 2, past.Count - 1)];
+            band.SurfaceBegin(Mesh.PrimitiveType.TriangleStrip);
 
-            // A blade goes in curves, however few moments of it were seen.
-            for (int part = 0; part < 4; part++)
+            foreach ((Vector3 hand, Vector3 way, float age) in line)
             {
-                float share = part / 4f;
-                float age = Mathf.Lerp(from.Age, to.Age, share) / life;
-                Add(from.Low.CubicInterpolate(to.Low, before.Low, after.Low, share), age, 0);
-                Add(from.High.CubicInterpolate(to.High, before.High, after.High, share), age, 1);
+                Add(hand, way, age, row / (float)rows);
+                Add(hand, way, age, (row + 1) / (float)rows);
             }
-        }
 
-        Add(past[^1].Low, past[^1].Age / life, 0);
-        Add(past[^1].High, past[^1].Age / life, 1);
-        band.SurfaceEnd();
+            band.SurfaceEnd();
+        }
     }
 
-    private void Add(Vector3 place, float age, float along)
+    // A blade goes in curves, however few moments of it were seen. The trail also runs out toward its beginning.
+    private List<(Vector3 Hand, Vector3 Way, float Age)> Smooth()
+    {
+        List<(Vector3 Hand, Vector3 Way, float Age)> line = [];
+        int last = past.Count - 1;
+
+        for (int part = 0; part <= last * parts; part++)
+        {
+            int index = Math.Min(part / parts, last - 1);
+            float share = (part / (float)parts) - index;
+            float age = Mathf.Lerp(past[index].Age, past[index + 1].Age, share) / life;
+            line.Add((Between(index, share, at => past[at].Hand), Between(index, share, at => past[at].Way).Normalized(), MathF.Max(age, 1 - (part / (float)(last * parts)))));
+        }
+
+        return line;
+    }
+
+    // At both ends of the trail the blade is taken to have turned there as it did next to it.
+    private Vector3 Between(int index, float share, Func<int, Vector3> at)
+    {
+        Vector3 from = at(index);
+        Vector3 to = at(index + 1);
+        Vector3 before = index > 0 ? at(index - 1) : (from * 3) - (to * 3) + at(index + 2);
+        Vector3 after = index + 2 < past.Count ? at(index + 2) : (to * 3) - (from * 3) + at(index - 1);
+        return from.CubicInterpolate(to, before, after, share);
+    }
+
+    private void Add(Vector3 hand, Vector3 way, float age, float along)
     {
         band.SurfaceSetUV(new Vector2(age, along));
-        band.SurfaceAddVertex(place);
+        band.SurfaceAddVertex(hand + (way * figure.WeaponLength * Mathf.Lerp(0.22f, 1.02f, along)));
     }
 }

@@ -106,7 +106,7 @@ internal sealed partial class DartMouth : Node3D, IFixture, IPeril
 
     private void Spit()
     {
-        if (world.Kit.Scenery.Make(world.Kit.Scenery.PathOf("DartBolt")) is not { } bolt || GlobalPosition.DistanceTo(world.Hero.GlobalPosition) > 40)
+        if (GlobalPosition.DistanceTo(world.Hero.GlobalPosition) > 40 || world.Kit.Scenery.Make(world.Kit.Scenery.PathOf("DartBolt")) is not { } bolt)
         {
             return;
         }

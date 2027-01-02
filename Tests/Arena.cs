@@ -54,6 +54,18 @@ internal sealed class Arena
         return foe;
     }
 
+    /// <summary>Puts a block of stone into the world.</summary>
+    /// <param name="top">The middle of its upper side.</param>
+    /// <param name="size">How large it is.</param>
+    /// <returns>The block.</returns>
+    public StaticBody3D Build(Vector3 top, Vector3 size)
+    {
+        StaticBody3D block = new() { CollisionLayer = 1, Position = top - new Vector3(0, size.Y * 0.5f, 0) };
+        block.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size } });
+        World.AddChild(block);
+        return block;
+    }
+
     /// <summary>Takes the world away.</summary>
     public void Close()
     {

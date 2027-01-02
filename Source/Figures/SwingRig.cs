@@ -15,7 +15,6 @@ internal sealed class SwingRig
         ["RightArm"] = ("RightUpperArm", "RightLowerArm", 0.052f, member => member.ArmGirth)
     };
 
-    private readonly (string Name, string From, string To)[] trunk = [("Waist", "Hips", "Chest"), ("Breast", "Chest", "Neck")];
     private readonly string[] avoided = ["Waist", "Breast", "LeftArm", "RightArm"];
     private readonly float hairRadius = 0.022f;
     private readonly float bustDepth = 0.032f;
@@ -113,7 +112,7 @@ internal sealed class SwingRig
         return swing;
     }
 
-    // The trunk is round to whatever swings around it, and much deeper than a slim back is, and arms that hang beside it lift the hair off. Hair that lies there has the back it was laid on instead: three slimmer capsules side by side that it just touches at rest.
+    // The trunk is round to whatever swings around it, and much deeper than a slim back is, and arms that hang beside it lift the hair off. Hair that lies there has the back it was laid on instead: three slimmer capsules side by side at the waist and a plane behind the chest, all of which it just touches at rest. Hair flung past the middle of something round and thin would come out in front of the neck.
     private void Rest(Skeleton3D skeleton, SpringBoneSimulator3D swing, List<List<string>> chains, float tall)
     {
         List<(int Index, List<Vector3> Joints)> lying = [.. chains
@@ -136,17 +135,25 @@ internal sealed class SwingRig
             }
         }
 
-        foreach ((string name, string from, string to) in trunk)
-        {
-            Vector3 start = skeleton.GetBoneGlobalRest(skeleton.FindBone(from)).Origin;
-            Vector3 end = skeleton.GetBoneGlobalRest(skeleton.FindBone(to)).Origin;
+        Vector3[] joints = [.. lying.SelectMany(chain => chain.Joints)];
+        Transform3D chest = skeleton.GetBoneGlobalRest(skeleton.FindBone("Chest"));
+        Vector3 start = skeleton.GetBoneGlobalRest(skeleton.FindBone("Hips")).Origin;
 
-            foreach (int side in new[] { -1, 0, 1 })
-            {
-                Vector3 aside = Vector3.Right * (side * 0.034f * tall);
-                float near = lying.SelectMany(chain => chain.Joints).Min(joint => joint.DistanceTo(Geometry3D.GetClosestPointToSegment(joint, start + aside, end + aside)));
-                Guard(skeleton, swing, $"{name}{side + 1}", from, to, Math.Clamp(near - hairRadius - 0.003f, 0.02f, 0.06f * tall), aside);
-            }
+        foreach (int side in new[] { -1, 0, 1 })
+        {
+            Vector3 aside = Vector3.Right * (side * 0.034f * tall);
+            float near = joints.Min(joint => joint.DistanceTo(Geometry3D.GetClosestPointToSegment(joint, start + aside, chest.Origin + aside)));
+            Guard(skeleton, swing, $"Waist{side + 1}", "Hips", "Chest", Math.Clamp(near - hairRadius - 0.003f, 0.02f, 0.06f * tall), aside);
+        }
+
+        Vector3 back = chest.Origin with { Z = joints.Max(joint => joint.Z) + hairRadius + 0.003f };
+        Quaternion behind = chest.Basis.GetRotationQuaternion().Inverse() * new Quaternion(Vector3.Up, Vector3.Forward);
+        swing.AddChild(new SpringBoneCollisionPlane3D() { Name = "Back", BoneName = "Chest", PositionOffset = chest.Basis.Inverse() * (back - chest.Origin), RotationOffset = behind });
+
+        foreach (int index in Enumerable.Range(0, chains.Count).Except(lying.Select(chain => chain.Index)))
+        {
+            swing.SetExcludeCollisionCount(index, 1);
+            swing.SetExcludeCollisionPath(index, 0, "Back");
         }
     }
 

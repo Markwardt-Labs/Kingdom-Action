@@ -21,6 +21,9 @@ internal sealed partial class HintPanel(GameKit kit, World world) : Control
     /// <summary>What is explained now, or null.</summary>
     public string? Explained => hint?.What;
 
+    /// <summary>Whether an explanation is still to be seen.</summary>
+    public bool IsSeen => hinted > 0;
+
     /// <summary>What can be done here, or null.</summary>
     public string? Offered => prompt?.What;
 
@@ -29,13 +32,17 @@ internal sealed partial class HintPanel(GameKit kit, World world) : Control
     /// <param name="keys">The actions they belong to.</param>
     public void Explain(string what, params StringName[] keys)
     {
-        if (kit.Settings.HasHints && hint?.What != what)
+        if (hint?.What != what)
         {
             hint = (keys, what);
             before = hint;
             hinted = 0;
             flash = 1;
-            kit.Sounds.Play(Noise.UiOpen, -8);
+
+            if (kit.Settings.HasHints)
+            {
+                kit.Sounds.Play(Noise.UiOpen, -8);
+            }
         }
     }
 
@@ -67,10 +74,16 @@ internal sealed partial class HintPanel(GameKit kit, World world) : Control
     {
         clock += delta;
         flash = MathF.Max(0, flash - (delta * 1.4f));
-        hinted = Mathf.MoveToward(hinted, IsOn && hint is not null ? 1 : 0, delta * 5);
+        hinted = Mathf.MoveToward(hinted, IsOn && kit.Settings.HasHints && hint is not null ? 1 : 0, delta * 5);
         prompted = Mathf.MoveToward(prompted, IsOn && prompt is not null ? 1 : 0, delta * 6);
         QueueRedraw();
     }
+
+    /// <summary>What is drawn for some actions: a stick that stands for several of them once, and a key that is to be pressed twice as often as that.</summary>
+    /// <param name="keys">The actions.</param>
+    /// <returns>The names on the caps, in turn.</returns>
+    public IEnumerable<string> Caps(params StringName[] keys)
+        => keys.Where((key, index) => !keys.Take(index).Any(other => other != key && CapOf(other) == CapOf(key))).Select(CapOf);
 
     /// <inheritdoc />
     public override void _Ready()
@@ -91,11 +104,14 @@ internal sealed partial class HintPanel(GameKit kit, World world) : Control
         }
     }
 
+    private string CapOf(StringName key)
+        => InputMap.HasAction(key) ? kit.Keys.Cap(key) : key.ToString();
+
     // Keys and what they do, on a dark strip that fades out at its ends.
     private void Row(Vector2 middle, StringName[] keys, string what, float tall, int size, float alpha, float glow)
     {
         float gap = tall * 0.2f;
-        string[] names = [.. keys.Select(key => InputMap.HasAction(key) ? kit.Keys.Cap(key) : key.ToString())];
+        string[] names = [.. Caps(keys)];
         float caps = names.Sum(name => cap.WidthOf(name, tall) + gap);
         float words = kit.Ui.Bold.GetStringSize(what, HorizontalAlignment.Left, -1, size).X;
         float wide = caps + (gap * 2) + words;

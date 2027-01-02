@@ -6,6 +6,12 @@ internal sealed class QuietSounds : ISounds
     /// <summary>Everything that would have been heard so far.</summary>
     public List<Noise> Heard { get; } = [];
 
+    /// <summary>The music that was asked for, in turn, and null for silence.</summary>
+    public List<Tune?> Asked { get; } = [];
+
+    /// <summary>How many worlds have been left.</summary>
+    public int Worlds { get; private set; }
+
     /// <inheritdoc />
     public Tune? Playing { get; private set; }
 
@@ -13,16 +19,26 @@ internal sealed class QuietSounds : ISounds
     public double MusicTime => 0;
 
     /// <inheritdoc />
+    public bool IsStill { get; set; }
+
+    /// <inheritdoc />
     public Node Node { get; } = new();
 
     /// <inheritdoc />
     public void Play(Tune? tune, float fade = 1.5f)
-        => Playing = tune;
+    {
+        Asked.Add(tune);
+        Playing = tune;
+    }
 
     /// <inheritdoc />
     public void Sting(Tune tune)
     {
     }
+
+    /// <inheritdoc />
+    public void Leave()
+        => Worlds++;
 
     /// <inheritdoc />
     public void Play(Noise noise, float volume = 0, float pitch = 1)
@@ -48,6 +64,11 @@ internal sealed class QuietSounds : ISounds
 
     /// <inheritdoc />
     public void ApplyLevels()
+    {
+    }
+
+    /// <inheritdoc />
+    public void Prepare()
     {
     }
 

@@ -17,11 +17,14 @@ internal sealed partial class SettingsPanel : SheetPanel
         {
             Button plate = kit.Bench.Plate(tab.ToString(), () => Open(tab), 200, 52);
             plate.ToggleMode = true;
+
+            // The cursor only frames a page's plate, so that it is not taken for the page that is open.
+            plate.AddThemeStyleboxOverride("focus", kit.Ui.Theme.GetStylebox("focus", "LineEdit"));
             head.AddChild(plate);
             tabs.Add(tab, plate);
         }
 
-        scroll = new ScrollContainer { CustomMinimumSize = new Vector2(850, 440), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
+        scroll = new ScrollContainer { CustomMinimumSize = new Vector2(850, 456), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
         Body.AddChild(scroll);
         MarginContainer inset = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         inset.AddThemeConstantOverride("margin_left", 24);
@@ -35,7 +38,7 @@ internal sealed partial class SettingsPanel : SheetPanel
         HBoxContainer foot = new() { Alignment = BoxContainer.AlignmentMode.Center };
         foot.AddThemeConstantOverride("separation", 20);
         Body.AddChild(foot);
-        foot.AddChild(kit.Bench.Plate("Usual settings", Restore, 280));
+        foot.AddChild(kit.Bench.Plate("Reset to defaults", Restore, 280));
         foot.AddChild(kit.Bench.Plate("Back", left));
         Open(SettingsTab.Game);
     }
@@ -105,6 +108,14 @@ internal sealed partial class SettingsPanel : SheetPanel
             return;
         }
 
+        // Whoever clicks on something else has changed their mind.
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } && (wanted.IsPad || !IsWaiting(GetViewport().GuiGetHoveredControl(), wanted)))
+        {
+            capture = null;
+            Fill();
+            return;
+        }
+
         // Nothing else gets to see what is pressed while a key is waited for.
         GetViewport().SetInputAsHandled();
 
@@ -156,9 +167,14 @@ internal sealed partial class SettingsPanel : SheetPanel
         ISettingsStore settings = Kit.Settings;
         Slider("Mouse camera speed", 0.2f, 3, settings.MouseSpeed, Percent, value => settings.MouseSpeed = value);
         Slider("Stick camera speed", 0.2f, 3, settings.StickSpeed, Percent, value => settings.StickSpeed = value);
-        Toggle("Turn the camera's up and down around", settings.IsLookInverted, value => settings.IsLookInverted = value);
+        Toggle("Invert camera up and down", settings.IsLookInverted, value => settings.IsLookInverted = value);
         Slider("Camera shake", 0, 1, settings.CameraShake, Percent, value => settings.CameraShake = value);
-        Pick("Words appear", ["Slowly", "Normally", "Quickly", "At once"], (int)settings.TextPace, index => settings.TextPace = (TextPace)index);
+        Slider("Gamepad vibration", 0, 1, settings.Vibration, Percent, value =>
+        {
+            settings.Vibration = value;
+            Kit.Keys.Rumble(value);
+        });
+        Pick("Text speed", ["Slow", "Normal", "Fast", "Instant"], (int)settings.TextPace, index => settings.TextPace = (TextPace)index);
         Toggle("Show hints", settings.HasHints, value => settings.HasHints = value);
         Toggle("Developer mode (story skipping)", settings.IsDeveloper, value => settings.IsDeveloper = value);
     }
@@ -168,19 +184,19 @@ internal sealed partial class SettingsPanel : SheetPanel
         ISettingsStore settings = Kit.Settings;
         string[] details = ["Low", "Medium", "High"];
         int[] scales = [50, 60, 75, 85, 100, 125, 150];
-        Pick("Window", ["In a window", "Fullscreen"], (int)settings.ScreenMode, index =>
+        Pick("Window", ["Windowed", "Fullscreen"], (int)settings.ScreenMode, index =>
         {
             settings.ScreenMode = (ScreenMode)index;
             Kit.Graphics.ApplyWindow();
         });
-        Toggle("Wait for the screen (vertical sync)", settings.IsVsync, value =>
+        Toggle("Vertical sync", settings.IsVsync, value =>
         {
             settings.IsVsync = value;
             Kit.Graphics.ApplyWindow();
         });
-        Pick("Sharpness of the picture", [.. scales.Select(scale => $"{scale} %")], Math.Max(0, Array.IndexOf(scales, settings.RenderScale)), index => Paint(() => settings.RenderScale = scales[index]));
+        Pick("Render scale", [.. scales.Select(scale => $"{scale} %")], Math.Max(0, Array.IndexOf(scales, settings.RenderScale)), index => Paint(() => settings.RenderScale = scales[index]));
         Pick("Shadows", details, (int)settings.Shadows, index => Paint(() => settings.Shadows = (Detail)index));
-        Pick("Glow, haze and soft shading", details, (int)settings.Effect, index => Paint(() => settings.Effect = (Detail)index));
+        Pick("Effects", details, (int)settings.Effect, index => Paint(() => settings.Effect = (Detail)index));
         Slider("Field of view", 45, 80, settings.FieldOfView, value => $"{value:0}", value => settings.FieldOfView = value, 1);
         Slider("Brightness", 0.7f, 1.5f, settings.Brightness, Percent, value => Paint(() => settings.Brightness = value));
     }
@@ -188,9 +204,9 @@ internal sealed partial class SettingsPanel : SheetPanel
     private void Sound()
     {
         ISettingsStore settings = Kit.Settings;
-        Slider("Everything", 0, 1, settings.Master, Percent, value => Hear(() => settings.Master = value));
+        Slider("Master volume", 0, 1, settings.Master, Percent, value => Hear(() => settings.Master = value));
         Slider("Music", 0, 1, settings.Music, Percent, value => Hear(() => settings.Music = value));
-        Slider("Sounds", 0, 1, settings.Effects, Percent, value => Hear(() => settings.Effects = value));
+        Slider("Sound effects", 0, 1, settings.Effects, Percent, value => Hear(() => settings.Effects = value));
     }
 
     private void Controls()
@@ -282,6 +298,8 @@ internal sealed partial class SettingsPanel : SheetPanel
             Kit.Sounds.Play(Noise.UiMove);
         };
         slider.FocusEntered += () => Kit.Sounds.Play(Noise.UiMove);
+        slider.MouseEntered += () => slider.GrabFocus();
+        Mark(row, slider);
         row.AddChild(slider);
         row.AddChild(value);
     }
@@ -293,7 +311,17 @@ internal sealed partial class SettingsPanel : SheetPanel
     private void Pick(string text, string[] choices, int now, Action<int> set)
     {
         HBoxContainer row = Row(text);
-        row.AddChild(new Chooser(Kit.Bench, choices, now, set) { CustomMinimumSize = new Vector2(392, 44) });
+        Chooser chooser = new(Kit.Bench, choices, now, set) { CustomMinimumSize = new Vector2(392, 44) };
+        Mark(row, chooser);
+        row.AddChild(chooser);
+    }
+
+    // A slider alone hardly shows that the cursor is on it.
+    private void Mark(HBoxContainer row, Control part)
+    {
+        Label name = row.GetChild<Label>(0);
+        part.FocusEntered += () => name.AddThemeColorOverride("font_color", Kit.Ui.Ember);
+        part.FocusExited += () => name.AddThemeColorOverride("font_color", Kit.Ui.Bone);
     }
 
     private void Cell(Container row, Rebindable what, bool isPad)
@@ -310,6 +338,9 @@ internal sealed partial class SettingsPanel : SheetPanel
         row.AddChild(button);
         cells.Add((button, what, isPad));
     }
+
+    private bool IsWaiting(Control? plate, (StringName Action, bool IsPad) wanted)
+        => cells.Any(cell => cell.Button == plate && cell.What.Action == wanted.Action && cell.IsPad == wanted.IsPad);
 
     // Writes on every plate what its action is on now.
     private void Fill()

@@ -20,11 +20,16 @@ internal sealed partial class Chooser : Control
             bench.Sounds.Play(Noise.UiMove);
             QueueRedraw();
         };
-        FocusExited += QueueRedraw;
+        FocusExited += () =>
+        {
+            push.Forget();
+            QueueRedraw();
+        };
         MouseEntered += () => GrabFocus();
     }
 
     private readonly Workbench bench;
+    private readonly StickPush push = new();
     private readonly IReadOnlyList<string> choices;
     private readonly Action<int> set;
     private int chosen;
@@ -32,6 +37,12 @@ internal sealed partial class Chooser : Control
     /// <inheritdoc />
     public override void _GuiInput(InputEvent @event)
     {
+        if (push.IsHeld(@event))
+        {
+            AcceptEvent();
+            return;
+        }
+
         int way = @event switch
         {
             _ when @event.IsActionPressed("ui_right", true) || @event.IsActionPressed("ui_accept") => 1,

@@ -29,15 +29,21 @@ internal sealed class Bubble
         Leading = TextSize * 1.18f;
         Vector2 margin = shape == BubbleShape.Remark ? new Vector2(20, 14) : new Vector2(30, 20);
         float wide = MathF.Max(Lines.Max(flow.WidthOf), shape == BubbleShape.Remark ? 120 : 90);
-        Size = new Vector2(wide, (Lines.Count * Leading) - (TextSize * 0.1f)) + (margin * 2);
+
+        // The plate with the name lies within the bubble, or a long name would leave the picture beside a short word.
+        int plate = shape == BubbleShape.Remark ? 15 : 21;
+        float named = shape == BubbleShape.Thought ? 0 : ui.Title.GetStringSize(name, HorizontalAlignment.Left, -1, plate).X + (plate * 1.4f) + 40;
+        Size = new Vector2(MathF.Max(wide + (margin.X * 2), named), (Lines.Count * Leading) - (TextSize * 0.1f) + (margin.Y * 2));
         Inset = margin;
         rest = 0.9f + (length * (shape == BubbleShape.Remark ? 0.034f : 0.045f));
     }
 
     private readonly float speed;
     private readonly int length;
+    private readonly float breath = 48;
     private float rest;
     private float voiced;
+    private float said;
 
     /// <summary>Who says it.</summary>
     public Actor Who { get; }
@@ -78,6 +84,9 @@ internal sealed class Bubble
     /// <summary>Whether all of it is written.</summary>
     public bool IsWritten => Shown >= length;
 
+    /// <summary>Whether all of it has been said, which takes longer than writing it where it is written at once.</summary>
+    public bool IsSaid => IsOver || said >= length;
+
     /// <summary>Whether it has been read, or gone on from.</summary>
     public bool IsOver { get; private set; }
 
@@ -97,6 +106,7 @@ internal sealed class Bubble
         else
         {
             Shown = length;
+            said = length;
         }
     }
 
@@ -116,10 +126,12 @@ internal sealed class Bubble
             return;
         }
 
+        said += MathF.Min(speed, breath) * delta;
+
         if (!IsWritten)
         {
             Shown = MathF.Min(length, Shown + (speed * delta));
-            HasVoice = Shown - voiced >= 3.5f;
+            HasVoice = Shown - voiced >= MathF.Max(3.5f, speed / 14); // Faster than this it is a rattle.
             voiced = HasVoice ? Shown : voiced;
         }
         else

@@ -13,6 +13,7 @@ internal sealed class ShaftBeat : IBeat
     public void Prepare(Stage stage)
     {
         stage.Kit.Sounds.Play(Tune.Escape);
+        new RebornBeat().Abandon(stage);
         stage.Dressing.Life.IsQuaking = true;
     }
 
@@ -24,8 +25,8 @@ internal sealed class ShaftBeat : IBeat
         stage.Title(Point);
         await stage.Reach(place => place.Z > -308);
         stage.Muse("It goes straight up. Of course it does.");
-        await stage.Teach("Jump. Hold it to jump higher", () => hero.GlobalPosition.Y > -33.6f, 14, keys.Jump);
-        _ = stage.Teach("Jump at a ledge to grab it, then push toward it to climb", () => hero.State == HeroState.Climb, 18, keys.Jump, keys.MoveForward);
+        await stage.Teach("Jump. Hold it to jump higher", () => hero.GlobalPosition.Y > -33.6f, float.PositiveInfinity, keys.Jump);
+        _ = stage.Teach("Jump at a ledge to grab it, then push toward it to climb", () => hero.State == HeroState.Climb || hero.GlobalPosition.Y > -24.8f, float.PositiveInfinity, keys.Jump, keys.MoveForward);
         await stage.Reach(place => place.Y > -24.8f);
         stage.Dressing.Life.Quake(1.3f);
         stage.Muse("Please don't collapse until I'm out of here!");

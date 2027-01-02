@@ -22,10 +22,11 @@ internal sealed class DawnBeat : IBeat
         world.Seen = null;
         world.Refresh();
         stage.Put(hero, new Vector3(0, 0, 11), Compass.South);
+        hero.Figure.Arm(true);
         stage.Dressing.Life.Quake(1.7f);
         stage.Look(new Vector3(0, 6, 0), hero);
         stage.Film(new Shot(new Vector3(3.6f, 1.2f, 17.4f), new Vector3(0, 4.6f, 0)) { Blend = 0, To = new Vector3(3.2f, 1.5f, 18.6f), Seconds = 6, Fov = 58 });
-        Rockfall gate = world.Add(new Rockfall(world, new Transform3D(Basis.Identity, new Vector3(0, 0, 0.6f)), new Vector3(8.4f, 7.4f, 4), 17));
+        Rockfall gate = stage.Dressing.Gate;
 
         // The mountain closes behind him.
         if (stage.IsSkipping)
@@ -38,9 +39,12 @@ internal sealed class DawnBeat : IBeat
         }
 
         await stage.Until(() => gate.IsShut);
+
+        // Whoever skips the scene while the rocks still fall must not run back in under them.
+        gate.Shut();
         stage.Dressing.Life.IsQuaking = false;
         await stage.Wait(1.5f);
-        stage.Look(new Vector3(0, 0, 40), hero);
+        stage.Put(hero, hero.GlobalPosition, Compass.South);
         stage.Film(new Shot(new Vector3(-1.5f, 2, 7.2f), new Vector3(0, 1.6f, 14)) { To = new Vector3(-1.2f, 2.3f, 6.6f), AtEnd = new Vector3(0, 2.2f, 26), Seconds = 9, Fov = 48 });
         await stage.Wait(3);
         await stage.Say(hero, "It's morning. I didn't think I'd live to see it.", Mood.Calm);

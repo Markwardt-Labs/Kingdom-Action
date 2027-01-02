@@ -41,6 +41,7 @@ def make(source, aim):
     p.own_expressions = {"Wink": {"eye-left-closure": 1.12, "mouth-corner-puller": 0.7}}
     p.eye_bones()
     p.weapon_bones()
+    p.bust_ball = 0.066
     dressed(p)
     top(p)
     skirt(p)

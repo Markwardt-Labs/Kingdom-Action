@@ -15,7 +15,9 @@ internal sealed class CampaignTests(Node testScene) : TestClass(testScene)
         rules.Clean("D'Arcy-Hale").ShouldBe("D'Arcy-Hale");
         rules.Clean("[b]Ed\n{0}").ShouldBe("bEd0");
         rules.Clean("Ünal").ShouldBe("Ünal");
+        rules.Clean("กิตติ").ShouldBe("กิตติ");
         rules.Clean(" \t ").ShouldBeEmpty();
+        rules.Clean("Al\uFFFEden\uFDD0").ShouldBe("Alden");
         rules.Clean(new string('a', 60)).Length.ShouldBe(rules.LongestName);
     }
 
@@ -47,6 +49,16 @@ internal sealed class CampaignTests(Node testScene) : TestClass(testScene)
         read.Difficulty.ShouldBe(Difficulty.Knight);
         read.Seconds.ShouldBe(0);
         read.Falls.ShouldBe(0);
+    }
+
+    /// <summary>Safe points are written as numbers, and the names of older campaigns are still read.</summary>
+    [Test]
+    public void WritesSafePointsAsNumbers()
+    {
+        text.Write(new Campaign { Name = "Alden", Look = new HeroLook(), Point = StoryPoint.Shaft }).ShouldContain("\"point\": 114");
+        text.Read("{\"name\":\"Alden\",\"look\":{},\"point\":\"holdingTheLine\"}", rules)!.Point.ShouldBe(StoryPoint.HoldingTheLine);
+        text.Read("{\"name\":\"Alden\",\"look\":{},\"point\":900}", rules)!.Point.ShouldBe(StoryPoint.Camp);
+        text.Read("{\"name\":\"Alden\",\"look\":{},\"point\":\"city\"}", rules).ShouldBeNull();
     }
 
     /// <summary>What is no campaign is none.</summary>

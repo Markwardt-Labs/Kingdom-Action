@@ -57,7 +57,7 @@ void fragment() {
 	color = mix(color, color * vec3(0.30, 0.25, 0.24), sooty * 0.75);
 	color = mix(color, vec3(0.012, 0.010, 0.010), smoothstep(0.45, 0.85, burnt + rough_paint.g * 0.35 - 0.15));
 	float ember = smoothstep(0.62, 0.80, burnt * (0.25 + 1.05 * rough_paint.b)) * is_roof;
-	ALBEDO = color;
+	ALBEDO = color * mix(vec3(0.34, 0.37, 0.52), vec3(1.0), morning);      // by night only the fires show what color it has
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.25;
 	EMISSION = color * 1.3 * firelight(state.g, max(at.y - 46.0, 0.0), own.a * 20.0 + at.x * 0.2)

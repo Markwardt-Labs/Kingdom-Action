@@ -9,9 +9,21 @@ internal sealed partial class NotePanel(GameKit kit) : Control
     private float titled = -1;
     private float saved = -1;
     private float clock;
+    private bool isKept = true;
 
-    /// <summary>Whether anything may be shown. What is to be told waits until then.</summary>
+    /// <summary>Whether anything may be shown. What has hardly been told when it ends is told again from the beginning afterwards.</summary>
     public bool IsOn { get; set; } = true;
+
+    /// <summary>The name that is being shown, or null.</summary>
+    public string? Shown => titled >= 0 ? title : null;
+
+    /// <summary>Where the name is shown, or null if there is none.</summary>
+    public Rect2? Place => Shown is null || !IsOn ? null : new Rect2(new Vector2((Size.X - Wide) * 0.5f, (Size.Y * 0.2f) - 52), new Vector2(Wide, 88));
+
+    /// <summary>What is told about the saving of the game, or null.</summary>
+    public string? Told => saved < 0 ? null : isKept ? "Game saved" : "Could not save. Is the disk full?";
+
+    private float Wide => kit.Ui.Title.GetStringSize(title, HorizontalAlignment.Left, -1, 58).X + 20;
 
     /// <summary>Names a place.</summary>
     /// <param name="name">Its name.</param>
@@ -21,9 +33,13 @@ internal sealed partial class NotePanel(GameKit kit) : Control
         titled = 0;
     }
 
-    /// <summary>Tells that the game has been saved.</summary>
-    public void Save()
-        => saved = 0;
+    /// <summary>Tells that the game has been saved, or that it could not be.</summary>
+    /// <param name="isKept">Whether it has been saved.</param>
+    public void Save(bool isKept)
+    {
+        saved = 0;
+        this.isKept = isKept;
+    }
 
     /// <summary>Lets time pass.</summary>
     /// <param name="delta">The seconds.</param>
@@ -34,6 +50,7 @@ internal sealed partial class NotePanel(GameKit kit) : Control
 
         if (!IsOn)
         {
+            titled = titled > 0.7f ? -1 : MathF.Min(titled, 0);
             return;
         }
 
@@ -69,10 +86,10 @@ internal sealed partial class NotePanel(GameKit kit) : Control
             DrawPolygon([point - new Vector2(8, 0), point - new Vector2(0, 8), point + new Vector2(8, 0), point + new Vector2(0, 8)], [line]);
         }
 
-        if (saved >= 0)
+        if (Told is { } told)
         {
             float alpha = Math.Clamp(MathF.Min(saved * 4, (3 - saved) * 1.6f), 0, 1);
-            Vector2 at = new(Size.X - 188, 44);
+            Vector2 at = new(Size.X - kit.Ui.Text.GetStringSize(told, HorizontalAlignment.Left, -1, 23).X - 76, 44);
 
             // A small flame, since fires are where the game is saved later on.
             for (int layer = 0; layer < 2; layer++)
@@ -83,7 +100,7 @@ internal sealed partial class NotePanel(GameKit kit) : Control
                 DrawPolygon([at + new Vector2(-size * 0.62f, size * 0.55f), at + new Vector2(-size * 0.5f, -size * 0.25f), at + new Vector2(bend, -size * 1.35f), at + new Vector2(size * 0.5f, -size * 0.25f), at + new Vector2(size * 0.62f, size * 0.55f), at + new Vector2(0, size)], [color with { A = alpha }]);
             }
 
-            kit.Ui.Write(this, kit.Ui.Text, at + new Vector2(24, 8), "Game saved", 23, kit.Ui.Bone with { A = alpha });
+            kit.Ui.Write(this, kit.Ui.Text, at + new Vector2(24, 8), told, 23, kit.Ui.Bone with { A = alpha });
         }
     }
 }

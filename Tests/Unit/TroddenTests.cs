@@ -36,4 +36,21 @@ internal sealed class TroddenTests(Node testScene) : TestClass(testScene)
         way.Begin(new Vector3(0, 0, 10), Vector3.Forward);
         way.Behind(4).Place.ShouldBe(new Vector3(0, 0, 14));
     }
+
+    /// <summary>The place behind somebody who goes evenly goes on as evenly, so that whoever follows does not hurry and wait in turns.</summary>
+    [Test]
+    public void LeadsEvenly()
+    {
+        Trodden way = new();
+        way.Begin(Vector3.Zero, Vector3.Right);
+        float before = way.Behind(2).Place.X;
+
+        for (int step = 1; step < 200; step++)
+        {
+            way.Add(new Vector3(step * 0.03f, 0, 0));
+            float now = way.Behind(2).Place.X;
+            (now - before).ShouldBe(0.03f, 0.005f);
+            before = now;
+        }
+    }
 }

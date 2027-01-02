@@ -23,8 +23,11 @@ internal sealed partial class BarsPanel(GameKit kit) : Control
     /// <summary>What is told now, one line after the other, or nothing.</summary>
     public IReadOnlyList<string> Told => caption;
 
-    /// <summary>How tall each of them is now.</summary>
-    public float Tall => Size.Y * 0.105f * share * share * (3 - (2 * share));
+    /// <summary>How far they have closed, from zero to one.</summary>
+    public float Share => share * share * (3 - (2 * share));
+
+    /// <summary>How tall each of them is now. A wide window needs less of them, or none, for the same picture.</summary>
+    public float Tall => Size.Y * Math.Clamp((1 - (Size.X / Size.Y * 0.79f * 9 / 16)) * 0.5f, 0, 0.105f) * Share;
 
     /// <summary>Lets the way to leave the scene be seen for a while.</summary>
     public void Remind()
@@ -73,14 +76,22 @@ internal sealed partial class BarsPanel(GameKit kit) : Control
 
         DrawRect(new Rect2(0, 0, Size.X, Tall), Colors.Black);
         DrawRect(new Rect2(0, Size.Y - Tall, Size.X, Tall), Colors.Black);
-        float heard = Math.Clamp(told * 2, 0, 1) * Math.Clamp(left * 2.5f, 0, 1) * share;
+        float heard = caption.Count == 0 ? 0 : Math.Clamp(told * 2, 0, 1) * Math.Clamp(left * 2.5f, 0, 1) * share;
+        float alpha = Math.Clamp(note * 2.5f, 0, 1) * share;
+        float foot = MathF.Max(Tall, Size.Y * 0.105f);
+
+        // Where the bar has no room for words, they stand on the picture itself.
+        if (Tall < foot * 0.95f)
+        {
+            Color dark = Colors.Black with { A = MathF.Max(heard, alpha) * 0.8f };
+            Color clear = Colors.Transparent;
+            DrawPolygon([new(0, Size.Y - (foot * 1.8f)), new(Size.X, Size.Y - (foot * 1.8f)), new(Size.X, Size.Y - Tall), new(0, Size.Y - Tall)], [clear, clear, dark, dark]);
+        }
 
         for (int line = 0; line < caption.Count; line++)
         {
-            kit.Ui.Write(this, kit.Ui.Bold, new Vector2(0, Size.Y - (Tall * 0.5f) + ((line - ((caption.Count - 1) * 0.5f)) * 36) + 10), caption[line], 28, kit.Ui.Bone with { A = heard }, HorizontalAlignment.Center, Size.X);
+            kit.Ui.Write(this, kit.Ui.Bold, new Vector2(0, Size.Y - (foot * 0.5f) + ((line - ((caption.Count - 1) * 0.5f)) * 36) + 10), caption[line], 28, kit.Ui.Bone with { A = heard }, HorizontalAlignment.Center, Size.X);
         }
-
-        float alpha = Math.Clamp(note * 2.5f, 0, 1) * share;
 
         if (alpha <= 0)
         {
@@ -92,7 +103,7 @@ internal sealed partial class BarsPanel(GameKit kit) : Control
         float tall = 30;
         float words = kit.Ui.Text.GetStringSize(what, HorizontalAlignment.Left, -1, 21).X;
         float wide = cap.WidthOf(key, tall) + 10 + words;
-        Vector2 at = new(Size.X - wide - 40, Size.Y - (Tall * 0.5f) - (tall * 0.5f));
+        Vector2 at = new(Size.X - wide - 40, Size.Y - (foot * 0.5f) - (tall * 0.5f));
         float key1 = cap.Draw(this, at, key, tall, kit.Keys.IsPad, alpha);
         kit.Ui.Write(this, kit.Ui.Text, at + new Vector2(key1 + 10, 22), what, 21, kit.Ui.Bone with { A = alpha });
 

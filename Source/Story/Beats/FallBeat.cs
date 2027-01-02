@@ -153,11 +153,11 @@ internal sealed class FallBeat : IBeat
         await stage.Say(hob, "There were thirty of us when we left Highcrown, ser. Now there's six. I counted twice, in case I got it wrong.", Mood.Sad);
         Film(stage, wat, 0.4f, 2.1f);
         await stage.Say(wat, "We lost eight at the ford and nine on Gallow Bridge. Then seven more in the pass.", Mood.Grim);
-        stage.Film(new Shot(hearth + new Vector3(-0.2f, 1.65f, -0.7f), hearth + new Vector3(-1.0f, 1.45f, 2.75f)) { To = hearth + new Vector3(-0.25f, 1.65f, -0.5f), Seconds = 9, Fov = 40 });
+        stage.Film(new Shot(hearth + new Vector3(-0.2f, 1.65f, -0.7f), hearth + new Vector3(-0.45f, 1.45f, 2.75f)) { To = hearth + new Vector3(-0.25f, 1.65f, -0.5f), Seconds = 9, Fov = 38 });
         await stage.Say(tam, "Piers was still alive when the rocks came down. I could hear him calling for us.", Mood.Sad);
         await stage.Say(jory, "Tam. Don't.", Mood.Sad);
         Film(stage, fenn, -0.2f, 2.3f);
-        await stage.Say(fenn, "It's all right, Jory. Let him talk. When we get home, I'll tell the king every one of their names myself.");
+        await stage.Say(fenn, "It's all right, Jory. Let him talk. When we get home, I'll tell the king every one of their names myself.", Mood.Calm);
 
         // What he says of one of them is seen with both of them in the picture, so that the name gets a face.
         stage.Look(wat.GlobalPosition, fenn);
@@ -165,7 +165,7 @@ internal sealed class FallBeat : IBeat
         Pair(stage, fenn, wat);
         await stage.Say(fenn, "Wat, I saw you carry Jory across that river. You had an arrow in your leg the whole way.", Mood.Happy);
         Film(stage, wat, 0.4f, 2.1f);
-        await stage.Say(wat, "It was only a small arrow, ser.");
+        await stage.Say(wat, "It was only a small arrow, ser.", Mood.Calm);
         stage.Look(hob.GlobalPosition, fenn);
         stage.Look(fenn.GlobalPosition, hob);
 
@@ -178,10 +178,10 @@ internal sealed class FallBeat : IBeat
 
         stage.Look(seat, fenn);
         stage.Film(new Shot(new Vector3(-4, 2.2f, 27), new Vector3(0, 3.6f, 0)) { To = new Vector3(-1.5f, 1.8f, 19), AtEnd = new Vector3(0, 4.4f, 0), Seconds = 10, Fov = 50 });
-        await stage.Say(fenn, "Now, here's why we came. That up there is the Founder's Vault. It's a temple, as old as the city, and nobody has been inside for hundreds of years.");
+        await stage.Say(fenn, "Now, here's why we came. That up there is the Founder's Vault. It's a temple, as old as the city, and nobody has been inside for hundreds of years.", Mood.Calm);
         Film(stage, fenn, 0.1f, 2.4f);
         await stage.Say(fenn, "There's a relic at the bottom of it, something very powerful. We're going to find it and bring it back to the king.");
-        Film(stage, hero, -0.1f, 2.2f, 1.05f);
+        Film(stage, hero, -0.1f, 2.2f, 1.15f);
         await stage.Say(hero, "What does it do, ser?");
         Film(stage, fenn, -0.15f, 2.2f);
         await stage.Say(fenn, "Honestly? I don't know. The king's books say it can win a war, and right now that's good enough for me.");
@@ -216,7 +216,8 @@ internal sealed class FallBeat : IBeat
             side = -side;
         }
 
-        Vector3 at = middle + new Vector3(0, 1.4f, 0);
+        // Nearer to the one who talks, or somebody beside the other would stand half in the picture.
+        Vector3 at = one.GlobalPosition.Lerp(other.GlobalPosition, 0.27f) + new Vector3(0, 1.72f, 0);
         Vector3 from = at + (side * MathF.Max(3.4f, between.Length() * 1.1f)) + new Vector3(0, 0.45f, 0);
         stage.Film(new Shot(from, at) { To = from - (side * 0.2f), Seconds = 8, Fov = 42 });
     }

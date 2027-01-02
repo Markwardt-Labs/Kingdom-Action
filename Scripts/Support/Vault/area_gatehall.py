@@ -130,4 +130,5 @@ def chandelier_chain(x, z, y):
 def stair(a):
     """Between the doorway of this hall and the one of the hall of carvings."""
     a.add("Stone", steps(5.0, 24, 0.5, 0.25, 33, side=0.15).rot(180).move(0, 0, -22))
+    a.add("Stone", sill(5.0, -21.57, -22.03, 36))
     descent(a, (0, -0.45, -22.9), 0, 5.0, 10.2, 5.1, (7.13, 1.2), 1.75, 35, rail=1.05)

@@ -24,6 +24,10 @@ internal interface IFigureStore
     /// <param name="look">What the player has chosen for the hero, or null.</param>
     /// <returns>The body, which belongs to whoever asked for it.</returns>
     Figure Make(CastId who, HeroLook? look = null);
+
+    /// <summary>Lets go of the models of everybody else, which take up much of the memory of the graphics card.</summary>
+    /// <param name="who">Who is still needed.</param>
+    void Keep(params CastId[] who);
 }
 
 /// <inheritdoc cref="IFigureStore" />
@@ -35,64 +39,24 @@ internal sealed class FigureStore(ICastBook cast, IPalette palette) : IFigureSto
     private readonly ClipBook clips = new();
     private readonly SwingRig swing = new();
     private readonly FigureShaders shaders = new(palette);
-    private readonly Dictionary<string, PackedScene> scenes = [];
+    private readonly SceneLoader loader = new();
     private readonly Dictionary<string, Dictionary<string, ClipReel>> reels = [];
-    private readonly HashSet<string> ordered = [];
-    private readonly HashSet<string> done = [];
+    private readonly Dictionary<string, Dictionary<(string Slow, string? Fast), float[]>> paces = [];
 
     /// <inheritdoc />
     public IReadOnlyList<CastMember> Present => field ??= [.. cast.All.Where(member => ResourceLoader.Exists(member.Path))];
 
     /// <inheritdoc />
     public void Order(params CastId[] who)
-    {
-        foreach (string path in who.Select(id => cast[id].Path).Append(commonPath))
-        {
-            if (!scenes.ContainsKey(path) && ResourceLoader.Exists(path) && ordered.Add(path))
-            {
-                ResourceLoader.LoadThreadedRequest(path, "PackedScene", true);
-            }
-        }
-    }
+        => who.Select(id => cast[id].Path).Append(commonPath).ToList().ForEach(loader.Order);
 
     /// <inheritdoc />
     public float Progress()
-    {
-        if (ordered.Count == 0)
-        {
-            return 1;
-        }
-
-        float sum = 0;
-
-        foreach (string path in ordered)
-        {
-            if (done.Contains(path) || scenes.ContainsKey(path))
-            {
-                sum++;
-                continue;
-            }
-
-            Godot.Collections.Array share = [];
-            ResourceLoader.ThreadLoadStatus status = ResourceLoader.LoadThreadedGetStatus(path, share);
-
-            if (status == ResourceLoader.ThreadLoadStatus.InProgress)
-            {
-                sum += share.Count > 0 ? share[0].AsSingle() * 0.95f : 0;
-            }
-            else
-            {
-                done.Add(path);
-                sum++;
-            }
-        }
-
-        return sum / ordered.Count;
-    }
+        => loader.Progress();
 
     /// <inheritdoc />
     public bool IsReady(CastId who)
-        => new[] { cast[who].Path, commonPath }.All(path => scenes.ContainsKey(path) || !ResourceLoader.Exists(path) || (ordered.Contains(path) && ResourceLoader.LoadThreadedGetStatus(path) != ResourceLoader.ThreadLoadStatus.InProgress));
+        => loader.IsReady(cast[who].Path) && loader.IsReady(commonPath);
 
     /// <inheritdoc />
     public Figure Make(CastId who, HeroLook? look = null)
@@ -101,7 +65,7 @@ internal sealed class FigureStore(ICastBook cast, IPalette palette) : IFigureSto
 
         // Somebody whose model is missing is played by the soldier, so that the story goes on.
         string path = ResourceLoader.Exists(member.Path) ? member.Path : cast[CastId.Soldier].Path;
-        Node3D body = Scene(path).Instantiate<Node3D>();
+        Node3D body = loader.Get(path)!.Instantiate<Node3D>();
         Dictionary<string, ClipReel> own = Reels(path, body);
         Dictionary<string, ClipReel> known = member.Id == CastId.Tiger ? [] : new(Reels(commonPath, null));
 
@@ -110,7 +74,13 @@ internal sealed class FigureStore(ICastBook cast, IPalette palette) : IFigureSto
             known[name] = reel;
         }
 
-        Figure figure = new(member, body, known, [.. own.Keys], shaders, swing);
+        if (!paces.TryGetValue(path, out Dictionary<(string Slow, string? Fast), float[]>? steps))
+        {
+            steps = [];
+            paces.Add(path, steps);
+        }
+
+        Figure figure = new(member, body, known, [.. own.Keys], steps, shaders, swing);
 
         if (look is not null && member.IsHero)
         {
@@ -120,15 +90,16 @@ internal sealed class FigureStore(ICastBook cast, IPalette palette) : IFigureSto
         return figure;
     }
 
-    private PackedScene Scene(string path)
+    /// <inheritdoc />
+    public void Keep(params CastId[] who)
     {
-        if (!scenes.TryGetValue(path, out PackedScene? scene))
-        {
-            scene = ordered.Contains(path) ? (PackedScene)ResourceLoader.LoadThreadedGet(path) : ResourceLoader.Load<PackedScene>(path);
-            scenes.Add(path, scene);
-        }
+        string[] kept = [.. who.Select(id => cast[id].Path)];
 
-        return scene;
+        foreach (CastMember member in cast.All.Where(member => !kept.Contains(member.Path) && loader.Drop(member.Path)))
+        {
+            reels.Remove(member.Path);
+            shaders.Drop(member);
+        }
     }
 
     private Dictionary<string, ClipReel> Reels(string path, Node? model)
@@ -139,7 +110,7 @@ internal sealed class FigureStore(ICastBook cast, IPalette palette) : IFigureSto
         }
 
         Dictionary<string, ClipReel> read = [];
-        Node? body = model ?? (ResourceLoader.Exists(path) ? Scene(path).Instantiate() : null);
+        Node? body = model ?? loader.Get(path)?.Instantiate();
 
         if (body?.FindChildren("*", nameof(AnimationPlayer), true, false).OfType<AnimationPlayer>().FirstOrDefault() is { } player)
         {
