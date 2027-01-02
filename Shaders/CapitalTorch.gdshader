@@ -3,6 +3,7 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, skip_vertex_transform;
 
+global uniform float world_time;
 uniform bool flies = false;
 uniform float unit = 1.0;                                     // as in CapitalCommon
 
@@ -15,14 +16,14 @@ vec3 flight(mat4 place, float higher, float t) {
 void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
 	float size = length(MODEL_MATRIX[0].xyz);
-	strength = 0.75 + 0.25 * sin(TIME * 9.0 + INSTANCE_CUSTOM.a * 50.0);
+	strength = 0.75 + 0.25 * sin(world_time * 9.0 + INSTANCE_CUSTOM.a * 50.0);
 
 	vec3 way = normalize(CAMERA_POSITION_WORLD - at);
 	vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), way));
 	float wide = size;
 
 	if (flies) {
-		float t = fract(TIME * 0.11 + INSTANCE_CUSTOM.a) * 1.9 - INSTANCE_CUSTOM.y * 0.13;
+		float t = fract(world_time * 0.11 + INSTANCE_CUSTOM.a) * 1.9 - INSTANCE_CUSTOM.y * 0.13;
 		strength *= step(0.0, t) * step(t, 1.0) * mix(0.95, 0.03, sqrt(INSTANCE_CUSTOM.y));
 		size = mix(3.8, 1.9, INSTANCE_CUSTOM.y) * unit;
 		// Twice as long as the gap to the next piece of the tail, so that the bright cores meet and it is one streak and no string of pearls.
@@ -33,7 +34,7 @@ void vertex() {
 		wide = size + length(across) * 2.0;
 		right = normalize(across + cross(vec3(0.0, 1.0, 0.0), way) * 0.001);
 	} else {
-		at.y += 0.1 * unit * sin(TIME * 5.0 + INSTANCE_CUSTOM.a * 40.0);
+		at.y += 0.1 * unit * sin(world_time * 5.0 + INSTANCE_CUSTOM.a * 40.0);
 	}
 
 	at += right * (UV.x - 0.5) * wide + cross(way, right) * (UV.y - 0.5) * size;

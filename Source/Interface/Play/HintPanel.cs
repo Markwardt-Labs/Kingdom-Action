@@ -12,6 +12,7 @@ internal sealed partial class HintPanel(GameKit kit, World world) : Control
     private (Vector3 Place, string What)? promptBefore;
     private float hinted;
     private float prompted;
+    private float raised;
     private float clock;
     private float flash;
 
@@ -26,6 +27,13 @@ internal sealed partial class HintPanel(GameKit kit, World world) : Control
 
     /// <summary>What can be done here, or null.</summary>
     public string? Offered => prompt?.What;
+
+    /// <summary>Where it says what can be done here, or null when that is not in the picture. It stands at the thing itself, but above the hero where he is before it.</summary>
+    public Rect2? Seat { get; private set; }
+
+    private float PromptTall => 34 * kit.Settings.TextSize;
+
+    private int PromptSize => SizeOf(23);
 
     /// <summary>Explains something.</summary>
     /// <param name="what">What the keys do.</param>
@@ -75,6 +83,7 @@ internal sealed partial class HintPanel(GameKit kit, World world) : Control
         clock += delta;
         flash = MathF.Max(0, flash - (delta * 1.4f));
         hinted = Mathf.MoveToward(hinted, IsOn && kit.Settings.HasHints && hint is not null ? 1 : 0, delta * 5);
+        Place(prompted > 0 ? 1 - MathF.Exp(-10 * delta) : 1);
         prompted = Mathf.MoveToward(prompted, IsOn && prompt is not null ? 1 : 0, delta * 6);
         QueueRedraw();
     }
@@ -94,15 +103,53 @@ internal sealed partial class HintPanel(GameKit kit, World world) : Control
     {
         if (hinted > 0 && before is { } explained)
         {
-            Row(new Vector2(Size.X * 0.5f, Size.Y - 128 + ((1 - hinted) * 16)), explained.Keys, explained.What, 40, 27, hinted, 0.35f + (flash * 0.5f));
+            Row(new Vector2(Size.X * 0.5f, Size.Y - 128 + ((1 - hinted) * 16)), explained.Keys, explained.What, 40 * kit.Settings.TextSize, SizeOf(27), hinted, 0.35f + (flash * 0.5f));
         }
 
-        if (prompted > 0 && promptBefore is { } offered && !world.Camera.IsPositionBehind(offered.Place))
+        if (prompted > 0 && promptBefore is { } offered && Seat is { } seat)
         {
-            Vector2 at = world.Camera.UnprojectPosition(offered.Place).Clamp(new Vector2(160, 110), Size - new Vector2(160, 170));
-            Row(at + new Vector2(0, MathF.Sin(clock * 3) * 3), [kit.Keys.Act], offered.What, 34, 23, prompted, 0.35f);
+            Row(seat.GetCenter() + new Vector2(0, MathF.Sin(clock * 3) * 3), [kit.Keys.Act], offered.What, PromptTall, PromptSize, prompted, 0.35f);
         }
     }
+
+    // Goes a share of the way to where the offer is to stand now, so that it does not jump when he steps before the thing.
+    private void Place(float share)
+    {
+        Camera3D lens = world.Camera;
+
+        if (promptBefore is not { } offered || lens.IsPositionBehind(offered.Place))
+        {
+            Seat = null;
+            return;
+        }
+
+        Vector2 at = lens.UnprojectPosition(offered.Place).Clamp(new Vector2(160, 110), Size - new Vector2(160, 170));
+        Vector2 size = new(WidthOf([.. Caps(kit.Keys.Act)], offered.What, PromptTall, PromptSize) + 20, HeightOf(PromptTall));
+        Hero hero = world.Hero;
+        float over = 0;
+
+        if (!lens.IsPositionBehind(hero.GlobalPosition) && !lens.IsPositionBehind(hero.Figure.HeadPlace))
+        {
+            Vector2 feet = lens.UnprojectPosition(hero.GlobalPosition);
+            Vector2 crown = lens.UnprojectPosition(hero.Figure.HeadPlace + new Vector3(0, hero.Figure.Height * 0.14f, 0));
+            float wide = MathF.Abs(feet.Y - crown.Y) * 0.4f;
+            Rect2 body = new(crown.X - (wide * 0.5f), crown.Y, wide, MathF.Max(feet.Y - crown.Y, 1));
+            over = body.Intersects(new Rect2(at - (size * 0.5f), size)) ? at.Y + (size.Y * 0.5f) + 8 - crown.Y : 0;
+        }
+
+        raised = Mathf.Lerp(raised, over, share);
+        at.Y = MathF.Max(at.Y - raised, 110);
+        Seat = new Rect2(at - (size * 0.5f), size);
+    }
+
+    private int SizeOf(float letters)
+        => (int)MathF.Round(letters * kit.Settings.TextSize);
+
+    private float HeightOf(float tall)
+        => tall + 26;
+
+    private float WidthOf(string[] names, string what, float tall, int size)
+        => names.Sum(name => cap.WidthOf(name, tall) + (tall * 0.2f)) + (tall * 0.4f) + kit.Ui.Bold.GetStringSize(what, HorizontalAlignment.Left, -1, size).X;
 
     private string CapOf(StringName key)
         => InputMap.HasAction(key) ? kit.Keys.Cap(key) : key.ToString();
@@ -112,10 +159,8 @@ internal sealed partial class HintPanel(GameKit kit, World world) : Control
     {
         float gap = tall * 0.2f;
         string[] names = [.. Caps(keys)];
-        float caps = names.Sum(name => cap.WidthOf(name, tall) + gap);
-        float words = kit.Ui.Bold.GetStringSize(what, HorizontalAlignment.Left, -1, size).X;
-        float wide = caps + (gap * 2) + words;
-        float half = (tall * 0.5f) + 13;
+        float wide = WidthOf(names, what, tall, size);
+        float half = HeightOf(tall) * 0.5f;
         Color dark = new(0.03f, 0.015f, 0.02f, 0.8f * alpha);
         Color none = dark with { A = 0 };
         Color ember = kit.Ui.Ember with { A = glow * alpha };

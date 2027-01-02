@@ -16,7 +16,7 @@ void vertex() {
 	own = INSTANCE_CUSTOM;
 
 	if (turns) {
-		float a = TIME * own.x + own.a * 6.28;
+		float a = world_time * own.x + own.a * 6.28;
 		mat2 spin = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
 		VERTEX.xy = spin * VERTEX.xy;
 		NORMAL.xy = spin * NORMAL.xy;
@@ -61,7 +61,7 @@ void fragment() {
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.25;
 	EMISSION = color * 1.3 * firelight(state.g, max(at.y - 46.0, 0.0), own.a * 20.0 + at.x * 0.2)
-		+ vec3(1.0, 0.40, 0.09) * lit * 1.5 + vec3(1.0, 0.17, 0.02) * ember * (0.55 + sin(TIME * 4.0 + own.a * 40.0) * 0.2)
+		+ vec3(1.0, 0.40, 0.09) * lit * 1.5 + vec3(1.0, 0.17, 0.02) * ember * (0.55 + sin(world_time * 4.0 + own.a * 40.0) * 0.2)
 		+ color * is_glow * 5.0;
 	FOG = haze(world, CAMERA_POSITION_WORLD);
 }

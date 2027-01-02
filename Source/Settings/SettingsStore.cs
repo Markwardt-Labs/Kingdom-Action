@@ -33,6 +33,9 @@ internal interface ISettingsStore
     /// <summary>How fast talk is written out.</summary>
     TextPace TextPace { get; set; }
 
+    /// <summary>How large talk, told text and hints are written while playing, where one is the usual size.</summary>
+    float TextSize { get; set; }
+
     /// <summary>Whether the controls are explained as the story goes.</summary>
     bool HasHints { get; set; }
 
@@ -87,6 +90,7 @@ internal sealed class SettingsStore : ISettingsStore
         Vibration = Within(file, "vibration", Vibration, 0, 1);
         Bindings = file.GetValue(section, "bindings", Bindings).AsString();
         TextPace = Choice(file, "text_pace", TextPace);
+        TextSize = Within(file, "text_size", TextSize, 1, 1.5f);
         HasHints = Flag(file, "hints", HasHints);
         ScreenMode = Choice(file, "screen_mode", ScreenMode);
         IsVsync = Flag(file, "vsync", IsVsync);
@@ -130,6 +134,9 @@ internal sealed class SettingsStore : ISettingsStore
 
     /// <inheritdoc />
     public TextPace TextPace { get; set; }
+
+    /// <inheritdoc />
+    public float TextSize { get; set; }
 
     /// <inheritdoc />
     public bool HasHints { get; set; }
@@ -176,6 +183,7 @@ internal sealed class SettingsStore : ISettingsStore
         file.SetValue(section, "vibration", Vibration);
         file.SetValue(section, "bindings", Bindings);
         file.SetValue(section, "text_pace", (int)TextPace);
+        file.SetValue(section, "text_size", TextSize);
         file.SetValue(section, "hints", HasHints);
         file.SetValue(section, "screen_mode", (int)ScreenMode);
         file.SetValue(section, "vsync", IsVsync);

@@ -41,6 +41,38 @@ internal sealed class GaitTests(Node testScene) : TestClass(testScene)
         (await Slide(foe, 4)).ShouldBeLessThan(1.1f);
     }
 
+    /// <summary>Minions of one kind who come in together neither stand nor march in step.</summary>
+    [Test]
+    public async Task MarchesOutOfStep()
+    {
+        arena = new Arena(TestScene, house, true);
+        Foe[] foes = [.. Enumerable.Range(0, 5).Select(index => arena.World.Bring(arena.World.Kinds[CastId.Rusher], new Vector3((index - 2) * 1.5f, 0, -20), Compass.South))];
+        await arena.Pass(1);
+        (await Spread("Chest")).ShouldBeGreaterThan(0.008f);
+
+        foreach (Foe foe in foes)
+        {
+            foe.Send(foe.GlobalPosition + new Vector3(0, 0, 7), 1.6f);
+        }
+
+        await arena.Pass(1);
+        (await Spread("LeftFoot")).ShouldBeGreaterThan(0.15f);
+
+        // How far apart the same bone is in all of them, at most.
+        async Task<float> Spread(string bone)
+        {
+            float most = 0;
+            double end = arena.World.Clock.Now + 1.5;
+            await arena.Until(() =>
+            {
+                Vector3[] places = [.. foes.Select(foe => foe.Figure.Joint(bone).Origin - foe.GlobalPosition)];
+                most = MathF.Max(most, places.Max(place => place.DistanceTo(places[0])));
+                return arena.World.Clock.Now >= end;
+            }, 20);
+            return most;
+        }
+    }
+
     /// <summary>The feet of whoever is stopped by a wall do not jump from a run into a walk.</summary>
     [Test]
     public async Task ComesToRestAtAWall()

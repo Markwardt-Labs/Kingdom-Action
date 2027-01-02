@@ -59,6 +59,23 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A hero who stands right at a border is near enough to throw at, but whoever is behind it comes past him all the same.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task ComesPastTheHeroAtTheBorder()
+    {
+        arena = new Arena(TestScene, house, true);
+        World world = arena.World;
+        Fence fence = world.Add(new Fence(new Vector3(0, 0, -11.4f), new Vector3(16, 6, 0.6f)));
+        world.Hero.IsKept = true;
+        arena.Pilot.Held = new Intent { Move = Vector3.Forward };
+        (await arena.Until(() => fence.Stops(world.Hero), 3)).ShouldBeTrue();
+        Foe foe = world.Bring(world.Kinds[CastId.Thrower], world.Hero.GlobalPosition + new Vector3(0, 0, -3), Compass.South);
+        foe.Wake(world.Hero, false);
+        (await arena.Until(() => foe.GlobalPosition.DistanceTo(world.Hero.GlobalPosition) < 1.8f, 2)).ShouldBeTrue($"{foe.GlobalPosition}");
+        (await arena.Until(() => !world.IsBarred(foe.Middle, world.Hero.Middle), 10)).ShouldBeTrue($"{foe.GlobalPosition}");
+    }
+
     /// <summary>A shield stops light blows from the front and falls to a heavy one, and whoever reels takes twice as much.</summary>
     [Test]
     public void BreaksShieldsWithHeavyBlows()
@@ -184,6 +201,109 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         comrade.IsFighting = true;
         await arena.Pass(2.5f);
         comrade.Ahead.Dot(comrade.WayTo(foe.GlobalPosition).Normalized()).ShouldBeGreaterThan(0.9f);
+    }
+
+    /// <summary>Comrades who wait for the hero do not stand in each other, nor in him.</summary>
+    [Test]
+    public async Task GivesEachOtherRoom()
+    {
+        arena = new Arena(TestScene, house, false);
+        Hero hero = arena.World.Hero;
+        Vector3 place = hero.GlobalPosition;
+        Comrade[] squad = [.. new[] { (CastId.Wat, 0.5f, 0.7f), (CastId.Tam, -0.4f, 0.8f), (CastId.Jory, 0, 1.5f) }.Select(each => arena.World.Bring(each.Item1, place + new Vector3(each.Item2, 0, each.Item3), Compass.North))];
+
+        for (int index = 0; index < squad.Length; index++)
+        {
+            squad[index].Place = new Vector2(2 + index, index % 2 == 0 ? -0.75f : 0.75f);
+        }
+
+        await arena.Pass(5);
+        Actor[] all = [hero, .. squad];
+
+        foreach ((Actor one, Actor other) in all.SelectMany((one, index) => all[(index + 1)..].Select(other => (one, other))))
+        {
+            one.WayTo(other.GlobalPosition).Length().ShouldBeGreaterThan(1, $"{one.Name}, {other.Name}");
+        }
+
+        squad.ShouldAllBe(comrade => comrade.Pace < 0.1f);
+        hero.GlobalPosition.DistanceTo(place).ShouldBeLessThan(0.2f);
+    }
+
+    /// <summary>Whoever is ahead of the hero when he sets out runs on with him, and not back past him to the place behind him.</summary>
+    [Test]
+    public async Task RunsOnWithTheHero()
+    {
+        arena = new Arena(TestScene, house, false);
+        Hero hero = arena.World.Hero;
+        hero.Put(new Vector3(0, 0, -5), Compass.North);
+        Comrade comrade = arena.World.Bring(CastId.Tam, new Vector3(0.8f, 0, -7), Compass.South);
+        comrade.Place = new Vector2(2, 0.75f);
+        await arena.Pass(0.3f);
+        arena.Pilot.Held = new Intent { Move = Vector3.Forward };
+        float back = 0;
+        (await arena.Until(() =>
+        {
+            back = MathF.Max(back, comrade.Drive.Z);
+            return hero.GlobalPosition.Z < comrade.GlobalPosition.Z - 1.5f;
+        }, 4)).ShouldBeTrue();
+        back.ShouldBeLessThan(0.5f);
+        arena.Pilot.Held = new Intent();
+        await arena.Pass(2);
+        comrade.WayTo(hero.GlobalPosition).Length().ShouldBeInRange(1, 4);
+    }
+
+    /// <summary>In a fight the hero, the squad and the minions keep their eyes on each other. Whoever has noticed nobody yet looks at nobody, and nobody stares through a wall.</summary>
+    [Test]
+    public async Task KeepsAnEyeOnTheEnemy()
+    {
+        arena = new Arena(TestScene, house, true);
+        Hero hero = arena.World.Hero;
+        Foe foe = arena.Face(CastId.Rusher, 5);
+        foe.IsSpared = true;
+        Comrade comrade = arena.World.Bring(CastId.Fenn, hero.GlobalPosition + new Vector3(2, 0, 0), Compass.North);
+        comrade.IsFighting = true;
+        hero.IsAlert = true;
+        await arena.Pass(1);
+        foe.Figure.Watched.ShouldBeNull();
+        hero.Figure.Watched.ShouldBeNull();
+        foe.Wake(hero, false);
+        await arena.Pass(1);
+        IsWatching(foe, hero).ShouldBeTrue();
+        IsWatching(hero, foe).ShouldBeTrue();
+        IsWatching(comrade, foe).ShouldBeTrue();
+        StaticBody3D wall = arena.Build(hero.GlobalPosition + (hero.Ahead * 2) + new Vector3(0, 6, 0), new Vector3(14, 8, 0.4f));
+        (await arena.Until(() => foe.Figure.Watched is null && hero.Figure.Watched is null, 1.5f)).ShouldBeTrue();
+        arena.World.RemoveChild(wall);
+        wall.QueueFree();
+    }
+
+    /// <summary>He watches whoever he strikes at or is locked on to, and nobody who has left the world.</summary>
+    [Test]
+    public async Task WatchesWhomeverHeIsLockedOnTo()
+    {
+        arena = new Arena(TestScene, house, true);
+        Hero hero = arena.World.Hero;
+        Foe near = arena.World.Bring(arena.World.Kinds[CastId.Rusher], hero.GlobalPosition + new Vector3(3.5f, 0, -3.5f), Compass.South);
+        Foe far = arena.Face(CastId.Rusher, 8);
+        near.IsTame = true;
+        arena.World.Camera.Settle(Compass.North);
+        await arena.Pass(0.3f);
+        arena.World.Camera.ToggleLock();
+        Foe locked = arena.World.Camera.Target.ShouldBeOfType<Foe>();
+        (await arena.Until(() => IsWatching(hero, locked), 2)).ShouldBeTrue();
+        arena.World.Camera.ToggleLock();
+        near.Wake(hero, false);
+        far.Wake(hero, false);
+        hero.IsAlert = true;
+        (await arena.Until(() => IsWatching(hero, near), 2)).ShouldBeTrue();
+        far.Put(hero.GlobalPosition + (hero.Ahead * 1.6f), Compass.South);
+        arena.Pilot.Tap(new Intent { Light = true });
+        (await arena.Until(() => far.Health < far.MaxHealth, 2)).ShouldBeTrue();
+        (await arena.Until(() => IsWatching(hero, far), 0.2f)).ShouldBeTrue();
+        arena.World.Dismiss(near);
+        arena.World.Dismiss(far);
+        await arena.Pass(0.1f);
+        hero.Figure.Watched.ShouldBeNull();
     }
 
     /// <summary>What the story lets somebody do is seen in the same picture, and not only in the one after.</summary>
@@ -1101,4 +1221,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         foe.Wake(arena.World.Hero, false);
         foe.Suffer(new Hit(arena.World.Hero, 10, way, 1)).ShouldBe(HitResult.Blocked);
     }
+
+    private bool IsWatching(Actor who, Actor whom)
+        => who.Figure.Watched is { } place && place.DistanceTo(whom.Figure.HeadPlace) < 0.3f;
 }

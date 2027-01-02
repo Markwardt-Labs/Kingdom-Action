@@ -36,7 +36,8 @@ internal sealed class CampaignText
                 Difficulty = Enum.IsDefined(read.Difficulty) ? read.Difficulty : Difficulty.Knight,
                 Point = Enum.IsDefined(read.Point) ? read.Point : Enum.GetValues<StoryPoint>().LastOrDefault(point => point <= read.Point),
                 Seconds = double.IsFinite(read.Seconds) ? Math.Max(read.Seconds, 0) : 0,
-                Falls = Math.Max(read.Falls, 0)
+                Falls = Math.Max(read.Falls, 0),
+                Turn = Math.Clamp(read.Turn, 0, int.MaxValue)
             };
         }
         catch (JsonException)

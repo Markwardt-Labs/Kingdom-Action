@@ -51,8 +51,7 @@ void fragment() {
 
 	// Strands run along the tangent; the painted grain tilts them a little, which breaks the shine up.
 	strand = normalize(TANGENT + NORMAL * (grain - 0.35) * 0.5);
-	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = rim_glow * edge * rim * bared + flare(ALBEDO, dot(NORMAL, VIEW)) + ember.rgb * glow * 6.0;
+	EMISSION = outline(ALBEDO, NORMAL, VIEW, INV_VIEW_MATRIX) * bared + flare(ALBEDO, dot(NORMAL, VIEW)) + ember.rgb * glow * 6.0;
 }
 
 #include "CharacterLighting.gdshaderinc"

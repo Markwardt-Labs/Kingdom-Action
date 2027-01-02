@@ -26,8 +26,13 @@ internal sealed partial class BarsPanel(GameKit kit) : Control
     /// <summary>How far they have closed, from zero to one.</summary>
     public float Share => share * share * (3 - (2 * share));
 
+    /// <summary>How the told text is broken into lines. Two of them always have room in the lower bar.</summary>
+    public TextFlow Flow => new(kit.Ui.Bold, TextSize, 1100 + ((TextSize - 28) * 22));
+
     /// <summary>How tall each of them is now. A wide window needs less of them, or none, for the same picture.</summary>
     public float Tall => Size.Y * Math.Clamp((1 - (Size.X / Size.Y * 0.79f * 9 / 16)) * 0.5f, 0, 0.105f) * Share;
+
+    private int TextSize => (int)MathF.Round(28 * MathF.Min(kit.Settings.TextSize, 1.3f));
 
     /// <summary>Lets the way to leave the scene be seen for a while.</summary>
     public void Remind()
@@ -90,7 +95,7 @@ internal sealed partial class BarsPanel(GameKit kit) : Control
 
         for (int line = 0; line < caption.Count; line++)
         {
-            kit.Ui.Write(this, kit.Ui.Bold, new Vector2(0, Size.Y - (foot * 0.5f) + ((line - ((caption.Count - 1) * 0.5f)) * 36) + 10), caption[line], 28, kit.Ui.Bone with { A = heard }, HorizontalAlignment.Center, Size.X);
+            kit.Ui.Write(this, kit.Ui.Bold, new Vector2(0, Size.Y - (foot * 0.5f) + ((line - ((caption.Count - 1) * 0.5f)) * TextSize * 1.29f) + (TextSize * 0.36f)), caption[line], TextSize, kit.Ui.Bone with { A = heard }, HorizontalAlignment.Center, Size.X);
         }
 
         if (alpha <= 0)
@@ -104,6 +109,13 @@ internal sealed partial class BarsPanel(GameKit kit) : Control
         float words = kit.Ui.Text.GetStringSize(what, HorizontalAlignment.Left, -1, 21).X;
         float wide = cap.WidthOf(key, tall) + 10 + words;
         Vector2 at = new(Size.X - wide - 40, Size.Y - (foot * 0.5f) - (tall * 0.5f));
+
+        // Long lines reach as far as this, and it goes above them.
+        if (heard > 0 && (Size.X + caption.Max(Flow.WidthOf)) * 0.5f > at.X - 20)
+        {
+            at.Y = Size.Y - foot - tall - 16;
+        }
+
         float key1 = cap.Draw(this, at, key, tall, kit.Keys.IsPad, alpha);
         kit.Ui.Write(this, kit.Ui.Text, at + new Vector2(key1 + 10, 22), what, 21, kit.Ui.Bone with { A = alpha });
 

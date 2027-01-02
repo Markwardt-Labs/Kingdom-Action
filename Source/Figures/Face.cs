@@ -58,6 +58,9 @@ internal sealed class Face
     /// <summary>Whether the mouth moves in talk.</summary>
     public bool IsTalking { get; set; }
 
+    /// <summary>Whether the words are shouted, which shows over whatever else the face shows, unless it shows pain or sleep.</summary>
+    public bool IsShouting { get; set; }
+
     /// <summary>How fast the face changes, where one is as people do.</summary>
     public float Haste { get; set; } = 1;
 
@@ -86,11 +89,12 @@ internal sealed class Face
         speech = Mathf.MoveToward(speech, IsTalking ? 1 : 0, delta * 8);
         float syllable = speech * MathF.Max(0, (0.55f * MathF.Sin(clock * 21)) + (0.35f * MathF.Sin((clock * 13.3f) + 1.3f)) + 0.12f);
         float round = speech * MathF.Max(0, MathF.Sin((clock * 7.7f) + 0.6f)) * 0.45f;
-        (string Shape, float Share)[] mood = moods[Mood];
+        Mood felt = IsShouting && Mood is not (Mood.Hurt or Mood.Asleep) ? Mood.Roaring : Mood;
+        (string Shape, float Share)[] mood = moods[felt];
 
         foreach ((string shape, List<(MeshInstance3D Mesh, int Shape)> places) in shapes)
         {
-            float goal = Mood == Mood.Calm ? resting[shape] : resting[shape] * 0.3f;
+            float goal = felt == Mood.Calm ? resting[shape] : resting[shape] * 0.3f;
 
             foreach ((string part, float share) in mood)
             {
@@ -100,7 +104,7 @@ internal sealed class Face
             now[shape] = Mathf.Lerp(now[shape], goal, 1 - MathF.Exp(-9 * Haste * delta));
             float value = shape switch
             {
-                "Blink" => MathF.Max(now[shape], Mood == Mood.Roaring ? 0 : MathF.Sin(MathF.PI * blink)),
+                "Blink" => MathF.Max(now[shape], felt == Mood.Roaring ? 0 : MathF.Sin(MathF.PI * blink)),
                 // A shout is not one wide mouth, but closes between its words.
                 "Open" => MathF.Max(now[shape] * (1 - (speech * 0.65f * (1 - MathF.Min(1, syllable * 1.4f)))), syllable * 0.55f),
                 "Round" => MathF.Max(now[shape], round),

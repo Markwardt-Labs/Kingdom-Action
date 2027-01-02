@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
+global uniform float world_time;
 uniform sampler2D noise_texture : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform vec4 body : source_color = vec4(0.16, 0.05, 0.30, 1.0);
 uniform vec4 violet : source_color = vec4(0.62, 0.20, 1.0, 1.0);
@@ -48,14 +49,14 @@ float vein(vec3 p) {
 
 void fragment() {
 	vec3 eye = normalize(local - local_eye);
-	float beat = 1.0 + pulse * sin(TIME * 1.9) * (0.6 + 0.4 * sin(TIME * 0.7));
+	float beat = 1.0 + pulse * sin(world_time * 1.9) * (0.6 + 0.4 * sin(world_time * 0.7));
 	vec3 light = vec3(0.0);
 	float line = 0.0;
 	for (int i = 0; i < 3; i++) {
 		vec3 p = local + eye * float(i) * 0.035;                 // deeper layers slide under the surface
 		float v = vein(p * vein_scale * (1.0 + float(i) * 0.35) + float(i) * 3.7);
 		float glow = exp(-v * (34.0 - float(i) * 7.0)) * (1.0 - float(i) * 0.25);
-		float shift = texture(noise_texture, p.xy * 1.4 + p.z + TIME * 0.03).r;
+		float shift = texture(noise_texture, p.xy * 1.4 + p.z + world_time * 0.03).r;
 		light += mix(violet.rgb, cyan.rgb, smoothstep(0.35, 0.65, shift + float(i) * 0.12 - 0.1)) * glow;
 		line = max(line, glow);
 	}

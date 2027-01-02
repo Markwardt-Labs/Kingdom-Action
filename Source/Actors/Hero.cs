@@ -59,6 +59,8 @@ internal sealed partial class Hero : Actor
     private Vector3 pull;
     private float numb;
     private float comboRest;
+    private Actor? rival;
+    private float chooseIn;
 
     /// <summary>He strikes at something.</summary>
     public event Action<Blow>? Struck;
@@ -109,6 +111,9 @@ internal sealed partial class Hero : Actor
     protected override string Calm => IsAlert && Figure.Motion.Knows("Ready") ? "Ready" : "Idle";
 
     /// <inheritdoc />
+    protected override Actor? Rival => state is HeroState.Acting or HeroState.Hang or HeroState.Climb or HeroState.Dead ? null : World.Camera.Target ?? rival;
+
+    /// <inheritdoc />
     protected override bool IsOnFeet => state is HeroState.Attack or HeroState.Block or HeroState.Hurt;
 
     /// <inheritdoc />
@@ -151,6 +156,11 @@ internal sealed partial class Hero : Actor
             StandOrFall();
         }
     }
+
+    /// <summary>Looks at somebody no longer, because they have left the world.</summary>
+    /// <param name="who">Who has left.</param>
+    public void Forget(Actor who)
+        => rival = rival == who ? null : rival;
 
     /// <summary>Heals him.</summary>
     /// <param name="by">How much.</param>
@@ -347,8 +357,8 @@ internal sealed partial class Hero : Actor
         }
 
         Ease(step);
-        Figure.Motion.TakeDrift();
-        Figure.Advance(step);
+        Choose(step);
+        Show(step);
         trail.Advance(step);
     }
 
@@ -366,6 +376,19 @@ internal sealed partial class Hero : Actor
         if (next is HeroState.Free or HeroState.Acting)
         {
             Figure.Face.Mood = IsAlert ? Mood.Grim : Mood.Calm;
+        }
+    }
+
+    // He watches whoever is the nearest before him, and does not look to and fro between two who are about as near.
+    private void Choose(float step)
+    {
+        chooseIn -= step;
+
+        if (chooseIn <= 0 || rival is { IsAlive: false })
+        {
+            chooseIn = 0.4f;
+            rival = !IsAlert ? null : World.Foes.Where(foe => foe.IsAlive && foe.State != FoeState.Idle && WayTo(foe.GlobalPosition).Length() < 11 && WayTo(foe.GlobalPosition).Dot(Ahead) > 0)
+                .MinBy(foe => WayTo(foe.GlobalPosition).Length() + (WayTo(foe.GlobalPosition).AngleTo(Ahead) * 2) - (foe == rival ? 1.5f : 0));
         }
     }
 
@@ -526,6 +549,7 @@ internal sealed partial class Hero : Actor
         {
             Vector3 way = WayTo(foe.GlobalPosition);
             aim = way.Normalized();
+            (rival, chooseIn) = (foe, 1);
             strideLeft = Math.Clamp(way.Length() - (blow.Reach * 0.62f), 0, blow.Stride);
         }
 

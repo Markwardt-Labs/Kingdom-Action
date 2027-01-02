@@ -15,12 +15,15 @@ internal sealed partial class Comrade : Actor
     private Blow? blow;
     private BoneAttachment3D? keg;
     private Foe? aim;
+    private Foe? spared;
     private bool hasStruck;
     private int struck;
     private float rest;
     private float hurtFor;
     private float blockFor;
     private bool isDown;
+    private bool isStepping;
+    private float roomIn;
 
     /// <summary>How far behind the hero they keep, and how far to the side, while they follow him.</summary>
     public Vector2? Place { get; set; }
@@ -62,6 +65,9 @@ internal sealed partial class Comrade : Actor
     protected override string Calm => World.Hero.IsAlert && Figure.Motion.Knows("Ready") ? "Ready" : "Idle";
 
     /// <inheritdoc />
+    protected override Actor? Rival => IsActing || !IsFighting ? null : aim is { IsAlive: true } ? aim : spared;
+
+    /// <inheritdoc />
     protected override bool IsOnFeet => !isDown && !IsActing;
 
     /// <inheritdoc />
@@ -87,6 +93,7 @@ internal sealed partial class Comrade : Actor
     {
         Foe = Foe == who ? null : Foe;
         aim = aim == who ? null : aim;
+        spared = spared == who ? null : spared;
     }
 
     /// <summary>Falls for good.</summary>
@@ -141,9 +148,8 @@ internal sealed partial class Comrade : Actor
         }
         else if (IsActing)
         {
-            Drive = Drive.MoveToward(Vector3.Zero, step * 20);
             Attend(step);
-            Stride(step, Stance ?? Calm);
+            Stand(step);
         }
         else if (blow is not null)
         {
@@ -164,8 +170,7 @@ internal sealed partial class Comrade : Actor
         }
 
         Move(step);
-        Figure.Motion.TakeDrift();
-        Figure.Advance(step);
+        Show(step);
     }
 
     // Whoever is nearest, but not somebody whom most of the others are at already.
@@ -247,32 +252,85 @@ internal sealed partial class Comrade : Actor
     {
         if (Place is not { } place)
         {
-            Drive = Drive.MoveToward(Vector3.Zero, step * 20);
-
             // Nobody turns his back to the one that is left to the hero.
-            if (IsFighting && World.Foes.Where(foe => foe.IsAlive && foe.IsSpared).MinBy(foe => WayTo(foe.GlobalPosition).Length()) is { } spared)
+            spared = IsFighting ? World.Foes.Where(foe => foe.IsAlive && foe.IsSpared).MinBy(foe => WayTo(foe.GlobalPosition).Length()) : null;
+
+            if (spared is not null)
             {
                 TurnTo(WayTo(spared.GlobalPosition), step, 5);
             }
 
-            Stride(step, Stance ?? Calm);
+            Stand(step);
             return;
         }
 
+        Hero hero = World.Hero;
+
         // Whoever has lost him altogether is there again as soon as nobody looks.
-        if (GlobalPosition.DistanceTo(World.Hero.GlobalPosition) > 17 && !World.Camera.IsPositionInFrustum(Middle) && World.Hero.IsOnFloor())
+        if (GlobalPosition.DistanceTo(hero.GlobalPosition) > 17 && !World.Camera.IsPositionInFrustum(Middle) && hero.IsOnFloor())
         {
-            Put(World.Path.Behind(place.X + 5).Place + new Vector3(0, 0.1f, 0), World.Hero.Yaw);
+            Put(World.Path.Behind(place.X + 5).Place + new Vector3(0, 0.1f, 0), hero.Yaw);
         }
 
         (Vector3 goal, Vector3 along) = World.Path.Behind(place.X);
         goal += new Vector3(along.Z, 0, -along.X) * place.Y;
         Vector3 way = Guide.Toward(goal, step);
         float far = Guide.Left;
-        bool isGoing = far > (Drive.Length() > 0.3f ? 0.3f : 1);
-        float speed = isGoing ? Math.Clamp(far * 3.2f, 1.3f, World.Hero.JogSpeed * 1.15f) : 0;
-        Drive = Drive.MoveToward(way * speed, step * 18);
-        TurnTo(isGoing ? way : WayTo(World.Hero.GlobalPosition), step, isGoing ? 8 : 3);
-        Stride(step, Stance ?? Calm);
+        float pace = hero.Drive.Length();
+        bool isLevel = MathF.Abs(hero.GlobalPosition.Y - GlobalPosition.Y) < 1.5f;
+        bool isNear = isLevel && WayTo(hero.GlobalPosition).Length() < place.X + 1.5f;
+
+        // Whoever is in front of his place runs on with the hero until he has got past, and does not run back for it.
+        if (pace > 0.3f && isNear && hero.Drive.Dot(goal - GlobalPosition) < pace * -0.3f)
+        {
+            isStepping = false;
+            Vector3 course = hero.Drive / pace;
+            Drive = Drive.MoveToward(World.HasGround(GlobalPosition + (course * 0.8f), 1.3f) ? course * pace * 0.6f : Vector3.Zero, step * 18);
+            TurnTo(course, step, 8);
+            Stride(step, Stance ?? Calm);
+            return;
+        }
+
+        // Nobody who stands around him already sets out to stand elsewhere, as long as he stays where he is.
+        if (Drive.Length() > 0.3f && !isStepping ? far > 0.3f : far > 1 && (pace > 0.3f || !isNear))
+        {
+            isStepping = false;
+            Drive = Drive.MoveToward(way * Math.Clamp(far * 3.2f, 1.3f, hero.JogSpeed * 1.15f), step * 18);
+            TurnTo(way, step, 8);
+            Stride(step, Stance ?? Calm);
+            return;
+        }
+
+        TurnTo(WayTo(hero.GlobalPosition), step, 3);
+        Stand(step);
+    }
+
+    // Whoever stands too close to somebody while the player is free steps back without turning away. Where there is no room for it they stay for a while.
+    private void Stand(float step)
+    {
+        roomIn = isStepping && Drive.Length() > 0.8f && Pace < 0.2f ? 3 : roomIn - step;
+        Vector3 off = Vector3.Zero;
+
+        if (roomIn <= 0 && Stance is null && !World.Hero.IsAlert && World.Hero.State != HeroState.Acting)
+        {
+            float room = isStepping ? 1.4f : 1.05f;
+
+            foreach (Actor other in World.Friends.Where(other => other != this && other.IsAlive && other.GlobalPosition.DistanceTo(GlobalPosition) < room))
+            {
+                off -= WayTo(other.GlobalPosition).Normalized();
+            }
+        }
+
+        isStepping = off.Length() > 0.1f && World.HasGround(GlobalPosition + (off.Normalized() * 0.6f), 0.6f);
+        Drive = Drive.MoveToward(isStepping ? off.Normalized() * 0.9f : Vector3.Zero, step * (isStepping ? 6 : 20));
+
+        if (isStepping && Drive.Length() > 0.3f)
+        {
+            Tread(step, "Walk", MathF.Min(Drive.Length(), Pace + 0.6f), false, true, 0.2f);
+        }
+        else
+        {
+            Stride(step, Stance ?? Calm);
+        }
     }
 }

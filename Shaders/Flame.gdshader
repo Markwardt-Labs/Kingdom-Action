@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode blend_add, unshaded, depth_draw_never, shadows_disabled, cull_disabled, fog_disabled;
 
 // A flame that always faces the camera, painted out of rising noise.
+global uniform float world_time;
 uniform vec3 core : source_color = vec3(1.0, 0.78, 0.36);
 uniform vec3 body : source_color = vec3(1.0, 0.3, 0.03);
 uniform vec3 tail : source_color = vec3(0.65, 0.06, 0.01);
@@ -45,7 +46,7 @@ void vertex() {
 void fragment() {
 	float x = (UV.x - 0.5) * 2.0;
 	float y = 1.0 - UV.y;
-	float t = TIME * speed + seed * 17.0;
+	float t = world_time * speed + seed * 17.0;
 	float slow = noise(vec2(x * 1.4 + seed * 9.0, y * 1.6 - t * 1.5));
 	float fast = noise(vec2(x * 3.6 - seed * 5.0, y * 3.4 - t * 3.1));
 	float lick = (slow - 0.5) * 1.1 + (fast - 0.5) * 0.5;

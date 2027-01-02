@@ -41,12 +41,9 @@ internal sealed class CampaignStore : ICampaignStore
     public int Count => 4;
 
     /// <inheritdoc />
-    public int? Latest => Enumerable.Range(0, Count)
-        .Select(slot => (Slot: slot, Campaign: Read(slot)))
-        .Where(entry => entry.Campaign is not null)
-        .OrderByDescending(entry => entry.Campaign!.Saved)
-        .Select(entry => (int?)entry.Slot)
-        .FirstOrDefault();
+    public int? Latest => Kept.Latest;
+
+    private IEnumerable<(int Slot, Campaign Campaign)> Kept => Enumerable.Range(0, Count).Select(slot => (Slot: slot, Campaign: Read(slot))).Where(entry => entry.Campaign is not null).Select(entry => (entry.Slot, entry.Campaign!));
 
     /// <inheritdoc />
     public Campaign? Read(int slot)
@@ -64,7 +61,7 @@ internal sealed class CampaignStore : ICampaignStore
     {
         // Written beside the old one first, so that a crash in the middle of it never costs the campaign.
         string draft = $"{PathOf(slot)}.new";
-        string written = text.Write(campaign);
+        string written = text.Write(campaign with { Turn = Kept.NextTurn });
 
         using (FileAccess? file = FileAccess.Open(draft, FileAccess.ModeFlags.Write))
         {

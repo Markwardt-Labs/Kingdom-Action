@@ -8,6 +8,8 @@ A `Blow` names a clip and the moments in it at which it reaches somebody. At suc
 
 A blow that lands holds the world for a few hundredths of a second, shakes the camera, throws sparks and flashes the body it hit. What stops one is told by `HitResult`, and everything that is seen and heard follows from that in `World.Show`. A `BladeTrail` shows only the sweep of a blow and not how it is drawn back: `Blow.Sweep` tells how long before the hit it may begin. Everything that flies keeps to the pace of the world, so it slows down with the story.
 
+A heavy blow makes one ring on the ground, however many it hits, or a crowd would vanish behind them. Rings of blows and landings are painted onto what the picture shows of the ground (`GroundRing.gdshader`), so they follow slopes and steps and end at an edge. `World.Shock` finds the ground for them, and makes none where there is none.
+
 ## The hero
 
 `HeroState` is what he is busy with. Wishes are kept for a moment (a jump pressed just before landing still jumps), a jump is possible shortly after an edge has been left, and letting go early makes it lower. Light blows chain as long as the next one is asked for in time. A heavy one after any light one is the finisher. Dodging ends a blow while it is still being drawn back or after it has landed, and one asked for in between follows as soon as it can. Raising the guard takes back a blow asked for just before, and a blow in the air that the ground cuts short is struck on the ground, unless he holds his guard up by then. The guard faces the enemy he pushes toward, else the one before him, but never turns away from a blow for somebody who does not strike. A fall leads back to the safe place he had when it began. So does a gap in which he neither falls nor stands (`IsWedged`), which costs nothing. A scene that begins before he is back keeps him, and he is only brought back if it has left him in the depths.
@@ -35,3 +37,9 @@ Whoever is not led by the player walks with a `Guide`. It asks the `WayMap` for 
 ## Comrades
 
 A `Comrade` follows the way the hero has come (`Trodden`) rather than the hero, so that nobody walks into a pit or a wall, and keeps up with whatever pace he takes. In a fight they go for every minion they can see, each for one that nobody else has taken if there is one, strike almost without a rest, and win it without much help. In the first two fights they leave one to the hero for a few seconds (`Stage.Spare`), or he would learn neither to strike nor to block, and keep their eyes on it when nobody else is left. Their deaths belong to the story.
+
+While the hero stands, whoever is near him stays where he is, and whoever stands too close to somebody steps back without turning away. Whoever is ahead of him when he sets out runs on slowly until he has been overtaken, instead of crossing his way to get behind him.
+
+## Eyes
+
+In a fight everybody watches his enemy (`Actor.Rival`): a minion its prey once it has noticed it, a comrade the minion he goes for, and the hero the one he is locked on to, or else the one he has just struck at or the nearest before him. He does not change between two who are about as near.

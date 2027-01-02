@@ -1,4 +1,5 @@
 // The air around the burning capital, shared by everything that is seen of it from far away: the haze and the light of the fires.
+global uniform float world_time;                              // the seconds of the world, which stand still with it
 uniform float morning : hint_range(0.0, 1.0) = 0.0;           // 0 the night of the storm, 1 the first light after it
 uniform vec3 home = vec3(0.0);                                // where the middle of the city lies in the world
 uniform float unit = 1.0;                                     // how many meters one unit of the land is
@@ -43,6 +44,6 @@ vec2 on_map(vec3 at) {
 
 // The light of the fires on something, where fire is what the map of the war says.
 vec3 firelight(float fire, float high, float seed) {
-	float flicker = 0.86 + 0.14 * sin(TIME * 5.3 + seed) * sin(TIME * 3.1 + seed * 1.7);
+	float flicker = 0.86 + 0.14 * sin(world_time * 5.3 + seed) * sin(world_time * 3.1 + seed * 1.7);
 	return vec3(1.0, 0.27, 0.05) * fire * fire * flicker * exp(-high * 0.05) * 1.05;
 }

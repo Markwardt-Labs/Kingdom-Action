@@ -3,6 +3,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled, depth_draw_always;
 
+global uniform float world_time;
 uniform sampler2D ripple_texture : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_texture : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
@@ -71,10 +72,10 @@ vec4 mirrored(vec3 from, vec3 ray, mat4 projection, mat4 inverse_projection, flo
 
 void fragment() {
 	vec2 uv = world.xz / ripple_meters;
-	vec3 a = texture(ripple_texture, uv + TIME * ripple_speed * vec2(1.0, 0.6)).rgb;
-	vec3 b = texture(ripple_texture, uv * 1.7 + vec2(0.4, 0.1) - TIME * ripple_speed * vec2(0.7, 1.1)).rgb;
+	vec3 a = texture(ripple_texture, uv + world_time * ripple_speed * vec2(1.0, 0.6)).rgb;
+	vec3 b = texture(ripple_texture, uv * 1.7 + vec2(0.4, 0.1) - world_time * ripple_speed * vec2(0.7, 1.1)).rgb;
 	vec3 r = (a + b) * 0.5;
-	vec3 cloud = texture(noise_texture, world.xz * 0.05 + TIME * 0.004).rgb;
+	vec3 cloud = texture(noise_texture, world.xz * 0.05 + world_time * 0.004).rgb;
 	float calm = mix(0.35, 1.0, cloud.r);
 	vec2 slope = (r.xy * 2.0 - 1.0) * calm;
 	vec3 up = normalize((VIEW_MATRIX * vec4(slope.x * ripple_depth, 1.0, -slope.y * ripple_depth, 0.0)).xyz);

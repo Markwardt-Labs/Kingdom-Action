@@ -175,6 +175,7 @@ internal sealed partial class SettingsPanel : SheetPanel
             Kit.Keys.Rumble(value);
         });
         Pick("Text speed", ["Slow", "Normal", "Fast", "Instant"], (int)settings.TextPace, index => settings.TextPace = (TextPace)index);
+        Slider("Text size while playing", 1, 1.5f, settings.TextSize, Percent, value => settings.TextSize = value);
         Toggle("Show hints", settings.HasHints, value => settings.HasHints = value);
         Toggle("Developer mode (story skipping)", settings.IsDeveloper, value => settings.IsDeveloper = value);
     }

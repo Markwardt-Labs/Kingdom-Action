@@ -58,7 +58,7 @@ internal sealed class BubblePainter(IUiKit ui)
     /// <param name="accent">The color.</param>
     /// <param name="alpha">How much of it is to be seen.</param>
     /// <param name="size">The size of its letters.</param>
-    public void Name(CanvasItem on, Rect2 box, string name, Color accent, float alpha, int size = 21)
+    public void Name(CanvasItem on, Rect2 box, string name, Color accent, float alpha, int size)
     {
         float wide = ui.Title.GetStringSize(name, HorizontalAlignment.Left, -1, size).X + (size * 1.4f);
         Rect2 plate = new(box.Position + new Vector2(20, size * -0.95f), new Vector2(wide, size * 1.5f));

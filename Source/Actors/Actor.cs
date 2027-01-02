@@ -42,6 +42,9 @@ internal abstract partial class Actor : CharacterBody3D
     private int stepsBefore;
     private float hurry;
     private bool isBacking;
+    private Actor? watched;
+    private bool isInSight;
+    private float lookIn;
 
     /// <summary>The world they are in.</summary>
     public World World { get; }
@@ -103,11 +106,17 @@ internal abstract partial class Actor : CharacterBody3D
     /// <summary>What they turn to while the story decides what they do and they stand still, or null for nothing.</summary>
     public Vector3? Gaze { get; set; }
 
+    /// <summary>The place that eyes and head turn to because of what is said or told, or null for nothing. Whoever fights looks at the enemy instead.</summary>
+    public Vector3? Heeded { get; set; }
+
     /// <summary>Whether they stand still in the middle of what they do, as in a held breath.</summary>
     public bool IsFrozen { get; set; }
 
     /// <summary>The loop they stand in when they are not in a fight.</summary>
     protected virtual string Calm => "Idle";
+
+    /// <summary>Whoever they fight and keep an eye on, or null for nobody.</summary>
+    protected abstract Actor? Rival { get; }
 
     /// <summary>Whether they stay on their feet in the act they are busy with, such as a blow, so that the feet keep to the ground.</summary>
     protected abstract bool IsOnFeet { get; }
@@ -288,6 +297,26 @@ internal abstract partial class Actor : CharacterBody3D
         }
     }
 
+    /// <summary>Shows the body as it is then, with the eyes on whoever they fight, or else on what they heed.</summary>
+    /// <param name="step">The seconds that pass.</param>
+    protected void Show(float step)
+    {
+        Actor? rival = Rival is { IsAlive: true } other ? other : null;
+        lookIn -= step;
+
+        if (rival != watched || lookIn <= 0)
+        {
+            // Nobody stares through a wall. Not all of them look up in the same moment.
+            lookIn = 0.3f + (Random.Shared.NextSingle() * 0.2f);
+            watched = rival;
+            isInSight = rival is not null && World.Sees(this, rival);
+        }
+
+        Figure.Watched = !IsAlive ? null : rival is not null && isInSight ? rival.Figure.HeadPlace : Heeded;
+        Figure.Motion.TakeDrift();
+        Figure.Advance(step);
+    }
+
     /// <summary>Turns to whatever they are to look at.</summary>
     /// <param name="step">The seconds that pass.</param>
     protected void Attend(float step)
@@ -400,6 +429,14 @@ internal abstract partial class Actor : CharacterBody3D
         }
 
         Figure.Rotation = new Vector3(0, Yaw, 0);
+
+        if (leg.Tumble != Vector3.Zero)
+        {
+            Basis turned = new(leg.Tumble.Normalized(), leg.Tumble.Length() * share);
+            Vector3 heart = new(0, Figure.Height * 0.5f, 0);
+            Figure.Transform = new Transform3D(turned * Figure.Basis, share < 1 ? heart - (turned * heart) : Vector3.Zero);
+        }
+
         Figure.Motion.IsStanding = false;
         Figure.Motion.Place = new Transform3D(new Basis(Vector3.Up, Yaw), GlobalPosition);
         Figure.Motion.Footing = Vector2.Zero;

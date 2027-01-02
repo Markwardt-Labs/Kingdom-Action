@@ -17,12 +17,14 @@ internal sealed class Stage
         Overlay = overlay;
         HeroName = heroName;
         Dressing = new Dressing(world);
+        attention = new Attention(world, Dressing);
         this.veil = veil;
         this.seen = seen;
         world.Hit += (who, result) => blocks += who == Hero && result == HitResult.Blocked ? 1 : 0;
     }
 
     private readonly Veil veil;
+    private readonly Attention attention;
     private readonly HashSet<string> seen;
     private readonly Dictionary<Actor, (Vector3 Goal, float? Yaw)> sent = [];
     private readonly List<(Foe Foe, Actor? Prey)> hushed = [];
@@ -37,8 +39,6 @@ internal sealed class Stage
     private bool isStale;
     private bool isEnding;
     private bool isUp;
-    private Actor? speaker;
-    private Actor? answered;
 
     /// <summary>A safe point has been reached.</summary>
     public event Action<StoryPoint>? Saved;
@@ -107,7 +107,7 @@ internal sealed class Stage
         }
 
         IsScene = true;
-        Attend(null);
+        attention.Attend(null);
         chats++;
         held = 0;
         isStale = true;
@@ -155,7 +155,7 @@ internal sealed class Stage
     {
         Settle();
         IsScene = false;
-        Attend(null);
+        attention.Attend(null);
         World.Pace = 1;
         Overlay.Bubbles.Clear();
         Overlay.Bars.Tell([], 0);
@@ -297,18 +297,14 @@ internal sealed class Stage
             Overlay.Bars.Held = 0;
         }
 
-        foreach (Actor friend in World.Friends)
-        {
-            friend.Figure.Watched = Watched(friend);
-        }
-
+        attention.Advance(delta, IsScene);
         fenceRest -= delta;
 
         if (!IsScene && fenceRest <= 0 && fences.Find(each => each.Fence.Stops(Hero)) is { Fence: not null } stopping)
         {
             fenceRest = 7;
             Actor who = stopping.Who is { IsAlive: true } ? stopping.Who : Hero;
-            Overlay.Bubbles.Say(who, stopping.Words, who == Hero ? BubbleShape.Thought : BubbleShape.Remark);
+            Utter(who, stopping.Words, who == Hero ? BubbleShape.Thought : BubbleShape.Remark, Hero);
         }
     }
 
@@ -375,7 +371,7 @@ internal sealed class Stage
             return;
         }
 
-        Overlay.Bars.Tell(new TextFlow(Kit.Ui.Bold, 28, 1100).Break(text), 3 + (text.Length * 0.05f));
+        Overlay.Bars.Tell(Overlay.Bars.Flow.Break(text), 3 + (text.Length * 0.05f));
         await Until(() => Overlay.Bars.IsTold);
         Overlay.Bars.Tell([], 0);
     }
@@ -386,7 +382,7 @@ internal sealed class Stage
     public void Call(Actor who, string text)
     {
         chats++;
-        Overlay.Bubbles.Say(who, text, BubbleShape.Shout);
+        Utter(who, text, BubbleShape.Shout, Hero);
     }
 
     /// <summary>Lets somebody say something in a scene, and waits until it has been read.</summary>
@@ -410,7 +406,7 @@ internal sealed class Stage
 
         if (shape != BubbleShape.Thought)
         {
-            Attend(who);
+            attention.Attend(who);
         }
 
         Animator motion = who.Figure.Motion;
@@ -970,35 +966,17 @@ internal sealed class Stage
     public void Rise()
         => isUp = true;
 
-    private void Attend(Actor? who)
+    // Says something while the game goes on. Nobody notices what is only thought.
+    private Bubble Utter(Actor who, string text, BubbleShape shape, Actor to)
     {
-        answered = who is null ? null : speaker == who ? answered : speaker;
-        speaker = who;
-    }
+        Bubble bubble = Overlay.Bubbles.Say(who, text, shape);
 
-    // Everybody looks at whoever talks, and whoever talks at the one he was told to look at or at the one he answers. What is neither near nor a person is looked at all the same when the story says so.
-    private Vector3? Watched(Actor who)
-    {
-        if (!who.IsAlive || !IsScene)
+        if (shape != BubbleShape.Thought)
         {
-            return null;
+            attention.Hear(bubble, to);
         }
 
-        // What lies far away is only a way to stand.
-        Actor? other = null;
-
-        if (who.Gaze is { } gaze && who.WayTo(gaze).Length() < 12)
-        {
-            other = World.Friends.Concat(World.Foes).Where(each => each != who && each.IsAlive && each.GlobalPosition.DistanceTo(gaze) < 1.1f).MinBy(each => each.GlobalPosition.DistanceTo(gaze));
-
-            if (other is null or Foe)
-            {
-                return other?.Figure.HeadPlace ?? gaze;
-            }
-        }
-
-        other = who == speaker ? other ?? answered : speaker ?? other;
-        return other is { IsAlive: true } && GodotObject.IsInstanceValid(other) && who.WayTo(other.GlobalPosition).Length() < 12 ? other.Figure.HeadPlace : null;
+        return bubble;
     }
 
     // Whoever is still on the way somewhere is there.
@@ -1021,14 +999,18 @@ internal sealed class Stage
         {
             await before;
 
-            foreach ((Actor who, string text) in lines)
+            for (int index = 0; index < lines.Length; index++)
             {
+                (Actor who, string text) = lines[index];
+
                 if (chats != number || IsScene || !GodotObject.IsInstanceValid(who) || !who.IsAlive)
                 {
                     return;
                 }
 
-                Bubble bubble = Overlay.Bubbles.Say(who, text.Trim('(', ')'), text.StartsWith('(') ? BubbleShape.Thought : BubbleShape.Remark);
+                // Meant for whoever has spoken before or will answer, and for the hero where nobody else speaks.
+                Actor to = lines[..index].Reverse().Concat(lines[index..]).Select(line => line.Who).FirstOrDefault(other => other != who, Hero);
+                Bubble bubble = Utter(who, text.Trim('(', ')'), text.StartsWith('(') ? BubbleShape.Thought : BubbleShape.Remark, to);
                 await World.Clock.Until(() => bubble.IsOver || chats != number);
                 bubble.End();
                 await World.Clock.Wait(0.25f);

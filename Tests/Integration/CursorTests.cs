@@ -245,6 +245,66 @@ internal sealed class CursorTests(Node testScene) : TestClass(testScene)
         arena.Close();
     }
 
+    /// <summary>What can be done with something is written at the thing, but never over the hero who stands before it.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task KeepsOffersOffTheHero()
+    {
+        Arena arena = new(TestScene, house, true);
+        Hero hero = arena.World.Hero;
+        arena.World.Camera.Settle(hero.Yaw);
+        await arena.Pass(0.5f);
+        HintPanel hints = new(house.Kit, arena.World) { Size = TestScene.GetViewport().GetVisibleRect().Size };
+        Camera3D lens = arena.World.Camera;
+        Vector3 behind = hero.GlobalPosition + (hero.Ahead * 2) + new Vector3(0, 0.9f, 0);
+        Vector3 beside = behind + new Vector3(2.5f, 0, 0);
+        hints.Offer(behind, "Rest");
+        hints.Advance(0.1f);
+        Rect2 above = hints.Seat.ShouldNotBeNull();
+        Vector2 head = lens.UnprojectPosition(hero.Figure.HeadPlace);
+        hints.Offer(beside, "Open");
+        hints.Advance(0.1f);
+        hints.Advance(2);
+        Vector2 free = hints.Seat.ShouldNotBeNull().GetCenter();
+        Vector2 wanted = lens.UnprojectPosition(beside);
+        hints.Free();
+        arena.Close();
+        above.End.Y.ShouldBeLessThan(head.Y);
+        free.DistanceTo(wanted).ShouldBeLessThan(1);
+    }
+
+    /// <summary>A trigger or a key that is held through a scene is no new press when the scene is over, and it is one once it has been let go of.</summary>
+    [Test]
+    public void AsksForANewPressAfterAScene()
+    {
+        Arena arena = new(TestScene, house, true);
+        PlayerPilot player = new(house.Keys, house.Settings);
+        bool isFirst = Press(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0.9f }).Act;
+        player.Clear();
+        bool isHeld = Press(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0.8f }).Act;
+        Press(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0 });
+        bool isNew = Press(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0.9f }).Act;
+        Press(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0 });
+        bool isJump = Press(new InputEventKey { PhysicalKeycode = Key.Space, Pressed = true }).Jump;
+        player.Clear();
+        bool isEcho = Press(new InputEventKey { PhysicalKeycode = Key.Space, Pressed = true, Echo = true }).Jump;
+        Press(new InputEventKey { PhysicalKeycode = Key.Space });
+        arena.Close();
+        isFirst.ShouldBeTrue();
+        isHeld.ShouldBeFalse();
+        isNew.ShouldBeTrue();
+        isJump.ShouldBeTrue();
+        isEcho.ShouldBeFalse();
+
+        Intent Press(InputEvent input)
+        {
+            Input.ParseInputEvent(input);
+            Input.FlushBufferedEvents();
+            player.Notice(input);
+            return player.Read(arena.World);
+        }
+    }
+
     /// <summary>One stick for all ways to go is shown once, and a key that has to be pressed twice is shown twice.</summary>
     [Test]
     public void ShowsACombo()

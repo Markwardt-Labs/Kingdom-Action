@@ -28,7 +28,15 @@ A bubble belongs to a head in the world. `BubbleSeat` tries the places around it
 
 ## The display
 
-Health appears when it changes and fades when nothing happens. Hints stay until what they explain has been done.
+Health appears when it changes and fades when nothing happens. Hints stay until what they explain has been done. What can be done with something is written at the thing, but above the head of the hero where he would stand behind the words.
+
+A key or trigger that is held through a scene has to be let go of before it counts again.
+
+## Campaigns
+
+Each time a campaign is written down it gets the next number (`Campaign.Turn`). The highest one is what "Continue" goes on with. The date is only shown, and decides among campaigns without a number, since the clock of a computer can be wrong.
+
+The text size in the settings is for what is read while playing: bubbles, told text, hints and the note about saving. Told text grows less than the rest, since two lines of it have to fit the lower bar. Menus are large already and stay as they are.
 
 ## The stand
 

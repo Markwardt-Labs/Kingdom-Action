@@ -23,6 +23,9 @@ internal sealed record Campaign
 
     /// <summary>When it was last written down.</summary>
     public DateTimeOffset Saved { get; init; }
+
+    /// <summary>Its number among all that have been written down. It tells which was the last one even if the clock of the computer was wrong, and is zero in campaigns from before there were any.</summary>
+    public long Turn { get; init; }
 }
 
 /// <summary>What a campaign tells beyond what is kept of it.</summary>
@@ -32,5 +35,14 @@ internal static class CampaignExtensions
     {
         /// <summary>Whether the relic has already changed the hero.</summary>
         public bool IsReborn => campaign.Point >= StoryPoint.Reborn;
+    }
+
+    extension(IEnumerable<(int Slot, Campaign Campaign)> kept)
+    {
+        /// <summary>The place that was written last, or null when there is none.</summary>
+        public int? Latest => kept.OrderByDescending(entry => entry.Campaign.Turn).ThenByDescending(entry => entry.Campaign.Saved).Select(entry => (int?)entry.Slot).FirstOrDefault();
+
+        /// <summary>The number of the next one that is written.</summary>
+        public long NextTurn => kept.Select(entry => entry.Campaign.Turn).DefaultIfEmpty().Max() + 1;
     }
 }

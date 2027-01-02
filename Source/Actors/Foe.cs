@@ -15,6 +15,7 @@ internal sealed partial class Foe : Actor
         side = seed < 0.5f ? -1 : 1;
         rest = 0.4f + (seed * 1.2f);
         Figure.Scale = Vector3.One * (0.97f + (seed * 0.07f));
+        Figure.Motion.Lag = world.Dice.NextSingle();
     }
 
     private readonly Scent scent;
@@ -64,6 +65,9 @@ internal sealed partial class Foe : Actor
 
     /// <inheritdoc />
     protected override string Calm => "Idle";
+
+    /// <inheritdoc />
+    protected override Actor? Rival => State is FoeState.Alert or FoeState.Hunt or FoeState.Attack or FoeState.Hurt ? Prey : null;
 
     /// <inheritdoc />
     protected override bool IsOnFeet => State is FoeState.Alert or FoeState.Hunt or FoeState.Attack or FoeState.Hurt;
@@ -350,8 +354,7 @@ internal sealed partial class Foe : Actor
         }
 
         Move(step);
-        Figure.Motion.TakeDrift();
-        Figure.Advance(step);
+        Show(step);
 
         if (IsAlive && !IsFlying && World.IsLost(GlobalPosition))
         {
@@ -432,13 +435,15 @@ internal sealed partial class Foe : Actor
         bool isBarred = prey == World.Hero && World.IsBarred(Middle, prey.Middle);
         float wish = IsTame ? 4.5f : isNext || isBarred ? Kind.First.Reach * 0.9f : Kind.Distance + ((seed - 0.5f) * 1.4f);
         Vector3 aside = new(toward.Z * side, 0, -toward.X * side);
-        bool isClosing = far > wish + (isNext && hold < 0 ? 0.2f : 1.2f);
+        bool isCrossing = isBarred && !IsTame;
+        bool isClosing = isCrossing || far > wish + (isNext && hold < 0 ? 0.2f : 1.2f);
         Vector3 goal;
         float speed;
 
         if (isClosing)
         {
-            goal = course + (aside * MathF.Min(0.35f, (far - wish) * 0.05f));
+            // Whoever comes over a border that the hero stands right before has to get past him.
+            goal = course + (aside * (isCrossing && far < 2 ? 2 : MathF.Min(0.35f, (far - wish) * 0.05f)));
             speed = far > wish + 3 || rest <= 0 ? Kind.Speed : Kind.Speed * 0.6f;
         }
         else if (far < wish - 0.7f)

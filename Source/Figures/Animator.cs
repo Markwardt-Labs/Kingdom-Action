@@ -141,6 +141,9 @@ internal sealed class Animator
     /// <summary>Whether the body stands on its feet, which then stay where they have come down until they step after it. Otherwise they go as the movement has them.</summary>
     public bool IsStanding { get; set; }
 
+    /// <summary>At which share of their length steps and the usual ways to stand begin, so that a crowd of bodies that know the same ones does not move as one.</summary>
+    public float Lag { get; set; }
+
     /// <summary>The names of what the body can do.</summary>
     public IEnumerable<string> Clips => reels.Keys;
 
@@ -243,7 +246,7 @@ internal sealed class Animator
             }
 
             bool isStep = one is not null && first is not null && IsGait(one) && IsGait(second is not null && mix > 0.5f ? second : first);
-            phase = isStep ? phase : 0;
+            phase = isStep ? phase : one is not null && (one.Name is "Idle" or "Ready" || IsGait(one)) ? Lag : 0;
             first = one;
             second = two;
         }

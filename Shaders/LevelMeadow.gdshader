@@ -5,6 +5,7 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled, alpha_to_cov
 
 #include "res://Shaders/LevelThin.gdshaderinc"
 
+global uniform float world_time;
 uniform sampler2D plants : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D noise_texture : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float wind = 0.11;
@@ -27,8 +28,8 @@ void vertex() {
 	ground_color = growing(origin.xz, 0.35 + 0.3 * own.y);
 
 	// The same wind that moves the leaves.
-	gust = textureLod(noise_texture, at.xz * 0.02 + TIME * vec2(0.035, 0.02), 0.0).r;
-	float sway = sin(TIME * 2.1 + at.x * 1.3 + at.z * 0.9 + own.y * 2.0) * 0.35 + (gust - 0.3) * 2.0;
+	gust = textureLod(noise_texture, at.xz * 0.02 + world_time * vec2(0.035, 0.02), 0.0).r;
+	float sway = sin(world_time * 2.1 + at.x * 1.3 + at.z * 0.9 + own.y * 2.0) * 0.35 + (gust - 0.3) * 2.0;
 	float tall = at.y - origin.y;
 	at.xz += vec2(0.85, 0.5) * sway * wind * COLOR.b;
 	at.y -= abs(sway) * wind * 0.25 * COLOR.b;

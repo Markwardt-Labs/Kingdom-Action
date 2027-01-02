@@ -620,6 +620,94 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         session.QueueFree();
     }
 
+    /// <summary>While the player plays, whoever talks and whoever is meant look at each other and the hero at whoever talks before him, on the run only for a moment. Nobody looks over his shoulder.</summary>
+    [Test]
+    public async Task LooksAtWhoeverTalksInPassing()
+    {
+        ScriptedPilot pilot = new();
+        Session session = new(house.Kit, pilot, house.At(StoryPoint.Alone), [], veil);
+        TestScene.AddChild(session);
+        Stage stage = session.Stage;
+        Hero hero = stage.Hero;
+        (await house.Until(TestScene, () => session.World.Clock.Now > 0.5 && !stage.IsScene, 20)).ShouldBeTrue();
+        Comrade tam = stage[CastId.Tam];
+        Comrade jory = stage[CastId.Jory];
+        session.World.Comrades.ToList().ForEach(comrade => comrade.IsActing = true);
+        Vector3 place = hero.GlobalPosition;
+        hero.Put(place, Compass.North);
+        tam.Put(place + new Vector3(-1.5f, 0, -3), Compass.East);
+        jory.Put(place + new Vector3(1.5f, 0, -3), Compass.West);
+        stage.Alarm((tam, "Are you there, and can you hear me?"), (jory, "I can hear you, and so can all of them."));
+        (await house.Until(TestScene, () => IsWatching(tam, jory) && IsWatching(jory, tam) && IsWatching(hero, tam), 3)).ShouldBeTrue();
+        (await house.Until(TestScene, () => IsWatching(hero, jory), 10)).ShouldBeTrue();
+        (await house.Until(TestScene, () => !stage.IsTalking && tam.Figure.Watched is null && jory.Figure.Watched is null, 10)).ShouldBeTrue();
+
+        // He hears who calls behind him, and does not turn his head around for it.
+        hero.Put(place, Compass.South);
+        stage.Call(tam, "Come on, over here with you!");
+        tam.Figure.Face.IsShouting.ShouldBeFalse();
+        (await house.Until(TestScene, () => tam.Figure.Face.IsShouting, 2)).ShouldBeTrue();
+        tam.Figure.Face.Mood.ShouldNotBe(Mood.Roaring);
+        hero.Figure.Watched.ShouldBeNull();
+        (await house.Until(TestScene, () => !tam.Figure.Face.IsShouting, 5)).ShouldBeTrue();
+
+        // Whoever runs looks where he goes again long before the other has finished.
+        hero.Put(place, Compass.North);
+        tam.Put(place + new Vector3(-1, 0, -14), Compass.South);
+        pilot.Held = new Intent { Move = Vector3.Forward };
+        await house.Until(TestScene, () => hero.Drive.Length() > 3, 2);
+        stage.Call(tam, "Come on, over here with you, and mind the step!");
+        (await house.Until(TestScene, () => IsWatching(hero, tam), 1)).ShouldBeTrue();
+        double begin = session.World.Clock.Now;
+        (await house.Until(TestScene, () => hero.Figure.Watched is null, 5)).ShouldBeTrue();
+        (session.World.Clock.Now - begin).ShouldBeLessThan(1.6);
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
+    /// <summary>Minions in a scene keep their eyes on whom they go for. Those who only stand there have seen nobody yet.</summary>
+    [Test]
+    public async Task WatchesThePreyInAScene()
+    {
+        Session session = new(house.Kit, new ScriptedPilot(), house.At(StoryPoint.Gallery), [], veil);
+        TestScene.AddChild(session);
+        Stage stage = session.Stage;
+        Hero hero = stage.Hero;
+        (await house.Until(TestScene, () => session.World.Clock.Now > 0.5 && !stage.IsScene, 20)).ShouldBeTrue();
+        stage.Open("prey");
+        Vector3 place = hero.GlobalPosition + (hero.Ahead * 6);
+        Foe[] foes = stage.Bring((CastId.Rusher, place + new Vector3(1, 0, 0), hero.Yaw + MathF.PI), (CastId.Rusher, place - new Vector3(1, 0, 0), hero.Yaw + MathF.PI));
+        stage.Look(hero.GlobalPosition, foes[0]);
+        (await house.Until(TestScene, () => IsWatching(foes[0], hero), 2)).ShouldBeTrue();
+        foes[1].Figure.Watched.ShouldBeNull();
+        stage.Close();
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
+    /// <summary>Whoever is left standing looks at somebody or something now and then, and no longer as soon as he goes on.</summary>
+    [Test]
+    public async Task LooksAroundWhileHeWaits()
+    {
+        ScriptedPilot pilot = new();
+        Session session = new(house.Kit, pilot, house.At(StoryPoint.Gallery), [], veil);
+        TestScene.AddChild(session);
+        Stage stage = session.Stage;
+        Hero hero = stage.Hero;
+        (await house.Until(TestScene, () => session.World.Clock.Now > 0.5 && !stage.IsScene, 20)).ShouldBeTrue();
+        hero.Put(stage.Ground(stage.Dressing.Relic.GlobalPosition + new Vector3(0, 0, 9)), Compass.North);
+        double begin = session.World.Clock.Now;
+        (await house.Until(TestScene, () => hero.Figure.Watched is not null, 12)).ShouldBeTrue();
+        (session.World.Clock.Now - begin).ShouldBeGreaterThan(3);
+        pilot.Held = new Intent { Move = Vector3.Back };
+        (await house.Until(TestScene, () => hero.Figure.Watched is null, 0.3f)).ShouldBeTrue();
+        session.Close();
+        TestScene.RemoveChild(session);
+        session.QueueFree();
+    }
+
     /// <summary>Whoever leaves the change in the middle of its light finds the vault as bright as ever, and the music of the battle begins at its beginning.</summary>
     [Test]
     public async Task LeavesTheLightBehind()
@@ -696,4 +784,7 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
 
         return true;
     }
+
+    private bool IsWatching(Actor who, Actor whom)
+        => who.Figure.Watched is { } place && place.DistanceTo(whom.Figure.HeadPlace) < 0.3f;
 }

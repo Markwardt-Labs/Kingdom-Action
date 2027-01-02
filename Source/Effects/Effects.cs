@@ -22,10 +22,11 @@ internal sealed partial class Effects : Node3D
     private readonly Dictionary<(Burst Kind, Color Color), List<GpuParticles3D>> pools = [];
     private readonly List<(OmniLight3D Lamp, float Left, float Length, float Energy)> lamps = [];
     private readonly List<(MeshInstance3D Ring, float Age, float Length)> rings = [];
-    private readonly Dictionary<Color, ShaderMaterial> ringPaints = [];
+    private readonly Dictionary<(Color Color, bool IsGround), ShaderMaterial> ringPaints = [];
     private readonly List<(MeshInstance3D Star, Figure Figure, float Age, float Length)> glints = [];
     private readonly QuadMesh starMesh = new() { Size = Vector2.One * 0.8f };
     private readonly QuadMesh ringMesh = new() { Size = Vector2.One, Orientation = PlaneMesh.OrientationEnum.Y };
+    private readonly BoxMesh groundMesh = new() { Size = Vector3.One };
     private ShaderMaterial? starPaint;
     private int nextLamp;
     private float pace = 1;
@@ -106,20 +107,30 @@ internal sealed partial class Effects : Node3D
         lamps[nextLamp] = (lamp, seconds, seconds, energy);
     }
 
-    /// <summary>Lets a ring run over the ground.</summary>
+    /// <summary>Lets a ring run outward.</summary>
     /// <param name="place">Its middle.</param>
     /// <param name="size">How wide it gets.</param>
     /// <param name="color">Its color.</param>
     /// <param name="seconds">How long it runs.</param>
-    public void Ring(Vector3 place, float size, Color color, float seconds = 0.45f)
+    /// <param name="slope">Which way the ground faces that it is painted on, or null for a ring that lies flat on water or hangs in the air.</param>
+    public void Ring(Vector3 place, float size, Color color, float seconds = 0.45f, Vector3? slope = null)
     {
-        if (!ringPaints.TryGetValue(color, out ShaderMaterial? paint))
+        bool isGround = slope is not null;
+
+        if (!ringPaints.TryGetValue((color, isGround), out ShaderMaterial? paint))
         {
-            paint = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>("res://Shaders/Ring.gdshader") }.With("color", color);
-            ringPaints.Add(color, paint);
+            paint = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>($"res://Shaders/{(isGround ? "GroundRing" : "Ring")}.gdshader") }.With("color", color);
+            ringPaints.Add((color, isGround), paint);
         }
 
-        MeshInstance3D ring = new() { Mesh = ringMesh, MaterialOverride = paint, Position = place + new Vector3(0, 0.07f, 0), Scale = new Vector3(size, 1, size), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        MeshInstance3D ring = new()
+        {
+            Mesh = isGround ? groundMesh : ringMesh,
+            MaterialOverride = paint,
+            Position = isGround ? place : place + new Vector3(0, 0.07f, 0),
+            Basis = new Basis(new Quaternion(Vector3.Up, slope ?? Vector3.Up)).Scaled(Vector3.One * size),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+        };
         AddChild(ring);
         rings.Add((ring, 0, seconds));
     }

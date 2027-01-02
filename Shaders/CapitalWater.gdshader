@@ -63,7 +63,7 @@ vec4 mirrored(vec3 from, vec3 ray, mat4 projection, mat4 inverse_projection, flo
 
 void fragment() {
 	vec3 at = landed(world);
-	vec2 flow = vec2(-TIME * 0.010, TIME * 0.004);
+	vec2 flow = vec2(-world_time * 0.010, world_time * 0.004);
 	vec3 a = texture(ripple_texture, at.xz / 26.0 - flow).rgb;
 	vec3 b = texture(ripple_texture, at.xz / 11.0 + flow * 1.6 + 0.37).rgb;
 	float wide = texture(noise_texture, at.xz * 0.012 + flow * 0.4).r;

@@ -43,7 +43,9 @@ def layout(a):
 def door_wall(a):
     """Dressed stone around the door that nobody was meant to find."""
     x, z = door(DOOR_R)
-    a.add("MasonFloor", prism([door(21.15, -3.4), door(21.15, 3.4), door(22.6, 3.4), door(22.6, -3.4)], -36.012, -36.3))
+    a.add("MasonFloor", prism([door(20.1, -3.4), door(20.1, 3.4), door(23.6, 3.4), door(23.6, -3.4)], -36.012, -36.3))
+    # Dark stone over the joint between the rock and the top of the wall, or the sky shows in it.
+    a.add("Rock", prism([door(21.5, -3.6), door(21.5, 3.6), door(23.0, 3.6), door(23.0, -3.6)], -29.9, -30.1))
     put = (x, -36.0, z, 180.0 - DOOR_ANGLE)
     hole = Hole(0, DOOR_WIDTH, DOOR_JAMB, 0, True, 0.24, DOOR_HIGH - DOOR_JAMB)
     a.put(rough(wall(-3.6, 3.6, 0.0, 6.2, 900, 0.62, (0.7, 1.4), holes=[hole], rough=0.06, depth=0.22)), *put)

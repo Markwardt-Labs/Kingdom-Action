@@ -196,6 +196,7 @@ internal sealed partial class World : Node3D
         comrades.RemoveAll(comrade => comrade == who);
         Ring.Leave(who);
         Camera.Forget(who);
+        Hero.Forget(who);
         foes.ForEach(foe => foe.Forget(who));
         comrades.ForEach(comrade => comrade.Forget(who));
         who.QueueFree();
@@ -217,10 +218,23 @@ internal sealed partial class World : Node3D
 
         if (strength > 1.5f)
         {
-            Effects.Ring(place, 5 * strength, new Color(0.85f, 0.75f, 0.62f, 0.6f), 0.6f);
+            Shock(place, 5 * strength, new Color(0.85f, 0.75f, 0.62f, 0.6f), 0.6f);
         }
 
         Camera.Shake(strength * 0.5f * Math.Clamp(1.4f - (Camera.GlobalPosition.DistanceTo(place) / 26), 0, 1));
+    }
+
+    /// <summary>Lets a ring run over the ground, along its slope and no farther than it goes. Where there is none, there is no ring either.</summary>
+    /// <param name="place">Its middle, near the ground.</param>
+    /// <param name="size">How wide it gets.</param>
+    /// <param name="color">Its color.</param>
+    /// <param name="seconds">How long it runs.</param>
+    public void Shock(Vector3 place, float size, Color color, float seconds)
+    {
+        if (Ray(place + new Vector3(0, 0.6f, 0), place - new Vector3(0, 0.9f, 0)) is { Normal.Y: > 0.5f } ground)
+        {
+            Effects.Ring(ground.Place, size, color, seconds, ground.Normal);
+        }
     }
 
     /// <summary>Tells everybody that a minion has died.</summary>
@@ -268,6 +282,7 @@ internal sealed partial class World : Node3D
     {
         int count = 0;
         HitResult worst = HitResult.Missed;
+        List<Vector3> hurt = [];
 
         foreach (Actor other in (from.Side == Side.Kingdom ? foes.Cast<Actor>() : Friends).ToArray())
         {
@@ -290,7 +305,19 @@ internal sealed partial class World : Node3D
             count++;
             Report(other, result);
             worst = result > worst ? result : worst;
-            Show(result, other.Middle - (way * other.Radius * 0.8f) + new Vector3(0, 0.15f, 0), way, blow.IsHeavy);
+            Vector3 place = other.Middle - (way * other.Radius * 0.8f) + new Vector3(0, 0.15f, 0);
+            Show(result, place, way, blow.IsHeavy, false);
+
+            if (result != HitResult.Blocked)
+            {
+                hurt.Add(place);
+            }
+        }
+
+        // One blow makes one ring, however many it has hit.
+        if (blow.IsHeavy && hurt.Count > 0)
+        {
+            Quiver(hurt.Aggregate((one, other) => one + other) / hurt.Count);
         }
 
         if (count > 0 && from == Hero)
@@ -308,7 +335,8 @@ internal sealed partial class World : Node3D
     /// <param name="place">Where it hit.</param>
     /// <param name="way">Which way it went.</param>
     /// <param name="isHeavy">Whether it was a heavy one.</param>
-    public void Show(HitResult result, Vector3 place, Vector3 way, bool isHeavy)
+    /// <param name="hasRing">Whether a heavy one makes a ring on the ground.</param>
+    public void Show(HitResult result, Vector3 place, Vector3 way, bool isHeavy, bool hasRing = true)
     {
         if (result == HitResult.Blocked)
         {
@@ -323,9 +351,9 @@ internal sealed partial class World : Node3D
             Effects.Play(Burst.Sparks, place, way + (Vector3.Up * 0.3f), new Color(1, 0.86f, 0.6f), isHeavy ? 1.1f : 0.7f);
             Effects.Flash(place, new Color(1, 0.7f, 0.45f), isHeavy ? 4.5f : 2.4f, 0.18f, 5);
 
-            if (isHeavy)
+            if (isHeavy && hasRing)
             {
-                Effects.Ring(place with { Y = place.Y - 1.1f }, 4.5f, new Color(1, 0.7f, 0.4f, 0.7f), 0.35f);
+                Quiver(place);
             }
         }
     }
@@ -530,7 +558,7 @@ internal sealed partial class World : Node3D
 
         float real = MathF.Min((float)delta, 0.1f);
         float share = Pace;
-        Effects.Pace = Pace;
+        Effects.Pace = Fires.Pace = Sky.Pace = Pace;
 
         if (hold > 0)
         {
@@ -552,6 +580,10 @@ internal sealed partial class World : Node3D
         Shell.Tread(Friends.Concat(foes).Where(actor => actor.Visible).OrderBy(actor => actor.GlobalPosition.DistanceSquaredTo(Camera.GlobalPosition))
             .Select(actor => new Vector4(actor.GlobalPosition.X, actor.GlobalPosition.Y, actor.GlobalPosition.Z, actor.Radius + 0.25f)));
     }
+
+    // The ring on the ground below where a heavy blow has landed.
+    private void Quiver(Vector3 place)
+        => Shock(place with { Y = place.Y - 1.1f }, 4.5f, new Color(1, 0.7f, 0.4f, 0.7f), 0.35f);
 
     private void Ripple(Vector3 surface, float size)
     {

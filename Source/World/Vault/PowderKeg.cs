@@ -56,9 +56,12 @@ internal sealed partial class PowderKeg : Node3D, IFixture
         foreach (Foe foe in world.Foes.Where(foe => foe.IsAlive && MathF.Abs(foe.GlobalPosition.Z - GlobalPosition.Z) < 16).ToArray())
         {
             Vector3 way = foe.GlobalPosition - GlobalPosition;
-            Vector3 off = (way with { Y = 0 }).Normalized();
             float near = Math.Clamp(1.3f - (way.Length() / 16), 0.15f, 1);
-            foe.Fly(new Flight(foe.GlobalPosition + (off * 11 * near) + new Vector3(0, -34, 0), 2.1f) { Height = 4.5f * near, IsLoop = true, Clip = "Swept" });
+
+            // No two are thrown alike: away from the powder, but each a little to its own side, as high and as far as it happens, and head over heels.
+            Vector3 off = (way with { Y = 0 }).Normalized().Rotated(Vector3.Up, Chance() * 0.9f);
+            Vector3 over = Vector3.Up.Cross(off) + new Vector3(Chance(), Chance(), Chance());
+            foe.Fly(new Flight(foe.GlobalPosition + (off * (11 + (Chance() * 6)) * near) + new Vector3(0, -34, 0), 2.1f + (Chance() * 0.3f)) { Height = (5.5f + (Chance() * 4)) * near, IsLoop = true, Clip = "Swept", Speed = 1 + (Chance() * 0.3f), Tumble = over.Normalized() * (7 + (Chance() * 5)) * near });
         }
 
         world.Remove(this);
@@ -71,6 +74,9 @@ internal sealed partial class PowderKeg : Node3D, IFixture
             Vector3 speed = (way.Normalized() * near * 9) + new Vector3(world.Dice.NextSingle() - 0.5f, near * 7, world.Dice.NextSingle() - 0.5f);
             return (speed, MathF.Max(0, (way.Length() - 5) * 0.055f));
         }
+
+        float Chance()
+            => (world.Dice.NextSingle() * 2) - 1;
     }
 
     /// <inheritdoc />

@@ -145,7 +145,7 @@ internal sealed class LeapBeat : IBeat
             world.Camera.Shake(2.4f);
             world.Hold(0.12f);
             stage.Kit.Sounds.Play(Noise.Quake, 6);
-            world.Effects.Ring(ground, 16, new Color(0.9f, 0.8f, 0.66f, 0.7f), 0.9f);
+            world.Shock(ground, 16, new Color(0.9f, 0.8f, 0.66f, 0.7f), 0.9f);
 
             for (int index = 0; index < 14; index++)
             {

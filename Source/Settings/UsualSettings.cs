@@ -16,6 +16,7 @@ internal sealed class UsualSettings
         settings.CameraShake = 1;
         settings.Vibration = 1;
         settings.TextPace = TextPace.Normal;
+        settings.TextSize = 1;
         settings.HasHints = true;
         settings.ScreenMode = ScreenMode.Windowed;
         settings.IsVsync = true;

@@ -46,7 +46,7 @@ internal sealed class AirBook
     };
 
     /// <summary>The halls near the doors.</summary>
-    public Air Halls { get; } = new() { Ambient = new Color(0.6f, 0.58f, 0.68f), AmbientEnergy = 0.95f, Dust = 0.01f, DustColor = new Color(0.6f, 0.68f, 0.9f), Exposure = 1.35f, Echo = 0.6f };
+    public Air Halls { get; } = new() { Edge = new Color(0.9f, 1.3f, 2.4f), Ambient = new Color(0.5f, 0.56f, 0.79f), AmbientEnergy = 1, Dust = 0.01f, DustColor = new Color(0.6f, 0.68f, 0.9f), Exposure = 1.35f, Echo = 0.6f };
 
     /// <summary>The shaft of the great stair.</summary>
     public Air Shaft => Halls with { Echo = 0.8f };
@@ -54,6 +54,7 @@ internal sealed class AirBook
     /// <summary>The cavern of the causeway.</summary>
     public Air Cavern { get; } = new()
     {
+        Edge = new Color(0.9f, 1.3f, 2.4f),
         Ambient = new Color(0.48f, 0.55f, 0.8f),
         AmbientEnergy = 0.9f,
         Haze = new Color(0.12f, 0.16f, 0.34f),
@@ -69,16 +70,16 @@ internal sealed class AirBook
     };
 
     /// <summary>The rooms below.</summary>
-    public Air Depths { get; } = new() { Ambient = new Color(0.48f, 0.57f, 0.65f), AmbientEnergy = 1.15f, Dust = 0.014f, DustColor = new Color(0.55f, 0.75f, 0.72f), Exposure = 1.35f, Echo = 0.55f };
+    public Air Depths { get; } = new() { Edge = new Color(0.9f, 1.3f, 2.4f), Ambient = new Color(0.44f, 0.59f, 0.72f), AmbientEnergy = 1.35f, Dust = 0.014f, DustColor = new Color(0.55f, 0.75f, 0.72f), Exposure = 1.35f, Echo = 0.55f };
 
     /// <summary>The chamber of the relic.</summary>
-    public Air Chamber { get; } = new() { Ambient = new Color(0.6f, 0.53f, 0.76f), AmbientEnergy = 0.9f, Dust = 0.01f, DustColor = new Color(0.65f, 0.6f, 0.95f), Exposure = 1.35f, Echo = 0.85f };
+    public Air Chamber { get; } = new() { Edge = new Color(0.9f, 1.3f, 2.4f), Ambient = new Color(0.6f, 0.53f, 0.76f), AmbientEnergy = 0.9f, Dust = 0.01f, DustColor = new Color(0.65f, 0.6f, 0.95f), Exposure = 1.35f, Echo = 0.85f };
 
     /// <summary>The rough tunnels of the masons.</summary>
-    public Air Tunnels { get; } = new() { Ambient = new Color(0.5f, 0.56f, 0.78f), AmbientEnergy = 0.95f, Dust = 0.0065f, DustColor = new Color(0.6f, 0.64f, 0.88f), Exposure = 1.35f, Echo = 0.5f };
+    public Air Tunnels { get; } = new() { Edge = new Color(0.9f, 1.3f, 2.4f), Ambient = new Color(0.5f, 0.56f, 0.78f), AmbientEnergy = 0.95f, Dust = 0.0065f, DustColor = new Color(0.6f, 0.64f, 0.88f), Exposure = 1.35f, Echo = 0.5f };
 
     /// <summary>The upper tunnels of the masons, into which the morning comes from outside.</summary>
-    public Air Draft { get; } = new() { Ambient = new Color(0.5f, 0.62f, 0.86f), AmbientEnergy = 1.05f, Dust = 0.0065f, DustColor = new Color(0.55f, 0.72f, 1), Exposure = 1.35f, Echo = 0.4f };
+    public Air Draft { get; } = new() { Edge = new Color(0.9f, 1.3f, 2.4f), Ambient = new Color(0.5f, 0.62f, 0.86f), AmbientEnergy = 1.05f, Dust = 0.0065f, DustColor = new Color(0.55f, 0.72f, 1), Exposure = 1.35f, Echo = 0.4f };
 
     /// <summary>The hall in which everybody can be looked at.</summary>
     public Air Heroes { get; } = new() { Ambient = new Color(0.44f, 0.46f, 0.66f), AmbientEnergy = 0.62f, Haze = new Color(0.05f, 0.05f, 0.1f), HazeDensity = 0.012f, Dust = 0.012f, DustColor = new Color(0.52f, 0.52f, 0.55f), Echo = 0.4f };

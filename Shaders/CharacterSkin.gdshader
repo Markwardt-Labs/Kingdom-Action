@@ -38,8 +38,7 @@ void fragment() {
 	SPECULAR = 0.35;
 	NORMAL = bend(NORMAL, VERTEX, UV, texture(normal_map, UV).rgb, normal_depth * (1.0 - opened.a));
 	bared = surface.r;
-	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = rim_glow * edge * rim * bared + flare(ALBEDO, dot(NORMAL, VIEW)) + ember.rgb * glow * 6.0;
+	EMISSION = outline(ALBEDO, NORMAL, VIEW, INV_VIEW_MATRIX) * bared + flare(ALBEDO, dot(NORMAL, VIEW)) + ember.rgb * glow * 6.0;
 	strand = vec3(0.0);
 }
 

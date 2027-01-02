@@ -15,6 +15,9 @@ internal sealed record Air
     /// <summary>How strong it is.</summary>
     public required float AmbientEnergy { get; init; }
 
+    /// <summary>The cool light along the upper outline of characters, which lifts them off a dark background.</summary>
+    public Color Edge { get; init; } = Colors.Black;
+
     /// <summary>The color of what is far away.</summary>
     public Color Haze { get; init; } = Colors.Black;
 

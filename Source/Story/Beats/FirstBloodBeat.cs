@@ -230,7 +230,7 @@ internal sealed class FirstBloodBeat : IBeat
         headsman.Figure.Motion.Perform("Crash", 0.02f);
         stage.Dressing.Life.Quake(1.6f);
         stage.Kit.Sounds.Play(Noise.DoorBreak, headsman.GlobalPosition, 6, 0.6f);
-        stage.World.Effects.Ring(headsman.GlobalPosition, 18, new Color(0.9f, 0.75f, 0.6f, 0.8f), 0.8f);
+        stage.World.Shock(headsman.GlobalPosition, 18, new Color(0.9f, 0.75f, 0.6f, 0.8f), 0.8f);
 
         for (int index = 0; index < 8; index++)
         {

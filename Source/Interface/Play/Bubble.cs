@@ -10,29 +10,31 @@ internal sealed class Bubble
     /// <param name="shape">How it is drawn.</param>
     /// <param name="letters">How many letters are written in a second.</param>
     /// <param name="ui">The fonts and colors.</param>
-    public Bubble(Actor who, string name, string text, BubbleShape shape, float letters, IUiKit ui)
+    /// <param name="scale">How much larger than usual all of it is.</param>
+    public Bubble(Actor who, string name, string text, BubbleShape shape, float letters, IUiKit ui, float scale = 1)
     {
         Who = who;
         Name = name;
         Shape = shape;
         speed = letters;
         Font = shape == BubbleShape.Shout ? ui.Bold : ui.Text;
-        TextSize = shape switch
+        float size = shape switch
         {
             BubbleShape.Remark => 22,
             BubbleShape.Shout => 31,
             _ => 27
         };
-        TextFlow flow = new(Font, TextSize, shape == BubbleShape.Remark ? 330 : 460);
+        TextSize = (int)MathF.Round(size * scale);
+        TextFlow flow = new(Font, TextSize, (shape == BubbleShape.Remark ? 330 : 460) * scale);
         Lines = flow.Break(text);
         length = Lines.Sum(line => line.Length);
         Leading = TextSize * 1.18f;
-        Vector2 margin = shape == BubbleShape.Remark ? new Vector2(20, 14) : new Vector2(30, 20);
-        float wide = MathF.Max(Lines.Max(flow.WidthOf), shape == BubbleShape.Remark ? 120 : 90);
+        Vector2 margin = (shape == BubbleShape.Remark ? new Vector2(20, 14) : new Vector2(30, 20)) * scale;
+        float wide = MathF.Max(Lines.Max(flow.WidthOf), (shape == BubbleShape.Remark ? 120 : 90) * scale);
 
         // The plate with the name lies within the bubble, or a long name would leave the picture beside a short word.
-        int plate = shape == BubbleShape.Remark ? 15 : 21;
-        float named = shape == BubbleShape.Thought ? 0 : ui.Title.GetStringSize(name, HorizontalAlignment.Left, -1, plate).X + (plate * 1.4f) + 40;
+        NameSize = (int)MathF.Round((shape == BubbleShape.Remark ? 15 : 21) * scale);
+        float named = shape == BubbleShape.Thought ? 0 : ui.Title.GetStringSize(name, HorizontalAlignment.Left, -1, NameSize).X + (NameSize * 1.4f) + 40;
         Size = new Vector2(MathF.Max(wide + (margin.X * 2), named), (Lines.Count * Leading) - (TextSize * 0.1f) + (margin.Y * 2));
         Inset = margin;
         rest = 0.9f + (length * (shape == BubbleShape.Remark ? 0.034f : 0.045f));
@@ -41,9 +43,11 @@ internal sealed class Bubble
     private readonly float speed;
     private readonly int length;
     private readonly float breath = 48;
+    private readonly float cry = 1.1f;
     private float rest;
     private float voiced;
     private float said;
+    private float age;
 
     /// <summary>Who says it.</summary>
     public Actor Who { get; }
@@ -59,6 +63,9 @@ internal sealed class Bubble
 
     /// <summary>The size of the letters.</summary>
     public int TextSize { get; }
+
+    /// <summary>The size of the letters of the name.</summary>
+    public int NameSize { get; }
 
     /// <summary>The height of a line.</summary>
     public float Leading { get; }
@@ -86,6 +93,9 @@ internal sealed class Bubble
 
     /// <summary>Whether all of it has been said, which takes longer than writing it where it is written at once.</summary>
     public bool IsSaid => IsOver || said >= length;
+
+    /// <summary>Whether it is being shouted, which takes long enough for a face to show it, however short it is.</summary>
+    public bool IsShouted => Shape == BubbleShape.Shout && !IsOver && (!IsSaid || age < cry);
 
     /// <summary>Whether it has been read, or gone on from.</summary>
     public bool IsOver { get; private set; }
@@ -126,6 +136,7 @@ internal sealed class Bubble
             return;
         }
 
+        age += delta;
         said += MathF.Min(speed, breath) * delta;
 
         if (!IsWritten)

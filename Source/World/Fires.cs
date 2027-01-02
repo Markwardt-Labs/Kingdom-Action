@@ -9,12 +9,15 @@ internal sealed class Fires(ISounds sounds)
     private QuadMesh? flame;
     private QuadMesh? spark;
 
+    /// <summary>How fast time passes for all of them.</summary>
+    public float Pace { get; set; } = 1;
+
     /// <summary>Lights a fire.</summary>
     /// <param name="kind">What burns.</param>
     /// <param name="color">The color of the flame, or null for that of wood.</param>
     /// <returns>The fire, with its foot at its origin.</returns>
     public Fire Light(FireKind kind, Color? color = null)
-        => new(kind, flame ??= new QuadMesh { Size = Vector2.One, CenterOffset = new Vector3(0, 0.46f, 0) }, Material(color ?? Colors.White), Sparks(kind, color), sounds);
+        => new(this, kind, flame ??= new QuadMesh { Size = Vector2.One, CenterOffset = new Vector3(0, 0.46f, 0) }, Material(color ?? Colors.White), Sparks(kind, color), sounds);
 
     /// <summary>Makes a dot of light for particles.</summary>
     /// <param name="size">How large it is, in meters.</param>

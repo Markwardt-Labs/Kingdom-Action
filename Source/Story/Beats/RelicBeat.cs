@@ -335,7 +335,7 @@ internal sealed class RelicBeat : IBeat
         Vector3 place = stage.Hero.Middle;
         stage.Hero.Figure.Flash(new Color(0.86f, 0.7f, 1, 0.95f), 0.8f);
         stage.World.Effects.Flash(place, violet, 26 * strength, 0.9f, 22);
-        stage.World.Effects.Ring(stage.Hero.GlobalPosition + new Vector3(0, 0.12f, 0), 16 * strength, violet with { A = 0.9f }, 0.8f);
+        stage.World.Shock(stage.Hero.GlobalPosition + new Vector3(0, 0.12f, 0), 16 * strength, violet with { A = 0.9f }, 0.8f);
         stage.World.Effects.Play(MaximumMight.Burst.Motes, place, Vector3.Up, violet, 2.6f * strength);
         stage.World.Effects.Play(MaximumMight.Burst.Sparks, place, Vector3.Up, violet, 2 * strength);
         stage.World.Effects.Dust(stage.Hero.GlobalPosition, 2.6f * strength);

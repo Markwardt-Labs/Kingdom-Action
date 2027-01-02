@@ -41,6 +41,9 @@ internal sealed class MemorySettings : ISettingsStore
     public TextPace TextPace { get; set; }
 
     /// <inheritdoc />
+    public float TextSize { get; set; }
+
+    /// <inheritdoc />
     public bool HasHints { get; set; }
 
     /// <inheritdoc />

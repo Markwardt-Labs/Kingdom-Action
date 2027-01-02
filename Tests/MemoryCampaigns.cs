@@ -15,7 +15,9 @@ internal sealed class MemoryCampaigns : ICampaignStore
     public HashSet<int> Spoiled { get; } = [];
 
     /// <inheritdoc />
-    public int? Latest => kept.OrderByDescending(entry => entry.Value.Saved).Select(entry => (int?)entry.Key).FirstOrDefault();
+    public int? Latest => Kept.Latest;
+
+    private IEnumerable<(int Slot, Campaign Campaign)> Kept => kept.Select(entry => (entry.Key, entry.Value));
 
     /// <inheritdoc />
     public Campaign? Read(int slot)
@@ -30,7 +32,7 @@ internal sealed class MemoryCampaigns : ICampaignStore
     {
         if (!IsFull)
         {
-            kept[slot] = campaign;
+            kept[slot] = campaign with { Turn = Kept.NextTurn };
             Spoiled.Remove(slot);
         }
 

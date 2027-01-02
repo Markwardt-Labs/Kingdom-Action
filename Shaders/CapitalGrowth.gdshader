@@ -12,7 +12,7 @@ varying flat vec4 own;
 
 void vertex() {
 	own = INSTANCE_CUSTOM;
-	VERTEX.x += sin(TIME * 1.3 + own.a * 40.0 + VERTEX.y * 0.6) * VERTEX.y * 0.012;
+	VERTEX.x += sin(world_time * 1.3 + own.a * 40.0 + VERTEX.y * 0.6) * VERTEX.y * 0.012;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

@@ -36,11 +36,12 @@ internal sealed class SettingsTests(Node testScene) : TestClass(testScene)
             foreach (HSlider slider in Controls<HSlider>())
             {
                 object?[] before = Values();
-                slider.Value = slider.MinValue;
+                double near = slider.Value == slider.MinValue ? slider.MaxValue : slider.MinValue;
+                slider.Value = near;
                 string what = Single(before);
-                Read(what).ShouldBe((float)slider.MinValue, 0.001f);
-                slider.Value = slider.MaxValue;
-                Read(what).ShouldBe((float)slider.MaxValue, 0.001f);
+                Read(what).ShouldBe((float)near, 0.001f);
+                slider.Value = slider.MinValue + slider.MaxValue - near;
+                Read(what).ShouldBe((float)slider.Value, 0.001f);
                 before[Array.FindIndex(kinds, kind => kind.Name == what)] = null;
                 changed.Add(what).ShouldBeTrue();
             }

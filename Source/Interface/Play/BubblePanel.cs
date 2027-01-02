@@ -42,7 +42,7 @@ internal sealed partial class BubblePanel(GameKit kit, World world, string heroN
             TextPace.Quick => 96,
             _ => 100000
         };
-        Bubble next = new(who, who == world.Hero ? HeroName : who.Member.Name, text, shape, letters, kit.Ui);
+        Bubble next = new(who, who == world.Hero ? HeroName : who.Member.Name, text, shape, letters, kit.Ui, kit.Settings.TextSize);
         bubbles.Add(next);
         return next;
     }
@@ -113,7 +113,11 @@ internal sealed partial class BubblePanel(GameKit kit, World world, string heroN
             }
 
             bubble.Advance(delta);
-            bubble.Who.Figure.Face.IsTalking = bubbles.Any(each => each.Who == bubble.Who && !each.IsSaid && each.Shape != BubbleShape.Thought);
+            Face face = bubble.Who.Figure.Face;
+
+            // A scene tells every face by itself what it shows.
+            face.IsShouting = !IsScene && bubbles.Any(each => each.Who == bubble.Who && each.IsShouted);
+            face.IsTalking = face.IsShouting || bubbles.Any(each => each.Who == bubble.Who && !each.IsSaid && each.Shape != BubbleShape.Thought);
 
             if (bubble.HasVoice && bubble.Shape != BubbleShape.Thought)
             {
@@ -163,22 +167,15 @@ internal sealed partial class BubblePanel(GameKit kit, World world, string heroN
                 DrawString(bubble.Font, box.Position + bubble.Inset + new Vector2(0, (line * bubble.Leading) + (bubble.TextSize * 0.84f)), part, HorizontalAlignment.Left, -1, bubble.TextSize, letters);
             }
 
-            if (bubble.Shape == BubbleShape.Remark)
+            if (bubble.Shape != BubbleShape.Thought)
             {
-                painter.Name(this, box, bubble.Name, accent, alpha, 15);
+                painter.Name(this, box, bubble.Name, accent, alpha, bubble.NameSize);
             }
-            else
-            {
-                if (bubble.Shape != BubbleShape.Thought)
-                {
-                    painter.Name(this, box, bubble.Name, accent, alpha);
-                }
 
-                if (bubble.IsWritten && !bubble.IsOver)
-                {
-                    Vector2 at = box.End - new Vector2(22, 16 - (MathF.Sin(clock * 7) * 2.5f));
-                    DrawPolygon([at - new Vector2(8, 5), at + new Vector2(8, -5), at + new Vector2(0, 6)], [accent with { A = alpha }]);
-                }
+            if (bubble.Shape != BubbleShape.Remark && bubble.IsWritten && !bubble.IsOver)
+            {
+                Vector2 at = box.End - new Vector2(22, 16 - (MathF.Sin(clock * 7) * 2.5f));
+                DrawPolygon([at - new Vector2(8, 5), at + new Vector2(8, -5), at + new Vector2(0, 6)], [accent with { A = alpha }]);
             }
         }
 
@@ -221,7 +218,7 @@ internal sealed partial class BubblePanel(GameKit kit, World world, string heroN
     {
         if (IsInstanceValid(bubble.Who))
         {
-            bubble.Who.Figure.Face.IsTalking = false;
+            bubble.Who.Figure.Face.IsTalking = bubble.Who.Figure.Face.IsShouting = false;
         }
     }
 }

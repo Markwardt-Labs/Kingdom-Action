@@ -11,7 +11,7 @@ internal sealed partial class HallStage : Node3D
         VaultShell shell = new(kit.Scenery, kit.Graphics, [VaultArea.Gatehall]);
         AddChild(shell);
         shell.Enter(VaultState.Before);
-        Fires fires = new(kit.Sounds);
+        fires = new Fires(kit.Sounds);
 
         foreach (VaultMark mark in shell.Marks.Where(mark => mark.Kind is "Torch" or "Brazier" && mark.Place.Origin.Z > -23))
         {
@@ -20,7 +20,8 @@ internal sealed partial class HallStage : Node3D
             AddChild(fire);
         }
 
-        AddChild(new Atmosphere(kit.Graphics, kit.Sounds, new AirBook().Heroes));
+        air = new Atmosphere(kit.Graphics, kit.Sounds, new AirBook().Heroes);
+        AddChild(air);
 
         // The stair behind leads down to a hall that is not there, so the light of its torches is only painted.
         AddChild(new MeshInstance3D
@@ -50,6 +51,8 @@ internal sealed partial class HallStage : Node3D
     }
 
     private readonly IFigureStore figures;
+    private readonly Fires fires;
+    private readonly Atmosphere air;
     private readonly Node3D stand;
     private readonly MeshInstance3D plinth;
     private readonly Node3D turner;
@@ -81,7 +84,7 @@ internal sealed partial class HallStage : Node3D
     /// <summary>How far the picture is shifted to the side, as a share of its width, to leave room for a menu.</summary>
     public float Shift { get; set; }
 
-    /// <summary>How fast time passes for whoever stands there.</summary>
+    /// <summary>How fast time passes for whoever stands there, and for the fires around them.</summary>
     public float Pace { get; set; } = 1;
 
     /// <summary>Whether the stand turns by itself.</summary>
@@ -147,6 +150,7 @@ internal sealed partial class HallStage : Node3D
     public override void _Process(double delta)
     {
         float step = MathF.Min((float)delta, 0.1f);
+        fires.Pace = air.Pace = Pace;
 
         if (IsTurning)
         {

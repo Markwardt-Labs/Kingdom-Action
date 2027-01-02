@@ -60,4 +60,93 @@ internal sealed class EffectTests(Node testScene) : TestClass(testScene)
         paces.Length.ShouldBeGreaterThan(3);
         paces.ShouldAllBe(pace => pace == 0.25);
     }
+
+    /// <summary>What the shaders move goes by the time of the world: slow when that is slow, and not at all in a pause.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task MovesTheShadersWithTheWorld()
+    {
+        Arena arena = new(TestScene, house, true);
+        World world = arena.World;
+        Fire fire = world.Add(world.Fires.Light(FireKind.Torch));
+        world.Pace = 0.25f;
+        await arena.Pass(0.1f);
+        (double clock, double shaders) = (world.Clock.Now, world.Sky.Seconds);
+        await arena.Pass(0.5f);
+        double share = (world.Sky.Seconds - shaders) / (world.Clock.Now - clock);
+        double sparks = fire.GetChildren().OfType<GpuParticles3D>().Single().SpeedScale;
+        TestScene.GetTree().Paused = true;
+        double before = world.Sky.Seconds;
+        await house.Until(TestScene, () => false, 0.3f);
+        double after = world.Sky.Seconds;
+        TestScene.GetTree().Paused = false;
+        arena.Close();
+        share.ShouldBe(1, 0.15);
+        sparks.ShouldBe(0.25);
+        after.ShouldBe(before);
+    }
+
+    /// <summary>No shader moves by the clock of the engine, which does not stand still with the world.</summary>
+    [Test]
+    public void KeepsShadersOffTheClockOfTheEngine()
+    {
+        string folder = "res://Shaders/";
+        string[] files = [.. DirAccess.GetFilesAt(folder).Where(file => file.EndsWith(".gdshader", StringComparison.Ordinal) || file.EndsWith(".gdshaderinc", StringComparison.Ordinal))];
+        files.ShouldNotBeEmpty();
+        files.Where(file => FileAccess.GetFileAsString(folder + file).Split([.. " \t\n*+-/(),;"]).Contains("TIME")).ShouldBeEmpty();
+        Godot.ProjectSettings.HasSetting("shader_globals/world_time").ShouldBeTrue();
+    }
+
+    /// <summary>A heavy blow makes one ring, however many it hits. It lies along the slope of the ground, and there is none where there is no ground.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task LaysRingsOnTheGround()
+    {
+        Arena arena = new(TestScene, house, true);
+        World world = arena.World;
+        Foe[] foes = [.. new[] { -0.8f, 0, 0.8f }.Select(aside => world.Bring(world.Kinds[CastId.Rusher], world.Hero.GlobalPosition + (world.Hero.Ahead * 1.4f) + new Vector3(aside, 0, 0), Compass.South))];
+        Array.ForEach(foes, foe => foe.IsTame = true);
+        StaticBody3D slope = arena.Build(new Vector3(60, 0, 0), new Vector3(8, 0.5f, 8));
+        slope.Rotation = new Vector3(0.4f, 0, 0);
+        await arena.Pass(0.2f);
+        int struck = world.Strike(world.Hero, new Blow("", [0], 1) { Reach = 4, Arc = 360, IsHeavy = true });
+        int after = Rings().Length;
+        world.Shock(slope.GlobalPosition + new Vector3(0, 0.3f, 0), 4, Colors.White, 5);
+        MeshInstance3D[] laid = Rings();
+        world.Shock(new Vector3(90, 0, 0), 4, Colors.White, 5);
+        int last = Rings().Length;
+        float lean = laid[^1].Basis.Y.Normalized().Dot(slope.Basis.Y);
+        arena.Close();
+        struck.ShouldBe(3);
+        after.ShouldBe(1);
+        laid.Length.ShouldBe(2);
+        lean.ShouldBe(1, 0.001f);
+        last.ShouldBe(2);
+
+        MeshInstance3D[] Rings()
+            => [.. world.Effects.GetChildren().OfType<MeshInstance3D>().Where(ring => ring.Mesh is BoxMesh)];
+    }
+
+    /// <summary>The powder throws everybody away from it, but no two alike.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task ThrowsEverybodyAnotherWay()
+    {
+        Arena arena = new(TestScene, house, false);
+        World world = arena.World;
+        PowderKeg keg = world.Add(new PowderKeg(world, new Vector3(0, 0, -6)));
+        Foe[] foes = [.. Enumerable.Range(0, 6).Select(index => world.Bring(world.Kinds[CastId.Rusher], new Vector3((index * 0.7f) - 1.75f, 0, -9), Compass.North))];
+        Array.ForEach(foes, foe => foe.IsTame = true);
+        await arena.Pass(0.1f);
+        Vector3[] starts = [.. foes.Select(foe => foe.GlobalPosition)];
+        keg.Burst();
+        await arena.Pass(0.5f);
+        Vector3[] ways = [.. foes.Select((foe, index) => foe.GlobalPosition - starts[index])];
+        float[] leans = [.. foes.Select(foe => foe.Figure.Basis.Y.Normalized().Y)];
+        arena.Close();
+        ways.ShouldAllBe(way => way.Z < 0);
+        (ways.Max(way => way.Y) - ways.Min(way => way.Y)).ShouldBeGreaterThan(0.5f);
+        leans.Max().ShouldBeLessThan(0.999f);
+        (leans.Max() - leans.Min()).ShouldBeGreaterThan(0.1f);
+    }
 }

@@ -89,7 +89,8 @@ internal sealed partial class NotePanel(GameKit kit) : Control
         if (Told is { } told)
         {
             float alpha = Math.Clamp(MathF.Min(saved * 4, (3 - saved) * 1.6f), 0, 1);
-            Vector2 at = new(Size.X - kit.Ui.Text.GetStringSize(told, HorizontalAlignment.Left, -1, 23).X - 76, 44);
+            int letters = (int)MathF.Round(23 * kit.Settings.TextSize);
+            Vector2 at = new(Size.X - kit.Ui.Text.GetStringSize(told, HorizontalAlignment.Left, -1, letters).X - 76, 44);
 
             // A small flame, since fires are where the game is saved later on.
             for (int layer = 0; layer < 2; layer++)
@@ -100,7 +101,7 @@ internal sealed partial class NotePanel(GameKit kit) : Control
                 DrawPolygon([at + new Vector2(-size * 0.62f, size * 0.55f), at + new Vector2(-size * 0.5f, -size * 0.25f), at + new Vector2(bend, -size * 1.35f), at + new Vector2(size * 0.5f, -size * 0.25f), at + new Vector2(size * 0.62f, size * 0.55f), at + new Vector2(0, size)], [color with { A = alpha }]);
             }
 
-            kit.Ui.Write(this, kit.Ui.Text, at + new Vector2(24, 8), told, 23, kit.Ui.Bone with { A = alpha });
+            kit.Ui.Write(this, kit.Ui.Text, at + new Vector2(24, letters * 0.35f), told, letters, kit.Ui.Bone with { A = alpha });
         }
     }
 }

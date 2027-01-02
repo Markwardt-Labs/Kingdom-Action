@@ -68,6 +68,18 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         title.Free();
     }
 
+    /// <summary>A campaign that was saved while the clock of the computer was wrong does not stay the latest for good.</summary>
+    [Test]
+    public void DoesNotTrustTheClock()
+    {
+        house.Campaigns.Write(0, house.At(StoryPoint.Doors) with { Saved = DateTimeOffset.Now.AddYears(9) });
+        house.Campaigns.Latest.ShouldBe(0);
+        house.Campaigns.Write(1, house.At(StoryPoint.Shaft) with { Saved = DateTimeOffset.Now });
+        house.Campaigns.Latest.ShouldBe(1);
+        house.Campaigns.Write(0, house.Campaigns.Read(0)! with { Saved = DateTimeOffset.UnixEpoch });
+        house.Campaigns.Latest.ShouldBe(0);
+    }
+
     /// <summary>When every place is taken, the player is asked which campaign is given up.</summary>
     [Test]
     public void AsksBeforeACampaignIsGivenUp()

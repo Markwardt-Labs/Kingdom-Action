@@ -28,9 +28,11 @@ Whoever lies dead ends in a pose that rests on the floor by the skin (`Fighter.l
 
 ## Faces
 
-`Face` mixes a mood, blinking, the eyes and the mouth. A mood stays until another is set. A mouth that talks opens and shuts, in a shout as well, and a roar without words keeps it open.
+`Face` mixes a mood, blinking, the eyes and the mouth. A mood stays until another is set. A mouth that talks opens and shuts, in a shout as well, and a roar without words keeps it open. `IsShouting` shows a roar over whatever mood there is, for shouts while the player plays, when the mood is set anew in every step.
 
-`Regard` turns somebody to `Figure.Watched`: everybody notices after a moment of their own, so that a group never turns as one, the eyes go first, the head follows as far as a neck turns, and what is behind them is let go. Acts move the head as they were made to, so only the eyes follow meanwhile.
+`Regard` turns somebody to `Figure.Watched`: everybody notices after a moment of their own, so that a group never turns as one, the eyes go first, the head follows as far as a neck turns, and what is behind them is let go. Acts move the head as they were made to, so only the eyes follow meanwhile. `Actor.Show` decides what is watched: the rival of whoever fights, unless a wall is between them, and otherwise what the story has them heed.
+
+Minions of one kind share their clips, so each begins its loops a little later than the others (`Animator.Lag`), or a crowd of them would breathe and march as one.
 
 A character's script shapes its head with the base mesh's targets, which cannot reach every proportion. It can add a face of its own (`sculpt`, in `Scripts/Support/Characters/faces.py`): named points of the skin are moved by set distances, a smooth field carries everything between them, the small hollows and ridges of cheeks and chin are planed away, and `lower` shortens and tapers the face below the nose by height. The nose is left as the targets make it, since a fitted or planed nose stops looking real. Expressions go through the same field, so that lids still meet. The same entry places the teeth and tongue, which the base mesh leaves badly for talking: the upper teeth never show and the tongue stays behind when the jaw drops. A head with hollow cheeks but without such an entry has its mouth set right by `faces.Mouth`: the pocket behind the lips is made for round cheeks, would come out through hollow ones, and falls before the teeth as the mouth opens. It also moves the whole mouth forward where a strong jaw asks for it, since the target for that parts the lips.
 

@@ -337,6 +337,27 @@ internal sealed class FigureTests(Node testScene) : TestClass(testScene)
         figure.Free();
     }
 
+    /// <summary>Whoever shouts while he runs looks like it, whatever he feels, and as before when he has finished. Nobody shouts out of the pain of a wound.</summary>
+    [Test]
+    public void ShoutsWhateverHeFeels()
+    {
+        Figure figure = Make(CastId.Fenn);
+        MeshInstance3D face = figure.FindChildren("Face", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().Single();
+        int open = face.FindBlendShapeByName("Open");
+
+        foreach ((Mood mood, bool isShouting, float least, float most) in new[] { (Mood.Calm, true, 0.85f, 1f), (Mood.Calm, false, 0, 0.2f), (Mood.Grim, true, 0.85f, 1), (Mood.Asleep, true, 0, 0.2f) })
+        {
+            figure.Face.Mood = mood;
+            figure.Face.IsShouting = isShouting;
+            figure.Advance(1);
+            figure.Advance(1);
+            face.GetBlendShapeValue(open).ShouldBeInRange(least, most, $"{mood}, {isShouting}");
+            figure.Face.Mood.ShouldBe(mood);
+        }
+
+        figure.Free();
+    }
+
     // How far the head is turned to the left, in degrees.
     private float Aside(Figure figure)
     {

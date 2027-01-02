@@ -54,6 +54,29 @@ internal sealed class BubbleTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A shout is on a face for as long as it is written, and for a moment at least, however quickly that is. Nothing else is.</summary>
+    [Test]
+    public void IsShoutedForAMoment()
+    {
+        UiKit ui = new();
+
+        foreach ((float letters, float least, float most) in new[] { (10f, 1.9f, 2.2f), (100000f, 1, 1.2f) })
+        {
+            Bubble bubble = new(null!, "Wat", "Come on, lad! Hurry!", BubbleShape.Shout, letters, ui);
+            float seconds = 0;
+
+            for (; bubble.IsShouted && seconds < 9; seconds += 0.01f)
+            {
+                bubble.Advance(0.01f);
+            }
+
+            seconds.ShouldBeInRange(least, most);
+            bubble.IsOver.ShouldBeFalse();
+        }
+
+        new Bubble(null!, "Wat", "No.", BubbleShape.Remark, 48, ui).IsShouted.ShouldBeFalse();
+    }
+
     /// <summary>The longest name a hero can have fits on the bubble of the shortest word.</summary>
     [Test]
     public void CarriesLongNames()
@@ -63,6 +86,28 @@ internal sealed class BubbleTests(Node testScene) : TestClass(testScene)
         float wide = ui.Title.GetStringSize(name, HorizontalAlignment.Left, -1, 21).X;
         new Bubble(null!, name, "No.", BubbleShape.Speech, 48, ui).Size.X.ShouldBeGreaterThan(wide + 40);
         new Bubble(null!, "Hob", "No.", BubbleShape.Speech, 48, ui).Size.X.ShouldBeLessThan(200);
+    }
+
+    /// <summary>Larger letters make a larger bubble with the same lines, and the text told in a scene still takes two lines at most, which its bar has room for.</summary>
+    [Test]
+    public void GrowsWithItsLetters()
+    {
+        Playhouse house = new();
+        string text = "The pilgrims slept down there, before they dared to knock on a door like this one.";
+        string told = "And me? I'm Bartholomew. Just a soldier. I'm no captain, and I'm definitely no hero. On a good day, I'm decent with a sword.";
+        using BarsPanel bars = new(house.Kit);
+        Bubble usual = new(null!, "Jory", text, BubbleShape.Speech, 48, house.Kit.Ui);
+
+        foreach (float scale in new[] { 1, 1.25f, 1.5f })
+        {
+            Bubble large = new(null!, "Jory", text, BubbleShape.Speech, 48, house.Kit.Ui, scale);
+            large.Lines.Count.ShouldBe(usual.Lines.Count);
+            (large.Size / usual.Size).X.ShouldBe(scale, 0.06f);
+            (large.Size / usual.Size).Y.ShouldBe(scale, 0.06f);
+            house.Settings.TextSize = scale;
+            bars.Flow.Break(told).Count.ShouldBe(2);
+            bars.Flow.Break(told).ShouldAllBe(line => bars.Flow.WidthOf(line) < 1400);
+        }
     }
 
     /// <summary>A mouth moves for as long as it takes to say the words, also where they are written all at once, and rests once somebody has gone on.</summary>

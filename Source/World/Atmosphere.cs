@@ -1,6 +1,6 @@
 namespace Markwardt.MaximumMight;
 
-/// <summary>Shows the air of a place: its sky, its light and its haze. Going from one place to another blends them.</summary>
+/// <summary>Shows the air of a place: its sky, its light and its haze. Going from one place to another blends them. It also tells the shaders how late it is in the world, for all that flickers, flows and sways in it.</summary>
 internal sealed partial class Atmosphere : Node3D
 {
     /// <summary>Makes an atmosphere.</summary>
@@ -60,6 +60,10 @@ internal sealed partial class Atmosphere : Node3D
     private readonly ISounds sounds;
     private readonly Sky sky;
     private readonly PanoramaSkyMaterial panorama = new() { Filter = true };
+    private readonly StringName clock = "world_time";
+
+    // Small enough to stay exact, and a whole number of rounds for nearly everything that sways or drifts, as it is 113 times 40 pi.
+    private readonly double round = 14200;
     private Air from;
     private float share = 1;
     private float speed = 1;
@@ -73,6 +77,12 @@ internal sealed partial class Atmosphere : Node3D
 
     /// <summary>The air that is shown or being blended to.</summary>
     public Air Air { get; private set; }
+
+    /// <summary>How fast time passes for what the shaders move, and for lightning.</summary>
+    public float Pace { get; set; } = 1;
+
+    /// <summary>The seconds that have passed for what the shaders move.</summary>
+    public double Seconds { get; private set; }
 
     /// <summary>A factor on the brightness of the picture, for what blinds the eye.</summary>
     public float Glare { get; set; } = 1;
@@ -123,7 +133,9 @@ internal sealed partial class Atmosphere : Node3D
             share = MathF.Min(1, share + ((float)delta * speed));
         }
 
-        bolt = MathF.Max(0, bolt - ((float)delta * 2.2f));
+        bolt = MathF.Max(0, bolt - ((float)delta * Pace * 2.2f));
+        Seconds = (Seconds + (Math.Min(delta, 0.1) * Pace)) % round;
+        RenderingServer.GlobalShaderParameterSet(clock, (float)Seconds);
         Lay();
     }
 
@@ -173,6 +185,8 @@ internal sealed partial class Atmosphere : Node3D
 
         if (IsInsideTree())
         {
+            Color edge = from.Edge.Lerp(Air.Edge, at);
+            RenderingServer.GlobalShaderParameterSet("figure_edge", new Vector3(edge.R, edge.G, edge.B));
             sounds.Echo(Mathf.Lerp(from.Echo, Air.Echo, at));
             sounds.Surround(Air.Sound);
         }

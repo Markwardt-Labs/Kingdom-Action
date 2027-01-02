@@ -4,12 +4,13 @@ namespace Markwardt.MaximumMight;
 internal sealed partial class Fire : Node3D
 {
     /// <summary>Lights it.</summary>
+    /// <param name="fires">All fires, which tell how fast time passes for them.</param>
     /// <param name="kind">What burns.</param>
     /// <param name="sheet">What the flames are drawn on.</param>
     /// <param name="material">What draws the flames.</param>
     /// <param name="sparks">The sparks above it.</param>
     /// <param name="sounds">Where the sounds go.</param>
-    public Fire(FireKind kind, Mesh sheet, ShaderMaterial material, GpuParticles3D sparks, ISounds sounds)
+    public Fire(Fires fires, FireKind kind, Mesh sheet, ShaderMaterial material, GpuParticles3D sparks, ISounds sounds)
     {
         (float wide, float tall, float energy, float range, Noise? noise, float heard) = kind switch
         {
@@ -19,6 +20,7 @@ internal sealed partial class Fire : Node3D
             FireKind.Candle => (0.13f, 0.24f, 0, 1, null, 0f),
             _ => (1.5f, 1.75f, 6, 18, Noise.CampfireLoop, 16f)
         };
+        this.fires = fires;
         this.energy = energy;
         seed = Random.Shared.NextSingle() * 10;
 
@@ -67,6 +69,7 @@ internal sealed partial class Fire : Node3D
         }
     }
 
+    private readonly Fires fires;
     private readonly List<MeshInstance3D> flames = [];
     private readonly GpuParticles3D sparks;
     private readonly AudioStreamPlayer3D? sound;
@@ -75,6 +78,7 @@ internal sealed partial class Fire : Node3D
     private float clock;
     private float shade;
     private float strength = 1;
+    private float pace = 1;
 
     /// <summary>The light it throws.</summary>
     public OmniLight3D Lamp { get; }
@@ -104,7 +108,13 @@ internal sealed partial class Fire : Node3D
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        clock += (float)delta;
+        if (pace != fires.Pace)
+        {
+            pace = fires.Pace;
+            sparks.SpeedScale = pace;
+        }
+
+        clock += (float)delta * pace;
         shade = Mathf.MoveToward(shade, HasShadow ? 1 : 0, (float)delta * 2);
         Lamp.ShadowEnabled = shade > 0;
         Lamp.ShadowOpacity = shade;

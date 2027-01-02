@@ -3,7 +3,8 @@
 uniform vec3 wrap = vec3(0.3);
 uniform float gloss = 1.0;
 uniform float rim = 1.0;
-uniform vec3 rim_glow : source_color = vec3(0.0);
+// The cool light of a dark place along the upper outline of whoever stands in it, set by the air.
+global uniform vec3 figure_edge;
 instance uniform vec4 flash : source_color = vec4(0.0);
 instance uniform float vanish : hint_range(0.0, 1.0) = 0.0;
 instance uniform float thinned : hint_range(0.0, 1.0) = 0.0;
@@ -56,6 +57,13 @@ float burn(vec3 place, vec2 screen, bool is_shadow) {
 vec3 flare(vec3 color, float facing) {
 	float away = 1.0 - clamp(facing, 0.0, 1.0);
 	return flash.rgb * flash.a * (0.05 + color * 0.8 + away * away * 1.2);
+}
+
+// Lifts a body off what is behind it where no lamp does.
+vec3 outline(vec3 color, vec3 normal, vec3 view, mat4 inverse_view) {
+	float away = 1.0 - clamp(dot(normal, view), 0.0, 1.0);
+	float up = clamp((inverse_view * vec4(normal, 0.0)).y * 0.6 + 0.5, 0.0, 1.0);
+	return figure_edge * (color + 0.04) * (away * away * up * rim);
 }
 
 // A normal map laid over the surface without needing tangents in the mesh.

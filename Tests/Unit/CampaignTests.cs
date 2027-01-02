@@ -33,7 +33,8 @@ internal sealed class CampaignTests(Node testScene) : TestClass(testScene)
             Point = StoryPoint.Shaft,
             Seconds = 1234.5,
             Falls = 3,
-            Saved = DateTimeOffset.UnixEpoch
+            Saved = DateTimeOffset.UnixEpoch,
+            Turn = 12
         };
         text.Read(text.Write(campaign), rules).ShouldBe(campaign);
     }
@@ -42,13 +43,28 @@ internal sealed class CampaignTests(Node testScene) : TestClass(testScene)
     [Test]
     public void RepairsWhatIsOutOfBounds()
     {
-        Campaign read = text.Read("""{"name":" \n ","look":{"skin":1},"point":72,"difficulty":9,"seconds":-5,"falls":-2}""", rules)!;
+        Campaign read = text.Read("""{"name":" \n ","look":{"skin":1},"point":72,"difficulty":9,"seconds":-5,"falls":-2,"turn":-8}""", rules)!;
         read.Name.ShouldBe("Soldier");
         read.Look.Skin.ShouldBe(1);
         read.Point.ShouldBe(StoryPoint.Reborn);
         read.Difficulty.ShouldBe(Difficulty.Knight);
         read.Seconds.ShouldBe(0);
         read.Falls.ShouldBe(0);
+        read.Turn.ShouldBe(0);
+    }
+
+    /// <summary>Of campaigns from before they were numbered, the one with the last date counts as the latest. Any number counts more than a date.</summary>
+    [Test]
+    public void FindsTheLatest()
+    {
+        Campaign old = new() { Name = "Alden", Look = new HeroLook(), Saved = DateTimeOffset.UnixEpoch };
+        (int Slot, Campaign Campaign)[] kept = [(0, old), (1, old with { Saved = DateTimeOffset.UnixEpoch.AddDays(2) }), (2, old with { Saved = DateTimeOffset.UnixEpoch.AddDays(1) })];
+        kept.Latest.ShouldBe(1);
+        kept.NextTurn.ShouldBe(1);
+        kept[0].Campaign = old with { Turn = 1 };
+        kept.Latest.ShouldBe(0);
+        kept.NextTurn.ShouldBe(2);
+        Array.Empty<(int, Campaign)>().Latest.ShouldBeNull();
     }
 
     /// <summary>Safe points are written as numbers, and the names of older campaigns are still read.</summary>

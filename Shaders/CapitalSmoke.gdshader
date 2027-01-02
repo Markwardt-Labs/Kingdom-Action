@@ -19,7 +19,7 @@ void vertex() {
 	vec3 foot = MODEL_MATRIX[3].xyz;
 	float h = UV.y;
 	vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), CAMERA_POSITION_WORLD - foot));
-	float lean = tall * 0.42 * pow(h, 1.5) + sin(h * 5.0 - TIME * 0.15 + own.a * 30.0) * size * 0.35 * h;
+	float lean = tall * 0.42 * pow(h, 1.5) + sin(h * 5.0 - world_time * 0.15 + own.a * 30.0) * size * 0.35 * h;
 	vec3 at = foot + vec3(lean, 0.0, 0.0) * turn + vec3(0.0, tall * h, 0.0);
 	at += right * (UV.x - 0.5) * 2.0 * size * (0.55 + 2.1 * pow(h, 0.8));
 	world = at;
@@ -27,7 +27,7 @@ void vertex() {
 }
 
 float thickness(vec2 uv, float seed, float wide) {
-	vec2 rise = vec2(0.0, TIME * 0.022);
+	vec2 rise = vec2(0.0, world_time * 0.022);
 	float a = texture(noise_texture, uv * vec2(0.20, 0.55) + seed - rise * 0.55).r;
 	float b = texture(noise_texture, uv * vec2(0.52, 1.35) + seed * 1.7 - rise * 1.35 + a * 0.06).g;
 	float c = texture(noise_texture, uv * vec2(1.30, 3.30) + seed * 2.3 - rise * 3.3).b;

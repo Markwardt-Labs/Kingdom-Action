@@ -22,6 +22,8 @@ What is destroyed before the eyes of the player goes the same way everywhere: th
 
 Fires are the light of nearly every room. Only the few nearest cast shadows, more of them with a higher setting, and the change fades so that it is not seen. A shadow of a lamp that shines in all directions draws the room again for each of its sides, and would cost more than everything else together.
 
+What the shaders move goes by `world_time` and never by `TIME`, which runs on in a pause and knows no slow motion. `Atmosphere` counts it at the pace of the world and starts it again after almost four hours, at a length at which nearly all that sways and drifts is back where it began. The hall of heroes sets it through an air of its own.
+
 ## The meadow
 
 `Meadow` is the grass outside the temple. Thousands of cards baked into the model would weigh more than the rest of the area, so the builder (`Scripts/Support/Vault/sowing.py`) only writes a point for each plant, and the game draws them as multimeshes in tiles.

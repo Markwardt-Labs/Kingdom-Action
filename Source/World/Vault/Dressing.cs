@@ -43,6 +43,17 @@ internal sealed class Dressing(World world)
     /// <summary>The mouths that spit darts.</summary>
     public IReadOnlyList<DartMouth> Darts { get; private set; } = [];
 
+    /// <summary>What is worth a look for whoever has nothing else to do, and from how far away.</summary>
+    public IEnumerable<(Vector3 Place, float Far)> Sights =>
+    [
+        (Doors.GlobalPosition + new Vector3(0, 3.4f, 0), 26),
+        (Relic.GlobalPosition, 26),
+        (Door.GlobalPosition + new Vector3(0, 1.8f, 0), 16),
+        (StairGate.GlobalPosition + new Vector3(0, 1.8f, 0), 16),
+        (Camp.Hearth + new Vector3(0, 0.4f, 0), 12),
+        (capital!.GlobalPosition, 4000)
+    ];
+
     /// <summary>Puts everything up.</summary>
     /// <param name="state">The state of the temple.</param>
     public void Put(VaultState state)

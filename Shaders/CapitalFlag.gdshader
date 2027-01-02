@@ -12,7 +12,7 @@ varying flat vec4 own;
 
 void vertex() {
 	own = INSTANCE_CUSTOM;
-	float wave = TIME * 4.0 - (UV.x * 5.0 + UV.y * 3.0) * (0.6 + own.y) + own.a * 40.0;
+	float wave = world_time * 4.0 - (UV.x * 5.0 + UV.y * 3.0) * (0.6 + own.y) + own.a * 40.0;
 	VERTEX.z += sin(wave) * 0.22 * COLOR.a * (0.4 + own.y);
 	VERTEX.y += sin(wave * 0.7) * 0.12 * COLOR.a * own.y;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

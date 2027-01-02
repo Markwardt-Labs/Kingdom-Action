@@ -78,6 +78,7 @@ internal sealed partial class Rehearsal(GameKit kit, World world, IReadOnlyList<
 
             effects.Dust(place, 2);
             effects.Ring(place, 3, Colors.White);
+            effects.Ring(place, 3, Colors.White, slope: Vector3.Up);
             effects.Flash(place, Colors.White, 3, 0.5f);
             effects.Glint(armed!, 1);
             storm!.Burst(1);
